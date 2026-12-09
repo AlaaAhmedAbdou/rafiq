@@ -267,7 +267,11 @@
   function render() {
     var v = V();
     var b = $("recCount");
-    if (b) b.textContent = v ? n(v.count()) : "٠";
+    if (b) {
+      var c = v ? v.count() : 0;
+      b.textContent = n(c);
+      b.hidden = c === 0;
+    }
   }
 
   function wire() {
