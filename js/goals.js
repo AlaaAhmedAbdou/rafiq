@@ -25,6 +25,7 @@
   function currentKid() {
     var list = kids();
     if (!list.length) return null;
+    if (state.kidId === "me") return { id: "me", name: "أنا", me: true };
     var found = list.filter(function (k) { return k.id === state.kidId; })[0];
     if (!found) { state.kidId = list[0].id; found = list[0]; }
     return found;
