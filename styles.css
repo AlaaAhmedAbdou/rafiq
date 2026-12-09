@@ -609,3 +609,45 @@ main[hidden]{display:none}
 .nt-foot{margin-top:12px}
 
 .nt-row .home-chip{direction:ltr;unicode-bidi:isolate}
+
+/* ---------- ميزانية: المخطط والمحقق والفرق ---------- */
+.hm-chart{margin:14px 0 4px;border:1.5px solid var(--hairline,#e6dfd0);border-radius:16px;padding:10px 8px 6px;background:#fffdf8}
+.hm-legend{display:flex;gap:14px;justify-content:flex-start;padding:0 4px 6px;font-size:11.5px;color:var(--muted,#8a8375)}
+.hm-leg{display:inline-flex;align-items:center;gap:5px}
+.hm-dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+.hm-dot.in{background:#5C8A6B}
+.hm-dot.out{background:#cbbf9f}
+.hm-svg{display:block;width:100%;height:auto}
+.hm-bar-in{fill:#5C8A6B}
+.hm-bar-out{fill:#cbbf9f}
+.hm-col-on{fill:#f2ede0;opacity:.75}
+.hm-base{stroke:#e0d8c6;stroke-width:1;stroke-dasharray:3 3}
+.hm-xlab{font-size:9px;fill:#9a9384;font-family:inherit}
+.hm-xlab.on{fill:#4a4438;font-weight:700}
+.hm-cap{display:block;text-align:center;font-size:11px;color:var(--muted,#8a8375);padding-top:2px}
+.hm-sec{margin-top:14px}
+.hm-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px dashed var(--hairline,#e6dfd0)}
+.hm-sec-head b{font-size:14px}
+.hm-sec-tot{font-size:11px;color:var(--muted,#8a8375);font-variant-numeric:tabular-nums}
+.hm-lines{list-style:none;margin:0;padding:0}
+.hm-line{display:grid;grid-template-columns:1fr 66px 54px 92px;align-items:center;gap:6px;padding:7px 0;border-bottom:1px dashed var(--hairline,#e6dfd0)}
+.hm-line:last-child{border-bottom:0}
+.hm-name{font-size:12.5px;color:var(--ink,#3b382f);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-plan-btn{font:inherit;font-size:12.5px;padding:5px 6px;border-radius:9px;border:1.5px solid var(--hairline,#e6dfd0);background:#fffdf8;color:var(--ink,#3b382f);font-variant-numeric:tabular-nums;width:100%;text-align:center;cursor:pointer}
+.hm-plan-btn.empty{color:var(--muted,#8a8375);font-size:11px}
+.hm-head-row{display:grid;grid-template-columns:1fr 66px 54px 92px;gap:6px;font-size:10.5px;color:var(--muted,#8a8375);padding:4px 0 2px}
+.hm-head-row span{text-align:center}
+.hm-head-row span:first-child{text-align:right}
+.hm-plan-in{width:100%;box-sizing:border-box;font:inherit;font-size:12px;text-align:center;padding:5px 4px;border:1.5px solid var(--hairline,#e6dfd0);border-radius:9px;background:#fffdf8;color:inherit;font-variant-numeric:tabular-nums}
+.hm-plan-in:focus{outline:none;border-color:#5C8A6B}
+.hm-actual{font-size:12.5px;text-align:center;font-variant-numeric:tabular-nums;color:var(--ink,#3b382f)}
+.hm-diff{font-size:10px;line-height:1.25;text-align:center;color:var(--muted,#8a8375);font-variant-numeric:tabular-nums}
+.hm-diff.up{color:#5C8A6B}
+.hm-diff.down{color:#8a8375}
+.hm-total{display:grid;grid-template-columns:1fr 66px 54px 92px;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1.5px solid var(--hairline,#e6dfd0);font-size:12.5px}
+.hm-total-plan,.hm-total-actual{text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
+.hm-balance{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:14px;background:var(--paper-deep,#f6f1e6);border:1.5px solid var(--hairline,#e6dfd0);flex-wrap:wrap}
+.hm-balance b{font-size:13px}
+.hm-balance-nums{font-size:11.5px;color:var(--muted,#8a8375);font-variant-numeric:tabular-nums}
+.hm-cmp{margin-top:14px}
+@media (max-width:360px){.hm-line,.hm-total,.hm-head-row{grid-template-columns:1fr 58px 46px 84px;gap:4px}.hm-name{font-size:11.5px}}
