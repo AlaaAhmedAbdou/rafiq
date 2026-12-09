@@ -249,6 +249,22 @@
     <p class="empty" id="trEmpty">لسه مفيش أولاد. ضيفهم من تبويب «الأولاد».</p>
   </main>
 
+  <main id="viewHabits" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>العادات والسكور</h2>
+        <div class="head-actions">
+          <button class="link-btn" id="btnHbEdit" type="button">تعديل العادات</button>
+          <button class="link-btn" id="btnHbData" type="button">البيانات</button>
+        </div>
+      </div>
+      <div class="home-stats" id="hbSummary"></div>
+      <p class="hint">علامة كل عادة بتتعلّم كل يوم، والسكور بيزيد بس. مفيش خصم ولا نقاط سالبة ولا مقارنة بين ولد وولد.</p>
+    </section>
+    <div id="hbBody"></div>
+    <p class="empty" id="hbEmpty">لسه مفيش أولاد. ضيفهم من تبويب «الأولاد».</p>
+  </main>
+
   <footer class="foot">بياناتك على تليفونك بس · مفيش سيرفر ولا حساب</footer>
 </div>
 
@@ -280,6 +296,10 @@
   <button class="tab" id="tabTraits" type="button" role="tab" aria-selected="false" aria-controls="viewTraits">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h9M4.5 12h13M4.5 17h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18.2" cy="6.8" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.6" cy="17.2" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
     <span>السمات</span>
+  </button>
+  <button class="tab" id="tabHabits" type="button" role="tab" aria-selected="false" aria-controls="viewHabits">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 3.6v3M16 3.6v3M8 12.2l2.2 2.2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>العادات</span>
   </button>
 </nav>
 
@@ -926,6 +946,26 @@
   <input type="file" id="traitsFileInput" accept=".json,application/json" hidden>
 </section>
 
+<section class="sheet tall" id="sheetHabitsEdit" hidden aria-labelledby="hbEditTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="hbEditTitle">تعديل العادات</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="hbEditBody"></div>
+</section>
+
+<section class="sheet" id="sheetHabitsData" hidden aria-labelledby="hbDataTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="hbDataTitle">بيانات العادات</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="hbDataBody"></div>
+  <button class="btn wide" id="btnHbImport" type="button">استيراد ملف العادات</button>
+  <input type="file" id="hbFileInput" accept=".json,application/json" hidden>
+</section>
+
 <script src="js/prayer.js"></script>
 <script src="js/store.js"></script>
 <script src="js/kids-store.js"></script>
@@ -944,5 +984,7 @@
 <script src="js/family.js"></script>
 <script src="js/traits-store.js"></script>
 <script src="js/traits.js"></script>
+<script src="js/habits-store.js"></script>
+<script src="js/habits.js"></script>
 </body>
-</html>
+  </html>
