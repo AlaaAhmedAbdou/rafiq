@@ -26,9 +26,9 @@
   }
   var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
-  var STATE_LABEL = { late: "فات عليه", soon: "قريب", ok: "مطمن", none: "لسه مفيش تواصل", off: "من غير تذكير" };
+  var STATE_LABEL = { late: "بقاله فترة", soon: "قريب", ok: "مطمن", none: "لسه مفيش تواصل", off: "من غير تذكير" };
 
-  var state = { editPerson: null, logPerson: null, logKind: "visit", importPayload: null };
+  var state = { editPerson: null, logPerson: null, logKind: "visit", importPayload: null, histPerson: null };
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -57,6 +57,7 @@
     renderSummary();
     renderDue();
     renderOcc();
+    renderHist();
     renderList();
   }
 
@@ -84,7 +85,7 @@
       var cad = F.CADENCES.filter(function (c) { return c.days === p.cadence; })[0];
       if (cad) bits.push(cad.label);
     }
-    if (st.state === "late") bits.push("فات عليه " + num(st.over) + " " + dayWord(st.over));
+    if (st.state === "late") bits.push("بقاله " + num(st.over) + " " + dayWord(st.over) + " من غير تواصل");
     else if (st.state === "soon") bits.push("فاضل " + num(st.left) + " " + dayWord(st.left));
     else if (st.state === "ok") bits.push("فاضل " + num(st.left) + " " + dayWord(st.left));
     else if (st.state === "none" && p.cadence) bits.push("سجّل أول زيارة أو مكالمة");
@@ -97,7 +98,7 @@
     var main = el("span", "home-row-main");
     var top = el("span", "home-row-top");
     top.appendChild(el("b", null, p.name));
-    if (withState) top.appendChild(el("span", "home-chip " + st.state, STATE_LABEL[st.state]));
+    if (withState) top.appendChild(el("span", "home-chip " + (st.state === "late" ? "ok" : st.state), STATE_LABEL[st.state]));
     main.appendChild(top);
     main.appendChild(el("small", null, contactBits(p, st).join(" · ")));
     if (p.phone) {
@@ -115,6 +116,7 @@
     var ops = el("span", "home-row-ops");
     ops.appendChild(btn("زيارة", "fam-visit", { person: p.id }, "mini"));
     ops.appendChild(btn("مكالمة", "fam-call-log", { person: p.id }, "mini"));
+    ops.appendChild(btn("سجل", "fam-hist", { person: p.id }, "mini"));
     ops.appendChild(btn("تعديل", "fam-edit", { person: p.id }, "mini"));
     li.appendChild(ops);
     return li;
@@ -174,6 +176,69 @@
     });
     card.appendChild(ul);
     card.appendChild(el("p", "hint", "المناسبات بتظهر في التقويم كمان للعرض بس، ومش بتنزل مع ملف التقويم."));
+  }
+
+  /* ---------- سجل التواصل ---------- */
+  function kindLabel(k) { return k === "call" ? "مكالمة" : "زيارة"; }
+
+  function logRow(e, withName) {
+    var p = F.personById(e.personId);
+    var li = el("li", "home-row");
+    var main = el("span", "home-row-main");
+    var top = el("span", "home-row-top");
+    top.appendChild(el("b", null, withName && p ? kindLabel(e.kind) + " · " + p.name : kindLabel(e.kind)));
+    top.appendChild(el("span", "home-chip ok", dayLabel(e.date)));
+    main.appendChild(top);
+    var bits = [];
+    if (withName && p) bits.push(relLabel(p));
+    if (e.note) bits.push(e.note);
+    if (bits.length) main.appendChild(el("small", null, bits.join(" · ")));
+    li.appendChild(main);
+    var ops = el("span", "home-row-ops");
+    ops.appendChild(btn("✕", "fam-log-del", { entry: e.id }, "task-del"));
+    li.appendChild(ops);
+    return li;
+  }
+
+  function renderHist() {
+    var card = $("famHist");
+    if (!card) return;
+    card.textContent = "";
+    var head = el("div", "card-head");
+    head.appendChild(el("h2", null, "آخر تواصل"));
+    var all = F.log();
+    head.appendChild(el("span", "count", all.length ? num(all.length) + " سجل" : "فاضي"));
+    card.appendChild(head);
+
+    if (!all.length) {
+      card.appendChild(el("p", "hint", "كل زيارة أو مكالمة بتتسجل هنا، وتقدر تمسح أي واحدة غلط."));
+      return;
+    }
+    var ul = el("ul", "home-list");
+    all.slice(0, 6).forEach(function (e) { ul.appendChild(logRow(e, true)); });
+    card.appendChild(ul);
+    if (all.length > 6) {
+      card.appendChild(btn("كل السجل", "fam-hist-all", null, "mini"));
+    }
+  }
+
+  function openHistory(personId) {
+    state.histPerson = personId || null;
+    var p = personId ? F.personById(personId) : null;
+    $("famHistTitle").textContent = p ? "سجل " + p.name : "سجل التواصل";
+    var body = $("famHistBody");
+    body.textContent = "";
+    var rows = F.log(personId || null);
+    if (!rows.length) {
+      body.appendChild(el("p", "empty", p ? "لسه مفيش تواصل مسجل مع " + p.name + "." : "لسه مفيش سجل."));
+    } else {
+      var ul = el("ul", "home-list");
+      rows.forEach(function (e) { ul.appendChild(logRow(e, !personId)); });
+      body.appendChild(ul);
+      body.appendChild(el("p", "hint", "مسح أي سجل بيرجّع حالة القريب زي ما كانت، وتقدر ترجّعه بالتراجع."));
+    }
+    if (p) body.appendChild(btn("سجّل تواصل جديد", "fam-hist-new", { person: p.id }, "btn primary wide"));
+    showSheet("sheetFamHist");
   }
 
   function renderList() {
@@ -427,6 +492,18 @@
     reader.readAsText(file);
   }
 
+  function deleteLog(id) {
+    var removed = F.removeLog(id);
+    if (!removed) return;
+    refresh();
+    if (!$("sheetFamHist").hidden) openHistory(state.histPerson);
+    toast("اتمسح من السجل", "تراجع", function () {
+      F.restoreLog(removed.entry, removed.index);
+      refresh();
+      if (!$("sheetFamHist").hidden) openHistory(state.histPerson);
+    });
+  }
+
   /* ---------- الأحداث ---------- */
   function wire() {
     if ($("tabFamily")) $("tabFamily").addEventListener("click", function () {
@@ -444,6 +521,23 @@
         if (act === "fam-edit") { openPerson(b.dataset.person); return; }
         if (act === "fam-visit") { openLog(b.dataset.person, "visit"); return; }
         if (act === "fam-call-log") { openLog(b.dataset.person, "call"); return; }
+        if (act === "fam-hist") { openHistory(b.dataset.person); return; }
+        if (act === "fam-hist-all") { openHistory(null); return; }
+        if (act === "fam-log-del") { deleteLog(b.dataset.entry); return; }
+      });
+    }
+
+    if ($("famHistBody")) {
+      $("famHistBody").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-act]");
+        if (!b) return;
+        if (b.dataset.act === "fam-log-del") { deleteLog(b.dataset.entry); return; }
+        if (b.dataset.act === "fam-hist-new") {
+          var pid = b.dataset.person;
+          hideSheets();
+          setTimeout(function () { openLog(pid, "visit"); }, 260);
+          return;
+        }
       });
     }
 
