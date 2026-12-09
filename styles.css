@@ -536,5 +536,16 @@ main[hidden]{display:none}
 .tr-add .btn{min-height:38px;padding:0 12px;font-size:13px}
 .tr-edit-row{align-items:flex-start}
 .tr-kid .btn{margin-top:10px}
+.tr-sec-label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin:9px 0 2px}
+.tr-ideas li{color:var(--ink)}
+.tr-moment{font-size:12.5px;line-height:1.8;color:var(--ink-2);margin:4px 0 0;padding:7px 9px;border-radius:11px;
+  border:1.5px dashed var(--hairline-strong);background:var(--paper)}
+.tr-gen{border:1.5px solid var(--hairline);border-radius:15px;background:var(--paper);padding:10px 11px;margin:9px 0}
+.tr-gen b{font-size:13.5px;color:var(--ink)}
+.tr-gen-ops{display:flex;justify-content:flex-end;margin-top:6px}
+.tr-add-gen{display:flex;flex-direction:column;gap:7px;margin:12px 0 6px}
+.tr-add-gen input{font:inherit;font-size:13.5px;padding:9px 11px;border-radius:12px;border:1.5px solid var(--hairline-strong);
+  background:var(--card);color:var(--ink);width:100%}
+.tr-add-gen .btn{min-height:40px}
 .tr-foot{margin-top:14px;display:flex;flex-direction:column;gap:8px}
 @media (max-width:360px){.tr-stage{grid-template-columns:1fr}.tr-add{grid-template-columns:1fr 1fr;grid-auto-rows:auto}}
