@@ -415,6 +415,12 @@
   </div>
 
   <div class="sheet-block">
+    <h3>العرض والراحة</h3>
+    <div id="setA11yBody"></div>
+    <p class="hint">حجم الخط بيأثر على التطبيق كله، و«حركة أقل» بتقفل الانتقالات، و«تباين أعلى» بيوضّح الخط والحدود.</p>
+  </div>
+
+  <div class="sheet-block">
     <h3>التنبيهات</h3>
     <label class="check-row">
       <input type="checkbox" id="setRemOn">
@@ -434,6 +440,15 @@
     <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
   </div>
   <div id="backupBody"></div>
+</section>
+
+<section class="sheet tall" id="sheetGuide" hidden aria-labelledby="guideTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="guideTitle">إزاي تستخدم رفيق</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="guideBody"></div>
 </section>
 
 <section class="sheet" id="sheetImport" hidden aria-labelledby="importTitle" role="dialog" aria-modal="true">
@@ -1055,5 +1070,7 @@
 <script src="js/reminders.js"></script>
 <script src="js/backup-store.js"></script>
 <script src="js/backup.js"></script>
+<script src="js/a11y-store.js"></script>
+<script src="js/a11y.js"></script>
 </body>
 </html>
