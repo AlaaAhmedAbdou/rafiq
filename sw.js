@@ -1,5 +1,5 @@
 /* رفيق — خدمة العمل بدون إنترنت */
-var CACHE = "rafiq-v13";
+var CACHE = "rafiq-v14";
 var SHELL = [
   "./",
   "./index.html",
@@ -25,10 +25,7 @@ var SHELL = [
   "./js/habits-store.js",
   "./js/habits.js",
   "./manifest.webmanifest",
-  "./icons/icon.svg",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png"
+  "./icons/icon.svg"
 ];
 
 self.addEventListener("install", function (e) {
