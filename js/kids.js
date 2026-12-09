@@ -170,6 +170,12 @@
       if (nb) body.appendChild(nb);
     }
 
+    /* الأهداف */
+    if (window.RafiqGoalsUI && window.RafiqGoalsUI.kidBlock) {
+      var gb = window.RafiqGoalsUI.kidBlock(doc);
+      if (gb) body.appendChild(gb);
+    }
+
     /* مهام النهاردة */
     body.appendChild(sectionTitle("مهام النهاردة", sum.daily ? num(sum.done) + " من " + num(sum.daily) : ""));
     var daily = doc.tasks.filter(function (t) { return t.type !== "weekly"; });
