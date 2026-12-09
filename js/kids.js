@@ -158,6 +158,12 @@
       if (hb) body.appendChild(hb);
     }
 
+    /* السجل والتقرير */
+    if (window.RafiqLogUI && window.RafiqLogUI.kidBlock) {
+      var lb = window.RafiqLogUI.kidBlock(doc);
+      if (lb) body.appendChild(lb);
+    }
+
     /* مهام النهاردة */
     body.appendChild(sectionTitle("مهام النهاردة", sum.daily ? num(sum.done) + " من " + num(sum.daily) : ""));
     var daily = doc.tasks.filter(function (t) { return t.type !== "weekly"; });
