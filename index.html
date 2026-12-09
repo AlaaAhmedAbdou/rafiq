@@ -123,67 +123,27 @@
   </div>
 
   <div class="view" id="viewOverview" hidden>
-    <section class="card ov-rec" id="ovRecCard">
-      <div class="rec-row">
-        <button class="rec-btn" id="recBtn" type="button" aria-pressed="false">
-          <span class="rec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4.2a2.9 2.9 0 0 1 2.9 2.9v4.4a2.9 2.9 0 0 1-5.8 0V7.1A2.9 2.9 0 0 1 12 4.2z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.6 11.2a5.4 5.4 0 0 0 10.8 0M12 16.6V19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-          <span class="rec-lbl"><b>تسجيل سريع</b><small>على الجهاز · من غير رفع</small></span>
-          <span class="rec-dot" aria-hidden="true"></span>
-          <span class="rec-timer" id="recTimer" hidden>٠:٠٠</span>
-        </button>
-        <button class="rec-list-btn" id="recListBtn" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h11M5 12h11M5 17h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <span>التسجيلات</span>
-          <b id="recCount">٠</b>
-        </button>
-        <button class="rec-list-btn" id="scanOpen" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5h3M20 8V5.5h-3M4 16v2.5h3M20 16v2.5h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 12h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <span>سكان</span>
-          <b id="scanCount">٠</b>
-        </button>
-      </div>
-      <button class="rec-cancel" id="recCancel" type="button" hidden>إلغاء التسجيل</button>
-    </section>
-    <section class="card ov-top">
+    <div class="ov-quick" id="ovRecCard">
+      <button class="icon-btn q" id="recBtn" type="button" aria-pressed="false" aria-label="تسجيل صوتي سريع">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2a2.9 2.9 0 0 1 2.9 2.9v4.4a2.9 2.9 0 0 1-5.8 0V7.1A2.9 2.9 0 0 1 12 4.2z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.6 11.2a5.4 5.4 0 0 0 10.8 0M12 16.6V19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span class="q-badge" id="recCount">٠</span>
+      </button>
+      <button class="icon-btn q" id="scanOpen" type="button" aria-label="سكان صفحة">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5h3M20 8V5.5h-3M4 16v2.5h3M20 16v2.5h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 12h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="q-badge" id="scanCount">٠</span>
+      </button>
+      <span class="q-timer" id="recTimer" hidden>٠:٠٠</span>
+      <button class="q-cancel" id="recCancel" type="button" hidden>إلغاء التسجيل</button>
+    </div>
+
+    <section class="card">
       <div class="card-head">
-        <h2>لوحة النهاردة</h2>
+        <h2>نظرة عامة</h2>
         <span class="count" id="ovDate">—</span>
       </div>
       <div class="home-stats ov-tiles" id="ovTiles"></div>
+      <p class="hint">ملخص كل مساحة في سطرين. الأرقام محسوبة من اللي إنت ماليّه، من غير ترتيب ولا مقارنة بين حد وحد.</p>
     </section>
-
-    <section class="card">
-      <div class="card-head">
-        <h2>الأقسام</h2>
-        <span class="count" id="ovAreasCount">—</span>
-      </div>
-      <div class="ov-grid" id="ovAreas"></div>
-    </section>
-
-    <section class="card">
-      <div class="card-head">
-        <h2>رسمة اليوم</h2>
-        <span class="count" id="ovDayNow">—</span>
-      </div>
-      <div id="ovDay"></div>
-      <p class="hint" id="ovDayEmpty" hidden>مفيش مواعيد ولا مهام بوقت النهاردة. ضيف ميعاد من التقويم أو مهمة بوقت من «مساحتي».</p>
-    </section>
-
-    <section class="card">
-      <div class="card-head">
-        <h2>روتين النهاردة</h2>
-        <span class="count" id="ovRoutineCount">—</span>
-      </div>
-      <div id="ovRoutine"></div>
-      <form class="add-row" id="ovTaskForm" autocomplete="off">
-        <input id="ovTaskInput" type="text" maxlength="140" placeholder="مهمة النهاردة… واضغط إضافة" aria-label="مهمة جديدة للنهاردة" enterkeyhint="done">
-        <button type="submit" class="add-btn" aria-label="إضافة مهمة">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-        </button>
-      </form>
-      <p class="hint">المهام دي هي نفسها اللي في «مساحتي ‹ تاسكاتي» — أي حاجة تعلّم عليها هنا بتتعلّم هناك.</p>
-    </section>
-
     <section class="card">
       <div class="card-head">
         <h2>اللي مستني</h2>
@@ -192,6 +152,7 @@
       <ul class="home-list ov-rows" id="ovPending"></ul>
       <p class="empty" id="ovPendEmpty" hidden>مفيش حاجة مستنية دلوقتي.</p>
     </section>
+    <div id="ovAreas"></div>
     <p class="hint">كل مساحة لوحدها: البيت، العربية، الأولاد، الأهل. مفيش رقم بيتنقل بينهم، ومفيش مقارنة بين ولد وولد.</p>
   </div>
 
