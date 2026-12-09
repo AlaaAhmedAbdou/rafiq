@@ -44,6 +44,7 @@
 
   <main id="viewToday">
     <section class="card remind" id="calReminder" hidden aria-live="polite"></section>
+    <section class="card rem-bar" id="remBar" hidden aria-live="polite"></section>
 
     <section class="card prayer" aria-labelledby="prayerTitle">
       <div class="card-head">
@@ -401,6 +402,16 @@
       <span>إشعار من التليفون كمان</span>
     </label>
     <p class="hint" id="calNotifyNote">الإشعار بيشتغل والتطبيق مفتوح أو في الخلفية، ومش بيشتغل لما التطبيق يكون مقفول خالص. الصلاحية بتتطلب لما تفعّله بس، ولو رفضتها الإشعار بيقفل والشريط جوه رفيق بيفضل شغال.</p>
+  </div>
+
+  <div class="sheet-block">
+    <h3>التنبيهات</h3>
+    <label class="check-row">
+      <input type="checkbox" id="setRemOn">
+      <span>نبّهني بحاجات البيت والأولاد</span>
+    </label>
+    <p class="hint" id="setRemNote">كل تنبيه ليه وقته، وتقدر تقفله لوحده. كله على الجهاز ومفيش أي إرسال خارجي.</p>
+    <div id="setRemBody"></div>
   </div>
 
   <button class="btn primary wide" type="button" data-close>تم</button>
@@ -1021,5 +1032,7 @@
 <script src="js/notes.js"></script>
 <script src="js/goals-store.js"></script>
 <script src="js/goals.js"></script>
+<script src="js/reminders-store.js"></script>
+<script src="js/reminders.js"></script>
 </body>
 </html>
