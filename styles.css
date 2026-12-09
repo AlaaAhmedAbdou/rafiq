@@ -225,13 +225,14 @@ main[hidden]{display:none}
 
 /* ---------- التبويبات ---------- */
 .tabs{position:fixed;z-index:35;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;
-  display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:3px;
   padding:7px 14px calc(7px + env(safe-area-inset-bottom));
   background:var(--paper);border-top:1.5px solid var(--hairline-strong);
   box-shadow:0 -10px 26px -24px rgba(52,48,42,.75)}
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;
-  border-radius:14px;color:var(--muted);font-size:11px;font-weight:700;transition:background .15s,color .15s}
-.tab svg{width:22px;height:22px}
+  border-radius:14px;color:var(--muted);font-size:10.5px;font-weight:700;transition:background .15s,color .15s}
+.tab span{white-space:nowrap}
+.tab svg{width:21px;height:21px}
 .tab.on{background:var(--brand-wash);color:var(--brand-deep)}
 .tab[aria-selected="true"]{color:var(--brand-deep)}
 .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -475,6 +476,8 @@ main[hidden]{display:none}
 .home-chip.due{color:var(--ink-2);border-color:var(--hairline-strong);background:var(--paper-deep)}
 .home-chip.empty{color:var(--faint)}
 .home-chip.cat{font-weight:600}
+.home-chip.soon{color:var(--ink-2);border-color:var(--hairline-strong);background:var(--paper-deep)}
+.home-chip.ok{color:var(--brand-deep);border-color:var(--brand);background:var(--brand-wash)}
 .home-budgets{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
 .home-budget{display:flex;flex-direction:column;gap:5px}
 .home-budget-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -496,3 +499,6 @@ main[hidden]{display:none}
 .home-foot{margin-top:18px;padding-top:12px;border-top:1px dashed var(--hairline)}
 #sheetHomeBill .btn.wide{margin-top:8px}
 #sheetHomeBill .btn.wide[hidden]{display:none}
+.car-fact-label{font-size:11.5px;color:var(--muted)}
+/* الأزرار اللي بتتخبى بـ hidden متبانش */
+.btn[hidden],.mini[hidden]{display:none!important}
