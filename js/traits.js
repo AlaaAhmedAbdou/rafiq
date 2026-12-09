@@ -153,17 +153,30 @@
           marks.appendChild(b);
         });
         main.appendChild(marks);
-        if (tr.signs.length) {
+        if (tr.signs.length || tr.ideas.length || tr.moment) {
           var det = document.createElement("details");
           det.className = "tr-signs";
           det.dataset.trait = tr.id;
           if (openIds[tr.id]) det.open = true;
           var sum = document.createElement("summary");
-          sum.textContent = "مظاهر التحقق (" + num(tr.signs.length) + ")";
+          sum.textContent = "إزاي تزرعها والمواقف (" + num(tr.signs.length + tr.ideas.length) + ")";
           det.appendChild(sum);
-          var sul = el("ul", "tr-sign-list");
-          tr.signs.forEach(function (sg) { sul.appendChild(el("li", null, sg)); });
-          det.appendChild(sul);
+          if (tr.signs.length) {
+            det.appendChild(el("div", "tr-sec-label", "مظاهر التحقق"));
+            var sul = el("ul", "tr-sign-list");
+            tr.signs.forEach(function (sg) { sul.appendChild(el("li", null, sg)); });
+            det.appendChild(sul);
+          }
+          if (tr.ideas.length) {
+            det.appendChild(el("div", "tr-sec-label", "إزاي تزرعها"));
+            var iul = el("ul", "tr-sign-list tr-ideas");
+            tr.ideas.forEach(function (id) { iul.appendChild(el("li", null, id)); });
+            det.appendChild(iul);
+          }
+          if (tr.moment) {
+            det.appendChild(el("div", "tr-sec-label", "موقف تقدر تستغله"));
+            det.appendChild(el("p", "tr-moment", tr.moment));
+          }
           main.appendChild(det);
         }
         li.appendChild(main);
@@ -174,6 +187,10 @@
     });
 
     var foot = el("div", "tr-foot");
+    var genBtn = el("button", "btn wide", "أفكار عامة لزرع القيم");
+    genBtn.type = "button";
+    genBtn.onclick = function () { openGeneral(); };
+    foot.appendChild(genBtn);
     var editBtn = el("button", "btn wide", "تعديل السمات والمحتوى");
     editBtn.type = "button";
     editBtn.onclick = function () { openEdit(st.id); };
@@ -244,10 +261,24 @@
     var signsIn = document.createElement("textarea");
     signsIn.id = "trAddSigns";
     signsIn.rows = 2;
-    signsIn.maxLength = 400;
+    signsIn.maxLength = 600;
     signsIn.placeholder = "مظاهر التحقق، كل واحد في سطر (اختياري)";
     signsIn.className = "tr-textarea";
     body.appendChild(signsIn);
+    var ideasIn = document.createElement("textarea");
+    ideasIn.id = "trAddIdeas";
+    ideasIn.rows = 2;
+    ideasIn.maxLength = 700;
+    ideasIn.placeholder = "إزاي تزرعها: أفكار عملية، كل فكرة في سطر (اختياري)";
+    ideasIn.className = "tr-textarea";
+    body.appendChild(ideasIn);
+    var momentIn = document.createElement("input");
+    momentIn.type = "text";
+    momentIn.id = "trAddMoment";
+    momentIn.maxLength = 200;
+    momentIn.className = "home-inline-in";
+    momentIn.placeholder = "موقف تقدر تستغله (اختياري)";
+    body.appendChild(momentIn);
 
     (stage ? stage.axes : []).forEach(function (ax) {
       body.appendChild(el("div", "home-sec", T.axisName(ax.id)));
@@ -265,6 +296,7 @@
         nameField.dataset.axis = ax.id;
         nameField.setAttribute("aria-label", "اسم السمة");
         main.appendChild(nameField);
+        main.appendChild(el("span", "tr-sec-label", "مظاهر التحقق"));
         var signsField = document.createElement("textarea");
         signsField.className = "tr-textarea";
         signsField.rows = Math.max(2, Math.min(6, tr.signs.length + 1));
@@ -275,6 +307,31 @@
         signsField.setAttribute("aria-label", "مظاهر التحقق");
         signsField.placeholder = "مظاهر التحقق، كل واحد في سطر";
         main.appendChild(signsField);
+
+        main.appendChild(el("span", "tr-sec-label", "إزاي تزرعها"));
+        var ideasField = document.createElement("textarea");
+        ideasField.className = "tr-textarea";
+        ideasField.rows = Math.max(2, Math.min(6, tr.ideas.length + 1));
+        ideasField.value = tr.ideas.join("\n");
+        ideasField.dataset.act = "tr-edit-ideas";
+        ideasField.dataset.trait = tr.id;
+        ideasField.dataset.axis = ax.id;
+        ideasField.setAttribute("aria-label", "إزاي تزرعها");
+        ideasField.placeholder = "أفكار عملية، كل فكرة في سطر";
+        main.appendChild(ideasField);
+
+        main.appendChild(el("span", "tr-sec-label", "موقف تقدر تستغله"));
+        var momentField = document.createElement("input");
+        momentField.type = "text";
+        momentField.className = "home-inline-in";
+        momentField.value = tr.moment || "";
+        momentField.maxLength = 200;
+        momentField.dataset.act = "tr-edit-moment";
+        momentField.dataset.trait = tr.id;
+        momentField.dataset.axis = ax.id;
+        momentField.setAttribute("aria-label", "موقف تقدر تستغله");
+        momentField.placeholder = "موقف يومي طبيعي: وقت العربية، السفرة، قبل النوم";
+        main.appendChild(momentField);
         li.appendChild(main);
         var ops = el("span", "home-row-ops");
         ops.appendChild(btn("✕", "tr-del", { trait: tr.id, axis: ax.id }, "task-del"));
@@ -405,6 +462,17 @@
           if (state.kidId) render();
           return;
         }
+        if (t.dataset.act === "tr-edit-ideas") {
+          var il = String(t.value || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+          T.updateTrait(state.editStage, t.dataset.axis, t.dataset.trait, { ideas: il });
+          if (state.kidId) render();
+          return;
+        }
+        if (t.dataset.act === "tr-edit-moment") {
+          T.updateTrait(state.editStage, t.dataset.axis, t.dataset.trait, { moment: t.value });
+          if (state.kidId) render();
+          return;
+        }
       });
       $("traitsEditBody").addEventListener("submit", function (e) {
         if (e.target.id !== "trAddForm") return;
@@ -412,8 +480,12 @@
         var name = $("trAddName").value;
         if (!String(name).trim()) { toast("اكتب اسم السمة."); return; }
         var lines = String($("trAddSigns").value || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+        var ideas = String($("trAddIdeas").value || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
         var made = T.addTrait(state.editStage, $("trAddAxis").value, name, lines);
         if (!made) { toast("السمة ما اتسجلتش."); return; }
+        if (ideas.length || $("trAddMoment").value.trim()) {
+          T.updateTrait(state.editStage, $("trAddAxis").value, made.id, { ideas: ideas, moment: $("trAddMoment").value });
+        }
         renderEdit();
         if (state.kidId) render();
         toast("اتضافت: " + made.name);
@@ -443,11 +515,48 @@
         else refresh();
       });
     }
+    if ($("btnTraitsGeneral")) {
+      $("btnTraitsGeneral").addEventListener("click", function () { openGeneral(false); });
+    }
     if ($("btnTraitsEdit")) {
       $("btnTraitsEdit").addEventListener("click", function () {
         var kids = K.listKids() || [];
         var first = kids[0] ? T.stageFor(kids[0].id, new Date()).id : T.stages()[0].id;
         openEdit(first);
+      });
+    }
+    if ($("traitsGeneralBody")) {
+      $("traitsGeneralBody").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-act]");
+        if (!b) return;
+        var act = b.dataset.act;
+        if (act === "tr-gen-toggle") { state.generalEdit = !state.generalEdit; renderGeneral(); return; }
+        if (act === "tr-gen-del") {
+          var removed = T.removeGeneral(b.dataset.id);
+          if (!removed) return;
+          renderGeneral();
+          toast("اتشالت الفكرة", "رجّعها", function () { T.restoreGeneral(removed.item, removed.index); renderGeneral(); });
+          return;
+        }
+        if (act === "tr-gen-restore") {
+          var added = T.restoreDefaults();
+          renderGeneral();
+          toast(added ? "اتضاف " + num(added) + " من الأصل" : "مفيش حاجة ناقصة");
+          return;
+        }
+      });
+      $("traitsGeneralBody").addEventListener("change", function (e) {
+        var t = e.target;
+        if (t.dataset.act === "tr-gen-title") { T.updateGeneral(t.dataset.id, { title: t.value }); return; }
+        if (t.dataset.act === "tr-gen-text") { T.updateGeneral(t.dataset.id, { text: t.value }); return; }
+      });
+      $("traitsGeneralBody").addEventListener("submit", function (e) {
+        if (e.target.id !== "trGenForm") return;
+        e.preventDefault();
+        var made = T.addGeneral($("trGenTitle").value, $("trGenText").value);
+        if (!made) { toast("اكتب عنوان وشرح للفكرة."); return; }
+        renderGeneral();
+        toast("اتضافت: " + made.title);
       });
     }
     if ($("btnTraitsImport")) $("btnTraitsImport").addEventListener("click", function () { $("traitsFileInput").click(); });
@@ -503,9 +612,87 @@
     });
   }
 
+  /* ---------- أفكار عامة لزرع القيم ---------- */
+  function openGeneral(edit) {
+    state.generalEdit = !!edit;
+    renderGeneral();
+    showSheet("sheetTraitsGeneral");
+  }
+
+  function renderGeneral() {
+    var body = $("traitsGeneralBody");
+    if (!body) return;
+    body.textContent = "";
+    body.appendChild(el("p", "hint", "ستة مبادئ بسيطة، وأفكار الزرع في كل سمة مبنية عليها."));
+    T.general().forEach(function (g) {
+      var card = el("div", "tr-gen");
+      if (state.generalEdit) {
+        var t = document.createElement("input");
+        t.type = "text";
+        t.className = "home-inline-in";
+        t.value = g.title;
+        t.maxLength = 40;
+        t.dataset.act = "tr-gen-title";
+        t.dataset.id = g.id;
+        t.setAttribute("aria-label", "عنوان الفكرة");
+        card.appendChild(t);
+        var tx = document.createElement("textarea");
+        tx.className = "tr-textarea";
+        tx.rows = 3;
+        tx.value = g.text;
+        tx.maxLength = 300;
+        tx.dataset.act = "tr-gen-text";
+        tx.dataset.id = g.id;
+        tx.setAttribute("aria-label", "شرح الفكرة");
+        card.appendChild(tx);
+        var ops = el("div", "tr-gen-ops");
+        ops.appendChild(btn("✕ امسح", "tr-gen-del", { id: g.id }, "task-del"));
+        card.appendChild(ops);
+      } else {
+        card.appendChild(el("b", null, g.title));
+        card.appendChild(el("p", "tr-moment", g.text));
+      }
+      body.appendChild(card);
+    });
+
+    if (state.generalEdit) {
+      var form = el("form", "tr-add-gen");
+      form.id = "trGenForm";
+      form.autocomplete = "off";
+      var titleIn = document.createElement("input");
+      titleIn.type = "text";
+      titleIn.id = "trGenTitle";
+      titleIn.maxLength = 40;
+      titleIn.placeholder = "عنوان فكرة جديدة";
+      form.appendChild(titleIn);
+      var textIn = document.createElement("textarea");
+      textIn.id = "trGenText";
+      textIn.className = "tr-textarea";
+      textIn.rows = 2;
+      textIn.maxLength = 300;
+      textIn.placeholder = "شرح قصير";
+      form.appendChild(textIn);
+      var add = document.createElement("button");
+      add.type = "submit";
+      add.className = "btn primary";
+      add.textContent = "أضف فكرة";
+      form.appendChild(add);
+      body.appendChild(form);
+      var restore = el("button", "btn wide", "رجّع الأفكار الأصلية الناقصة");
+      restore.type = "button";
+      restore.dataset.act = "tr-gen-restore";
+      body.appendChild(restore);
+    }
+
+    var toggle = el("button", "btn wide", state.generalEdit ? "خلصت التعديل" : "عدّل الأفكار");
+    toggle.type = "button";
+    toggle.dataset.act = "tr-gen-toggle";
+    body.appendChild(toggle);
+  }
+
   T.seedIfEmpty();
   wire();
   refresh();
 
-  window.RafiqTraitsUI = { kidBlock: kidBlock, openKid: openKid, refresh: refresh };
+  window.RafiqTraitsUI = { kidBlock: kidBlock, openKid: openKid, refresh: refresh, openGeneral: openGeneral };
 })();
