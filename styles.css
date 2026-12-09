@@ -225,12 +225,12 @@ main[hidden]{display:none}
 
 /* ---------- التبويبات ---------- */
 .tabs{position:fixed;z-index:35;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;
-  display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;
+  display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;
   padding:7px 14px calc(7px + env(safe-area-inset-bottom));
   background:var(--paper);border-top:1.5px solid var(--hairline-strong);
   box-shadow:0 -10px 26px -24px rgba(52,48,42,.75)}
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;
-  border-radius:14px;color:var(--muted);font-size:11.5px;font-weight:700;transition:background .15s,color .15s}
+  border-radius:14px;color:var(--muted);font-size:11px;font-weight:700;transition:background .15s,color .15s}
 .tab svg{width:22px;height:22px}
 .tab.on{background:var(--brand-wash);color:var(--brand-deep)}
 .tab[aria-selected="true"]{color:var(--brand-deep)}
@@ -453,3 +453,46 @@ main[hidden]{display:none}
 .cal-kid-block .two{margin-top:10px}
 .cal-kid-block .two .btn{height:38px;font-size:13px}
 .empty.small{font-size:12px;padding:6px 0}
+
+/* ---------- البيت ومصروفاته ---------- */
+.home-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.home-stat{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border:1.5px solid var(--hairline);border-radius:14px;background:var(--paper)}
+.home-stat-label{font-size:11px;color:var(--muted)}
+.home-stat-val{font-size:15px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.3}
+.home-stat.pos .home-stat-val{color:var(--brand-deep)}
+.home-stat.neg .home-stat-val{color:var(--sand-deep)}
+.home-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.home-row{display:flex;align-items:flex-start;gap:9px;padding:10px 11px;border:1.5px solid var(--hairline);border-radius:14px;background:var(--card)}
+.home-row-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.home-row-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.home-row-top b{font-size:13.5px;font-weight:700;color:var(--ink)}
+.home-row-main small{font-size:11px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+.home-row-ops{display:flex;gap:5px;align-items:center;flex:0 0 auto}
+.home-row-ops .mini{height:30px;padding:0 8px;font-size:11.5px}
+.home-chip{font-size:10.5px;font-weight:700;border-radius:999px;padding:2px 8px;border:1px solid var(--hairline-strong);color:var(--muted);background:var(--paper)}
+.home-chip.paid{color:var(--brand-deep);border-color:var(--brand);background:var(--brand-wash)}
+.home-chip.late{color:var(--sand-deep);border-color:var(--sand);background:var(--sand-wash)}
+.home-chip.due{color:var(--ink-2);border-color:var(--hairline-strong);background:var(--paper-deep)}
+.home-chip.empty{color:var(--faint)}
+.home-chip.cat{font-weight:600}
+.home-budgets{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
+.home-budget{display:flex;flex-direction:column;gap:5px}
+.home-budget-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.home-budget-top b{font-size:13px;color:var(--ink)}
+.home-budget-num{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.home-bar{height:9px;border-radius:99px;background:var(--paper-deep);border:1px solid var(--hairline);overflow:hidden}
+.home-bar-fill{display:block;height:100%;border-radius:99px;background:var(--brand);transition:width .3s}
+.home-bar-fill.over{background:var(--sand)}
+.home-budget-left{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+#homeBudgets .two{margin-top:14px}
+#homeBills > .btn,#homeBudgets > .btn{margin-top:12px}
+.home-sec{font-size:12px;color:var(--muted);margin:18px 0 4px;padding-bottom:6px;border-bottom:1px dashed var(--hairline)}
+.home-inline-in{width:100%;font:inherit;font-size:13.5px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--hairline);background:var(--paper);color:var(--ink)}
+.home-inline-num{width:88px;font:inherit;font-size:12.5px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--hairline-strong);background:var(--card);color:var(--ink);text-align:center}
+.home-inline-form{display:flex;gap:7px;margin-top:10px;align-items:center}
+.home-inline-form input[type=text]{flex:1 1 auto;min-width:0;height:40px;border-radius:11px;border:1.5px solid var(--hairline-strong);background:var(--paper);padding:0 10px;font:inherit;font-size:13px}
+.home-inline-form input[type=number]{flex:0 0 92px;height:40px;border-radius:11px;border:1.5px solid var(--hairline-strong);background:var(--paper);padding:0 10px;font:inherit;font-size:13px}
+.home-inline-form .btn{flex:0 0 auto;height:40px;padding:0 14px;font-size:13px}
+.home-foot{margin-top:18px;padding-top:12px;border-top:1px dashed var(--hairline)}
+#sheetHomeBill .btn.wide{margin-top:8px}
+#sheetHomeBill .btn.wide[hidden]{display:none}
