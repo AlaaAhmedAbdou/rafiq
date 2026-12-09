@@ -132,7 +132,8 @@
       st.src = { canvas: cv, width: cv.width, height: cv.height };
       st.srcData = ctxOf(cv).getImageData(0, 0, cv.width, cv.height);
       var q = null;
-      try { q = C().largestBrightQuad(st.srcData); } catch (e) { q = null; }
+      try { if (C().houghQuad) q = C().houghQuad(st.srcData, 480); } catch (e) { q = null; }
+      if (!q) { try { q = C().largestBrightQuad(st.srcData); } catch (e) { q = null; } }
       if (q) { st.quad = q; st.auto = true; }
       else {
         st.quad = [{ x: cv.width * 0.06, y: cv.height * 0.06 }, { x: cv.width * 0.94, y: cv.height * 0.06 },
