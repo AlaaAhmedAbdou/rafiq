@@ -278,7 +278,7 @@
         st.filter = "all";
         renderArchive();
         var cc = $("scanCount");
-        if (cc) cc.textContent = n(v.count());
+        if (cc) { cc.textContent = n(v.count()); cc.hidden = v.count() === 0; }
       }).catch(function () {
         setBusy(false, "");
         toast("مساحة الجهاز مش كفاية للحفظ.");
@@ -366,10 +366,10 @@
     }
     wireHandles();
     var cnt = $("scanCount");
-    if (cnt) cnt.textContent = n(S() ? S().count() : 0);
+    if (cnt) { var c0 = S() ? S().count() : 0; cnt.textContent = n(c0); cnt.hidden = c0 === 0; }
   }
 
-  root.RafiqScanUI = { open: openSheet, refresh: function () { renderArchive(); var c = $("scanCount"); if (c) c.textContent = n(S() ? S().count() : 0); } };
+  root.RafiqScanUI = { open: openSheet, refresh: function () { renderArchive(); var c = $("scanCount"); if (c) { var k = S() ? S().count() : 0; c.textContent = n(k); c.hidden = k === 0; } } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
   else wire();
 })(typeof globalThis !== "undefined" ? globalThis : this);
