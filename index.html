@@ -321,6 +321,16 @@
       <button class="btn" id="btnImport2" type="button">استيراد ملف</button>
     </div>
   </div>
+  <div class="sheet-block">
+    <h3>النسخة الشاملة</h3>
+    <p class="hint">ملف واحد فيه كل حاجة: الأولاد ومهامهم ونقاطهم، السمات، العادات، الملاحظات، الأهداف، البيت، العربية، الأهل، والتنبيهات. ينفع تحفظه أو تبعته، وترجّعه على أي جهاز.</p>
+    <div class="two">
+      <button class="btn primary" id="btnBackupAll" type="button">نزّل النسخة الشاملة</button>
+      <button class="btn" id="btnBackupShare" type="button">ابعت النسخة</button>
+    </div>
+    <button class="btn wide" id="btnBackupRestore" type="button">استرجع من نسخة شاملة</button>
+    <input type="file" id="backupFileInput" accept=".json,application/json" hidden>
+  </div>
   <div class="sheet-block" id="safetyBlock" hidden>
     <h3>آخر نسخة أمان</h3>
     <p class="hint" id="safetyNote">—</p>
@@ -415,6 +425,15 @@
   </div>
 
   <button class="btn primary wide" type="button" data-close>تم</button>
+</section>
+
+<section class="sheet tall" id="sheetBackup" hidden aria-labelledby="backupTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="backupTitle">استرجاع نسخة شاملة</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="backupBody"></div>
 </section>
 
 <section class="sheet" id="sheetImport" hidden aria-labelledby="importTitle" role="dialog" aria-modal="true">
@@ -1034,5 +1053,7 @@
 <script src="js/goals.js"></script>
 <script src="js/reminders-store.js"></script>
 <script src="js/reminders.js"></script>
+<script src="js/backup-store.js"></script>
+<script src="js/backup.js"></script>
 </body>
 </html>
