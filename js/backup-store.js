@@ -19,6 +19,7 @@
   function Car() { return root.RafiqCar; }
   function F() { return root.RafiqFamily; }
   function Rem() { return root.RafiqReminders; }
+  function PT() { return root.RafiqTasks; }
 
   var SECTIONS = [
     { id: "app", name: "التاسكات والمزاج وإعدادات المواقيت" },
@@ -26,6 +27,7 @@
     { id: "traits", name: "السمات والمواضيع" },
     { id: "habits", name: "العادات" },
     { id: "me", name: "مساحتي (ملاحظاتي وأهدافي)" },
+    { id: "ptasks", name: "تاسكاتي (قوايم وتواريخ)" },
     { id: "notes", name: "الملاحظات ودفتر اليوم" },
     { id: "goals", name: "الأهداف" },
     { id: "home", name: "البيت والميزانية" },
@@ -60,6 +62,7 @@
     if (N() && N().payload) {
       data.me = { notes: N().payload("me", "أنا"), goals: G() && G().payload ? G().payload("me", "أنا") : null };
     }
+    if (PT() && PT().payload) data.ptasks = PT().payload();
     if (Home() && Home().payload) data.home = Home().payload();
     if (Car() && Car().payload) data.car = Car().payload();
     if (F() && F().payload) data.family = F().payload();
@@ -118,6 +121,12 @@
       var md = me.notes && me.notes.data && Array.isArray(me.notes.data.diary) ? me.notes.data.diary.length : 0;
       var mg = me.goals && me.goals.data && Array.isArray(me.goals.data.goals) ? me.goals.data.goals.length : 0;
       return { rows: [["ملاحظات", n(mn)], ["صفحات يوم", n(md)], ["أهداف", n(mg)]], total: mn + md + mg };
+    }
+    if (id === "ptasks") {
+      var pt = data.ptasks && data.ptasks.data ? data.ptasks.data : {};
+      var ptT = (pt.tasks || []).length, ptL = (pt.lists || []).length;
+      var ptOpen = (pt.tasks || []).filter(function (x) { return !x.done; }).length;
+      return { rows: [["مهام", n(ptT)], ["مفتوحة", n(ptOpen)], ["قوايم", n(ptL)]], total: ptT + ptL };
     }
     if (id === "home") {
       var h = data.home && data.home.data ? data.home.data : {};
@@ -226,6 +235,16 @@
         if (resMe && resMe.ok !== false) meAdded++;
       });
       if (meAdded) out.done.push("مساحتي");
+    }
+    if (want("ptasks") && data.ptasks) {
+      var ptm = PT();
+      if (ptm && ptm.parseImport && ptm.applyImport) {
+        var parsedPt = ptm.parseImport(JSON.stringify(data.ptasks));
+        if (parsedPt.ok) {
+          var resPt = ptm.applyImport(parsedPt.payload);
+          if (resPt && resPt.ok !== false) out.done.push("تاسكاتي (" + n(resPt.added || 0) + ")");
+        }
+      }
     }
     if (want("home")) {
       var hm = Home();
