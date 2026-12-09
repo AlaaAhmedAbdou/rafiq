@@ -209,6 +209,7 @@
     $("backdrop").hidden = false;
     requestAnimationFrame(function () { $("backdrop").classList.add("show"); sheet.classList.add("show"); });
     sheet.hidden = false;
+    document.body.classList.add("sheet-open");
     openSheet = sheet;
     var focusable = sheet.querySelector("select, button, input");
     if (focusable && !/iPhone|iPad/.test(navigator.userAgent)) focusable.focus({ preventScroll: true });
@@ -220,6 +221,7 @@
     });
     $("backdrop").classList.remove("show");
     setTimeout(function () { $("backdrop").hidden = true; }, 220);
+    document.body.classList.remove("sheet-open");
     openSheet = null;
   }
 
