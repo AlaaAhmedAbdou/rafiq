@@ -43,6 +43,8 @@
   <p class="dateline"><span id="gregDate">—</span><span class="dot">·</span><span id="hijriDate">—</span></p>
 
   <main id="viewToday">
+    <section class="card remind" id="calReminder" hidden aria-live="polite"></section>
+
     <section class="card prayer" aria-labelledby="prayerTitle">
       <div class="card-head">
         <h2 id="prayerTitle">مواقيت الصلاة</h2>
@@ -118,6 +120,32 @@
     </section>
   </main>
 
+  <main id="viewCal" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>التقويم</h2>
+        <div class="head-actions">
+          <button class="link-btn" id="btnFamilyData" type="button">أحداث العيلة</button>
+          <button class="link-btn" id="btnAddEvent" type="button">أضف موعد</button>
+        </div>
+      </div>
+      <div class="cal-bar">
+        <button class="icon-btn cal-nav" id="calPrev" type="button" aria-label="السابق">‹</button>
+        <span class="cal-title" id="calTitle">—</span>
+        <button class="icon-btn cal-nav" id="calNext" type="button" aria-label="التالي">›</button>
+        <button class="mini" id="calToday" type="button">النهاردة</button>
+      </div>
+      <div class="cal-views" id="calViews" role="group" aria-label="طريقة العرض">
+        <button type="button" data-view="day" class="on" aria-pressed="true">يوم</button>
+        <button type="button" data-view="week" aria-pressed="false">أسبوع</button>
+        <button type="button" data-view="month" aria-pressed="false">شهر</button>
+      </div>
+      <div class="cal-owners" id="calOwners" role="group" aria-label="لمين الموعد"></div>
+      <p class="hint">مواعيد العيلة في مساحة لوحدها، ومواعيد كل ولد وحصصه جوه مساحته. مفيش أي حاجة بتطلع من التليفون.</p>
+    </section>
+    <div id="calBody"></div>
+  </main>
+
   <main id="viewKids" hidden>
     <section class="card">
       <div class="card-head">
@@ -140,6 +168,10 @@
   <button class="tab on" id="tabToday" type="button" role="tab" aria-selected="true" aria-controls="viewToday">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
     <span>اليومي</span>
+  </button>
+  <button class="tab" id="tabCal" type="button" role="tab" aria-selected="false" aria-controls="viewCal">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <span>التقويم</span>
   </button>
   <button class="tab" id="tabKids" type="button" role="tab" aria-selected="false" aria-controls="viewKids">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.4 19.6c.6-3.3 2.8-5.2 5.6-5.2s5 1.9 5.6 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.3" cy="9.6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.2 14.7c2.5-.4 5 1.4 5.5 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -229,6 +261,20 @@
 
   <div class="mini-strip" id="prayerPreview"></div>
   <p class="hint">المواقيت بتتحسب على تليفونك، من غير إنترنت ومن غير ما تتبعت لأي مكان.</p>
+
+  <div class="sheet-block">
+    <h3>التقويم والدروس</h3>
+    <label class="check-row">
+      <input type="checkbox" id="setCalRemind">
+      <span>نبّهني قبل الحصة والموعد</span>
+    </label>
+    <label class="field">
+      <span>قبلها بـ</span>
+      <select id="setCalBefore"></select>
+    </label>
+    <p class="hint">التنبيه بيظهر جوه رفيق أول ما تفتحه. مفيش إشعارات بره التطبيق ومفيش أي حاجة بتتبعت لحد.</p>
+  </div>
+
   <button class="btn primary wide" type="button" data-close>تم</button>
 </section>
 
@@ -348,6 +394,77 @@
   <div id="claimBody"></div>
 </section>
 
+<section class="sheet tall" id="sheetEvent" hidden aria-labelledby="eventTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="eventTitle">موعد جديد</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <form id="evForm" autocomplete="off">
+    <label class="field">
+      <span>الموعد</span>
+      <input id="evTitle" type="text" maxlength="80" placeholder="مثال: زيارة الجد">
+    </label>
+    <div class="two">
+      <label class="field">
+        <span>التاريخ</span>
+        <input id="evDate" type="date">
+      </label>
+      <label class="field">
+        <span>الوقت</span>
+        <select id="evTime"></select>
+      </label>
+    </div>
+    <p class="hint" id="evDateLabel">—</p>
+    <label class="field">
+      <span>المكان</span>
+      <input id="evPlace" type="text" maxlength="60" placeholder="اختياري">
+    </label>
+    <label class="field">
+      <span>ملاحظة</span>
+      <input id="evNote" type="text" maxlength="200" placeholder="اختياري">
+    </label>
+    <div class="two">
+      <label class="field">
+        <span>التكرار</span>
+        <select id="evRepeat">
+          <option value="none">مرة واحدة</option>
+          <option value="weekly">كل أسبوع</option>
+          <option value="monthly">كل شهر</option>
+          <option value="yearly">كل سنة</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>لمين</span>
+        <select id="evOwner"></select>
+      </label>
+    </div>
+    <p class="hint">التكرار بيسري من التاريخ اللي فوق: كل أسبوع في نفس اليوم، وكل شهر في نفس التاريخ (ولو الشهر أقصر بيبقى آخر يوم فيه)، وكل سنة في نفس اليوم.</p>
+    <button class="btn primary wide" type="submit">احفظ الموعد</button>
+  </form>
+</section>
+
+<section class="sheet tall" id="sheetLessons" hidden aria-labelledby="lessonsTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="lessonsTitle">جدول الحصص</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="lessonsBody"></div>
+</section>
+
+<section class="sheet" id="sheetFamily" hidden aria-labelledby="familyTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="familyTitle">أحداث العيلة</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <button class="btn wide" id="btnFamilyImport" type="button">استيراد أحداث العيلة</button>
+  <p class="hint">الاستيراد بيضيف الجديد بس، ومش بيمسح أي حدث عندك.</p>
+  <div id="familyBody"></div>
+  <input type="file" id="familyFileInput" accept=".json,application/json" hidden>
+</section>
+
 <script src="js/prayer.js"></script>
 <script src="js/store.js"></script>
 <script src="js/kids-store.js"></script>
@@ -356,5 +473,7 @@
 <script src="js/app.js"></script>
 <script src="js/kids.js"></script>
 <script src="js/points.js"></script>
+<script src="js/cal-store.js"></script>
+<script src="js/cal.js"></script>
 </body>
 </html>
