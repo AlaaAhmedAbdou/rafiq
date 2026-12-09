@@ -12,7 +12,8 @@
   function newId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
   function dateKey(d) { var x = d instanceof Date ? d : new Date(); return x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate()); }
   function parseKey(k) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(k || "")); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null; }
-  function kidKey(kidId) { return PREFIX + String(kidId || "").slice(0, 40) + ".v1"; }
+  /* "me" = المساحة الشخصية: نفس المستند المعزول بتاع صاحب التطبيق */
+  function kidKey(kidId) { var id = kidId === "me" ? "" : kidId; return PREFIX + String(id || "").slice(0, 40) + ".v1"; }
 
   var TAGS = ["ملاحظة", "قوة", "محتاج دعم", "فكرة", "موقف"];
 
