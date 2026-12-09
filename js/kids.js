@@ -20,7 +20,7 @@
 
   /* ---------- تبويبات ---------- */
   var TAB_KEY = "rafiq.tab.v1";
-  var VIEWS = { today: "viewToday", kids: "viewKids", cal: "viewCal", home: "viewHome", car: "viewCar", family: "viewFamily", traits: "viewTraits" };
+  var VIEWS = { today: "viewToday", kids: "viewKids", cal: "viewCal", home: "viewHome", car: "viewCar", family: "viewFamily", traits: "viewTraits", habits: "viewHabits" };
   function setTab(which) {
     if (!VIEWS[which]) which = "today";
     Object.keys(VIEWS).forEach(function (k) {
@@ -40,6 +40,7 @@
     if (which === "car" && window.RafiqCarUI) window.RafiqCarUI.refresh();
     if (which === "family" && window.RafiqFamilyUI) window.RafiqFamilyUI.refresh();
     if (which === "traits" && window.RafiqTraitsUI) window.RafiqTraitsUI.refresh();
+    if (which === "habits" && window.RafiqHabitsUI) window.RafiqHabitsUI.refresh();
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
   }
 
@@ -149,6 +150,12 @@
     if (window.RafiqTraitsUI && window.RafiqTraitsUI.kidBlock) {
       var tb = window.RafiqTraitsUI.kidBlock(doc);
       if (tb) body.appendChild(tb);
+    }
+
+    /* العادات والسكور */
+    if (window.RafiqHabitsUI && window.RafiqHabitsUI.kidBlock) {
+      var hb = window.RafiqHabitsUI.kidBlock(doc);
+      if (hb) body.appendChild(hb);
     }
 
     /* مهام النهاردة */
