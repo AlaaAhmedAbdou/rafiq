@@ -20,7 +20,7 @@
 
   /* ---------- تبويبات ---------- */
   var TAB_KEY = "rafiq.tab.v1";
-  var VIEWS = { today: "viewToday", kids: "viewKids", cal: "viewCal", home: "viewHome", car: "viewCar", family: "viewFamily" };
+  var VIEWS = { today: "viewToday", kids: "viewKids", cal: "viewCal", home: "viewHome", car: "viewCar", family: "viewFamily", traits: "viewTraits" };
   function setTab(which) {
     if (!VIEWS[which]) which = "today";
     Object.keys(VIEWS).forEach(function (k) {
@@ -39,6 +39,7 @@
     if (which === "home" && window.RafiqHomeUI) window.RafiqHomeUI.refresh();
     if (which === "car" && window.RafiqCarUI) window.RafiqCarUI.refresh();
     if (which === "family" && window.RafiqFamilyUI) window.RafiqFamilyUI.refresh();
+    if (which === "traits" && window.RafiqTraitsUI) window.RafiqTraitsUI.refresh();
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
   }
 
@@ -142,6 +143,12 @@
     if (window.RafiqCalUI && window.RafiqCalUI.kidBlock) {
       var cb = window.RafiqCalUI.kidBlock(doc);
       if (cb) body.appendChild(cb);
+    }
+
+    /* السمات والموضوعات */
+    if (window.RafiqTraitsUI && window.RafiqTraitsUI.kidBlock) {
+      var tb = window.RafiqTraitsUI.kidBlock(doc);
+      if (tb) body.appendChild(tb);
     }
 
     /* مهام النهاردة */
@@ -710,5 +717,5 @@
   setTab(VIEWS[saved] ? saved : "today");
   refreshKids();
 
-  window.RafiqKidsUI = { refresh: refreshKids, setTab: setTab, openKid: openKid };
+  window.RafiqKidsUI = { refresh: refreshKids, refreshKid: refreshKids, setTab: setTab, openKid: openKid };
 })();
