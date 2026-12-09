@@ -42,7 +42,8 @@
 
   <p class="dateline"><span id="gregDate">—</span><span class="dot">·</span><span id="hijriDate">—</span></p>
 
-  <main id="viewToday">
+  <main id="appMain">
+  <div class="view" id="viewToday">
     <section class="card remind" id="calReminder" hidden aria-live="polite"></section>
     <section class="card rem-bar" id="remBar" hidden aria-live="polite"></section>
 
@@ -119,9 +120,9 @@
       <p class="hint">النسخة ملف على تليفونك. الاستيراد بيعرض اللي هيرجع قبل ما يتطبق، ومش بيمسح أي حاجة عندك.</p>
       <input type="file" id="fileInput" accept=".json,application/json" hidden>
     </section>
-  </main>
+  </div>
 
-  <main id="viewOverview" hidden>
+  <div class="view" id="viewOverview" hidden>
     <section class="card">
       <div class="card-head">
         <h2>نظرة عامة</h2>
@@ -140,9 +141,9 @@
     </section>
     <div id="ovAreas"></div>
     <p class="hint">كل مساحة لوحدها: البيت، العربية، الأولاد، الأهل. مفيش رقم بيتنقل بينهم، ومفيش مقارنة بين ولد وولد.</p>
-  </main>
+  </div>
 
-  <main id="viewMe" hidden>
+  <div class="view" id="viewMe" hidden>
     <section class="card">
       <div class="card-head">
         <h2>مساحتي</h2>
@@ -198,9 +199,9 @@
       <ul class="home-list ov-rows" id="meGoals"></ul>
       <p class="empty" id="meGoalsEmpty">لسه مفيش أهداف. ضيف هدف وابدأ بخطوة واحدة.</p>
     </section>
-  </main>
+  </div>
 
-  <main id="viewCal" hidden>
+  <div class="view" id="viewCal" hidden>
     <section class="card">
       <div class="card-head">
         <h2>التقويم</h2>
@@ -224,9 +225,9 @@
       <p class="hint">مواعيد العيلة في مساحة لوحدها، ومواعيد كل ولد وحصصه جوه مساحته. مفيش أي حاجة بتطلع من التليفون.</p>
     </section>
     <div id="calBody"></div>
-  </main>
+  </div>
 
-  <main id="viewHome" hidden>
+  <div class="view" id="viewHome" hidden>
     <section class="card">
       <div class="card-head">
         <h2>البيت</h2>
@@ -250,9 +251,9 @@
       <section class="card" id="homeBudgets"></section>
       <section class="card" id="homeEntries"></section>
     </div>
-  </main>
+  </div>
 
-  <main id="viewCar" hidden>
+  <div class="view" id="viewCar" hidden>
     <section class="card">
       <div class="card-head">
         <h2>العربية</h2>
@@ -275,9 +276,9 @@
       <section class="card" id="carExpenses"></section>
       <section class="card" id="carUse"></section>
     </div>
-  </main>
+  </div>
 
-  <main id="viewFamily" hidden>
+  <div class="view" id="viewFamily" hidden>
     <section class="card">
       <div class="card-head">
         <h2>الأهل وصلة الرحم</h2>
@@ -295,9 +296,9 @@
       <section class="card" id="famOcc"></section>
       <section class="card" id="famList"></section>
     </div>
-  </main>
+  </div>
 
-  <main id="viewKids" hidden>
+  <div class="view" id="viewKids" hidden>
     <section class="card">
       <div class="card-head">
         <h2>الأولاد</h2>
@@ -310,9 +311,9 @@
     </section>
     <div class="kids-list" id="kidsList"></div>
     <p class="empty" id="kidsEmpty">لسه مفيش أولاد. اضغط «أضف ولد» واكتب اسمه.</p>
-  </main>
+  </div>
 
-  <main id="viewTraits" hidden>
+  <div class="view" id="viewTraits" hidden>
     <section class="card">
       <div class="card-head">
         <h2>السمات والموضوعات</h2>
@@ -327,9 +328,9 @@
     </section>
     <div id="trList" class="kids-list"></div>
     <p class="empty" id="trEmpty">لسه مفيش أولاد. ضيفهم من تبويب «الأولاد».</p>
-  </main>
+  </div>
 
-  <main id="viewHabits" hidden>
+  <div class="view" id="viewHabits" hidden>
     <section class="card">
       <div class="card-head">
         <h2>العادات والسكور</h2>
@@ -343,6 +344,7 @@
     </section>
     <div id="hbBody"></div>
     <p class="empty" id="hbEmpty">لسه مفيش أولاد. ضيفهم من تبويب «الأولاد».</p>
+  </div>
   </main>
 
   <footer class="foot">بياناتك على تليفونك بس · مفيش سيرفر ولا حساب</footer>
@@ -378,7 +380,7 @@
     <span>الأولاد</span>
   </button>
   <button class="tab" id="tabFamily" type="button" role="tab" aria-selected="false" aria-controls="viewFamily">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.4" cy="8.2" r="2.9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="9.4" r="2.3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.4 19.4c.5-3.1 2.5-4.9 5-4.9s4.5 1.8 5 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14.6 14.9c2.4-.4 4.6 1.2 5.1 4.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2s-7-4.4-8.7-8.3A4.7 4.7 0 0 1 12 7.2a4.7 4.7 0 0 1 8.7 4.7c-1.7 3.9-8.7 8.3-8.7 8.3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     <span>الأهل</span>
   </button>
   <button class="tab" id="tabTraits" type="button" role="tab" aria-selected="false" aria-controls="viewTraits">
