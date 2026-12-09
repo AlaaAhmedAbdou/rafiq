@@ -326,16 +326,17 @@
   function clearPin() { var idx = index(); idx.pin = null; saveIndex(idx); }
 
   /* ---------- تصدير جزء جزء ---------- */
-  var PART_NAMES = { tasks: "مهامه", eval: "تقييمه", points: "نقاطه ومكافآته", money: "مصروفه وجراره", all: "كل حاجة" };
+  var PART_NAMES = { tasks: "مهامه", eval: "تقييمه", points: "نقاطه ومكافآته", money: "مصروفه وجراره", cal: "تقويمه ودروسه", all: "كل حاجة" };
   function payload(id, part) {
     var doc = getKid(id);
     if (!doc) return null;
-    var p = part === "tasks" || part === "eval" || part === "points" || part === "money" ? part : "all";
+    var p = part === "tasks" || part === "eval" || part === "points" || part === "money" || part === "cal" ? part : "all";
     var data = { kid: { id: doc.id, name: doc.name } };
     if (p === "tasks" || p === "all") data.tasks = doc.tasks;
     if (p === "eval" || p === "all") data.eval = doc.eval;
     if (p === "points" || p === "all") data.points = doc.points || { log: [], claims: [] };
     if (p === "money" || p === "all") data.money = doc.money || { entries: [] };
+    if (p === "cal" || p === "all") data.cal = doc.cal || { events: [], lessons: [], attendance: {} };
     return {
       app: "rafiq",
       kind: "kid-part",
@@ -350,7 +351,7 @@
     var name = (doc ? doc.name : "walad").replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 24) || "walad";
     var d = new Date();
     var stamp = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-    var tag = part === "tasks" ? "مهام" : part === "eval" ? "تقييم" : part === "points" ? "نقاط" : part === "money" ? "مصروف" : "كل-حاجة";
+    var tag = part === "tasks" ? "مهام" : part === "eval" ? "تقييم" : part === "points" ? "نقاط" : part === "money" ? "مصروف" : part === "cal" ? "تقويم" : "كل-حاجة";
     return "rafiq-" + name + "-" + tag + "-" + stamp + ".json";
   }
 
@@ -364,7 +365,48 @@
     if (Number(obj.version) > VERSION) return { ok: false, error: "الملف من نسخة أحدث من التطبيق." };
     var data = obj.data;
     if (!data || typeof data !== "object") return { ok: false, error: "الملف مفيهوش بيانات." };
-    var out = { part: obj.part, exportedAt: obj.exportedAt || null, kid: { id: null, name: "ولد" }, tasks: [], eval: null, points: null, money: null };
+    var out = { part: obj.part, exportedAt: obj.exportedAt || null, kid: { id: null, name: "ولد" }, tasks: [], eval: null, points: null, money: null, cal: null };
+    if (data.cal && typeof data.cal === "object") {
+      var calEvents = [], calLessons = [], calAtt = {};
+      (Array.isArray(data.cal.events) ? data.cal.events : []).forEach(function (e) {
+        if (!e || typeof e !== "object") return;
+        var title = clean(e.title, 80);
+        if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.date || ""))) return;
+        calEvents.push({
+          id: typeof e.id === "string" && e.id ? e.id.slice(0, 40) : "e" + Math.random().toString(36).slice(2, 8),
+          title: title,
+          date: String(e.date),
+          time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(e.time || "")) ? String(e.time) : "",
+          place: clean(e.place, 60),
+          note: clean(e.note, 200),
+          repeat: ["none", "weekly", "monthly", "yearly"].indexOf(e.repeat) >= 0 ? e.repeat : "none",
+          createdAt: typeof e.createdAt === "string" ? e.createdAt : null
+        });
+      });
+      (Array.isArray(data.cal.lessons) ? data.cal.lessons : []).forEach(function (l) {
+        if (!l || typeof l !== "object") return;
+        var subject = clean(l.subject, 60);
+        if (!subject) return;
+        var day = Number(l.day);
+        calLessons.push({
+          id: typeof l.id === "string" && l.id ? l.id.slice(0, 40) : "l" + Math.random().toString(36).slice(2, 8),
+          subject: subject,
+          day: Number.isFinite(day) && day >= 0 && day <= 6 ? Math.round(day) : 6,
+          time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(l.time || "")) ? String(l.time) : "16:00",
+          teacher: clean(l.teacher, 40),
+          place: clean(l.place, 40),
+          createdAt: typeof l.createdAt === "string" ? l.createdAt : null
+        });
+      });
+      var att = data.cal.attendance && typeof data.cal.attendance === "object" ? data.cal.attendance : {};
+      Object.keys(att).forEach(function (k) {
+        if (!/^[A-Za-z0-9_-]{1,40}@\d{4}-\d{2}-\d{2}$/.test(k)) return;
+        if (att[k] === "present" || att[k] === "absent") calAtt[k] = att[k];
+      });
+      if (calEvents.length || calLessons.length || Object.keys(calAtt).length) {
+        out.cal = { events: calEvents.slice(0, 800), lessons: calLessons.slice(0, 200), attendance: calAtt };
+      }
+    }
     if (data.money && typeof data.money === "object" && Array.isArray(data.money.entries)) {
       out.money = { entries: data.money.entries.filter(function (e) { return e && typeof e === "object" && e.id; }).slice(0, 500) };
     }
@@ -421,7 +463,7 @@
       });
       out.eval = { scores: scores, updatedAt: typeof data.eval.updatedAt === "string" ? data.eval.updatedAt : null };
     }
-    if (!out.tasks.length && !out.eval && !(out.points && (out.points.log.length || out.points.claims.length)) && !(out.money && out.money.entries.length)) return { ok: false, error: "الملف مفيهوش أي بيانات معروفة." };
+    if (!out.tasks.length && !out.eval && !(out.points && (out.points.log.length || out.points.claims.length)) && !(out.money && out.money.entries.length) && !out.cal) return { ok: false, error: "الملف مفيهوش أي بيانات معروفة." };
     return { ok: true, payload: out };
   }
 
@@ -457,6 +499,22 @@
         summary: n(20) + " سمة في " + n(5) + " محاور",
         detail: hasEval ? "عندك تقييم محفوظ — مش هيتغيّر" : "هيتضاف تقييم من الملف",
         add: hasEval ? 0 : 1, skip: hasEval ? 1 : 0
+      });
+    }
+    if (payload.cal) {
+      var cdoc = doc && doc.cal ? doc.cal : { events: [], lessons: [], attendance: {} };
+      var haveEv = {}, haveLs = {};
+      (cdoc.events || []).forEach(function (e) { haveEv[e.id] = true; });
+      (cdoc.lessons || []).forEach(function (l) { haveLs[l.id] = true; });
+      var addEv = 0, addLs = 0;
+      (payload.cal.events || []).forEach(function (e) { if (!haveEv[e.id]) addEv++; });
+      (payload.cal.lessons || []).forEach(function (l) { if (!haveLs[l.id]) addLs++; });
+      rows.push({
+        part: "cal",
+        name: "تقويم " + payload.kid.name + " ودروسه",
+        summary: n((payload.cal.events || []).length) + " حدث و " + n((payload.cal.lessons || []).length) + " حصة في الملف",
+        detail: n(addEv + addLs) + " هيتضاف" + (addEv + addLs < (payload.cal.events || []).length + (payload.cal.lessons || []).length ? " · الباقي موجود عندك" : ""),
+        add: addEv + addLs, skip: 0
       });
     }
     return { rows: rows, targetId: targetId || null, kidName: payload.kid.name };
@@ -506,8 +564,23 @@
       doc.money.entries.forEach(function (e) { seenMoney[e.id] = true; });
       payload.money.entries.forEach(function (e) { if (!seenMoney[e.id]) { doc.money.entries.push(e); moneyAdded++; } });
     }
+    var calAdded = 0;
+    if (payload.cal) {
+      if (!doc.cal || typeof doc.cal !== "object") doc.cal = { events: [], lessons: [], attendance: {} };
+      if (!Array.isArray(doc.cal.events)) doc.cal.events = [];
+      if (!Array.isArray(doc.cal.lessons)) doc.cal.lessons = [];
+      if (!doc.cal.attendance || typeof doc.cal.attendance !== "object") doc.cal.attendance = {};
+      var seenEv = {}, seenLs = {};
+      doc.cal.events.forEach(function (e) { seenEv[e.id] = true; });
+      doc.cal.lessons.forEach(function (l) { seenLs[l.id] = true; });
+      (payload.cal.events || []).forEach(function (e) { if (!seenEv[e.id]) { doc.cal.events.push(e); seenEv[e.id] = true; calAdded++; } });
+      (payload.cal.lessons || []).forEach(function (l) { if (!seenLs[l.id]) { doc.cal.lessons.push(l); seenLs[l.id] = true; calAdded++; } });
+      Object.keys(payload.cal.attendance || {}).forEach(function (k) {
+        if (!doc.cal.attendance[k]) { doc.cal.attendance[k] = payload.cal.attendance[k]; calAdded++; }
+      });
+    }
     saveKid(doc);
-    return { ok: true, kidId: doc.id, kidName: doc.name, created: created, added: added, skipped: skipped, evalApplied: evalApplied, pointsAdded: pointsAdded, moneyAdded: moneyAdded };
+    return { ok: true, kidId: doc.id, kidName: doc.name, created: created, added: added, skipped: skipped, evalApplied: evalApplied, pointsAdded: pointsAdded, moneyAdded: moneyAdded, calAdded: calAdded };
   }
 
   var api = {
