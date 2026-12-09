@@ -20,16 +20,22 @@
 
   /* ---------- تبويبات ---------- */
   var TAB_KEY = "rafiq.tab.v1";
+  var VIEWS = { today: "viewToday", kids: "viewKids", cal: "viewCal" };
   function setTab(which) {
-    var isKids = which === "kids";
-    $("viewToday").hidden = isKids;
-    $("viewKids").hidden = !isKids;
-    $("tabToday").setAttribute("aria-selected", isKids ? "false" : "true");
-    $("tabKids").setAttribute("aria-selected", isKids ? "true" : "false");
-    $("tabToday").classList.toggle("on", !isKids);
-    $("tabKids").classList.toggle("on", isKids);
+    if (!VIEWS[which]) which = "today";
+    Object.keys(VIEWS).forEach(function (k) {
+      var el = $(VIEWS[k]);
+      if (el) el.hidden = k !== which;
+    });
+    Object.keys(VIEWS).forEach(function (k) {
+      var b = $("tab" + k.charAt(0).toUpperCase() + k.slice(1));
+      if (!b) return;
+      b.setAttribute("aria-selected", k === which ? "true" : "false");
+      b.classList.toggle("on", k === which);
+    });
     try { localStorage.setItem(TAB_KEY, which); } catch (e) { /* مش مشكلة */ }
-    if (isKids) refreshKids();
+    if (which === "kids") refreshKids();
+    if (which === "cal" && window.RafiqCalUI) window.RafiqCalUI.refresh();
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
   }
 
@@ -127,6 +133,12 @@
     if (window.RafiqPointsUI) {
       var pb = window.RafiqPointsUI.kidBlock(doc);
       if (pb) body.appendChild(pb);
+    }
+
+    /* التقويم والدروس */
+    if (window.RafiqCalUI && window.RafiqCalUI.kidBlock) {
+      var cb = window.RafiqCalUI.kidBlock(doc);
+      if (cb) body.appendChild(cb);
     }
 
     /* مهام النهاردة */
@@ -486,7 +498,7 @@
     var doc = K.getKid(id);
     if (!doc) return;
     state.kidId = id;
-    var parts = ["tasks", "eval", "all"];
+    var parts = ["tasks", "eval", "points", "money", "cal", "all"];
     var ul = $("kidPartsList");
     ul.textContent = "";
     $("kidDataTitle").textContent = "بيانات " + doc.name;
@@ -500,7 +512,10 @@
       var small = document.createElement("small");
       if (part === "tasks") small.textContent = num((p.data.tasks || []).length) + " مهمة";
       else if (part === "eval") small.textContent = K.evalOf(id).filled ? "٢٠ سمة · " + num(K.evalOf(id).total) + " من " + num(K.TOTAL_MAX) : "لسه مفيش تقييم";
-      else small.textContent = "مهامه + تقييمه مع بعض";
+      else if (part === "points") small.textContent = num(((p.data.points || {}).log || []).length) + " حركة نقاط";
+      else if (part === "money") small.textContent = num((((p.data.money || {}).entries) || []).length) + " حركة فلوس";
+      else if (part === "cal") small.textContent = num((((p.data.cal || {}).events) || []).length) + " حدث · " + num((((p.data.cal || {}).lessons) || []).length) + " حصة";
+      else small.textContent = "كل حاجة: مهامه وتقييمه ونقاطه ومصروفه وتقويمه";
       info.appendChild(b);
       info.appendChild(small);
 
@@ -572,6 +587,7 @@
     var bits = [];
     if (res.added) bits.push(num(res.added) + " مهمة");
     if (res.evalApplied) bits.push("التقييم");
+    if (res.calAdded) bits.push(num(res.calAdded) + " حاجة في تقويمه");
     if (res.created) bits.push("مساحة " + res.kidName);
     toast(bits.length ? "اتضاف: " + bits.join(" · ") : "كله موجود عندك بالفعل، مفيش جديد.");
   }
@@ -580,6 +596,7 @@
   function wire() {
     $("tabToday").addEventListener("click", function () { setTab("today"); });
     $("tabKids").addEventListener("click", function () { setTab("kids"); });
+    if ($("tabCal")) $("tabCal").addEventListener("click", function () { setTab("cal"); });
 
     $("btnAddKid").addEventListener("click", function () {
       $("kidNameInput").value = "";
@@ -653,6 +670,8 @@
       if (act === "del-kid-no") { state.confirmDelete = false; renderKid(); return; }
       if (act === "del-kid-yes") { deleteKid(); return; }
       if (act === "open-data") { openKidData(id); return; }
+      if (act === "open-lessons" && window.RafiqCalUI) { window.RafiqCalUI.openLessons(id); return; }
+      if (act === "open-cal" && window.RafiqCalUI) { window.RafiqCalUI.openEventSheet({ owner: id, date: window.RafiqCal.dateKey(new Date()) }); return; }
     });
 
     $("kidBody").addEventListener("submit", function (e) {
@@ -685,7 +704,7 @@
   wire();
   var saved = null;
   try { saved = localStorage.getItem(TAB_KEY); } catch (e) { saved = null; }
-  setTab(saved === "kids" ? "kids" : "today");
+  setTab(VIEWS[saved] ? saved : "today");
   refreshKids();
 
   window.RafiqKidsUI = { refresh: refreshKids, setTab: setTab, openKid: openKid };
