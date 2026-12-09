@@ -146,6 +146,32 @@
     <div id="calBody"></div>
   </main>
 
+  <main id="viewHome" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>البيت</h2>
+        <div class="head-actions">
+          <button class="link-btn" id="btnHomeSettings" type="button">إعدادات البيت</button>
+          <button class="link-btn" id="btnHomeData" type="button">البيانات</button>
+        </div>
+      </div>
+      <div class="cal-bar">
+        <button class="icon-btn cal-nav" id="homePrev" type="button" aria-label="الشهر اللي فات">‹</button>
+        <span class="cal-title" id="homeMonth">—</span>
+        <button class="icon-btn cal-nav" id="homeNext" type="button" aria-label="الشهر اللي جاي">›</button>
+        <button class="mini" id="homeMonthNow" type="button">الشهر ده</button>
+      </div>
+      <div class="home-stats" id="homeSummary"></div>
+      <p class="hint" id="homeSumLine">—</p>
+      <p class="hint">مساحة البيت مستقلة عن الأولاد تمامًا: مفيش أي رقم بيتنقل بينهم، وبتنزل وتتبعت لوحدها.</p>
+    </section>
+    <div id="homeBody">
+      <section class="card" id="homeBills"></section>
+      <section class="card" id="homeBudgets"></section>
+      <section class="card" id="homeEntries"></section>
+    </div>
+  </main>
+
   <main id="viewKids" hidden>
     <section class="card">
       <div class="card-head">
@@ -168,6 +194,10 @@
   <button class="tab on" id="tabToday" type="button" role="tab" aria-selected="true" aria-controls="viewToday">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
     <span>اليومي</span>
+  </button>
+  <button class="tab" id="tabHome" type="button" role="tab" aria-selected="false" aria-controls="viewHome">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V19a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 19v-7.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.6 20.4v-6h4.8v6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+    <span>البيت</span>
   </button>
   <button class="tab" id="tabCal" type="button" role="tab" aria-selected="false" aria-controls="viewCal">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -469,6 +499,105 @@
   <input type="file" id="familyFileInput" accept=".json,application/json" hidden>
 </section>
 
+<section class="sheet" id="sheetHomeEntry" hidden aria-labelledby="homeEntryTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="homeEntryTitle">مصروف جديد</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div class="cal-views" id="heKinds" role="group" aria-label="نوع الحركة">
+    <button type="button" data-kind="out" class="on" aria-pressed="true">مصروف</button>
+    <button type="button" data-kind="in" aria-pressed="false">دخل</button>
+  </div>
+  <form id="heForm" autocomplete="off">
+    <label class="field">
+      <span>المبلغ بالجنيه</span>
+      <input id="heAmount" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0">
+    </label>
+    <div class="two">
+      <label class="field">
+        <span>التصنيف</span>
+        <select id="heCategory"></select>
+      </label>
+      <label class="field">
+        <span>التاريخ</span>
+        <input id="heDate" type="date">
+      </label>
+    </div>
+    <label class="field">
+      <span>ملاحظة</span>
+      <input id="heNote" type="text" maxlength="120" placeholder="اختياري">
+    </label>
+    <p class="hint" id="heKindNote">—</p>
+    <button class="btn primary wide" type="submit">احفظ</button>
+  </form>
+</section>
+
+<section class="sheet" id="sheetHomeBill" hidden aria-labelledby="homeBillTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="homeBillTitle">فاتورة جديدة</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <form id="hbForm" autocomplete="off">
+    <label class="field">
+      <span>اسم الفاتورة</span>
+      <input id="hbName" type="text" maxlength="60" placeholder="مثال: فاتورة الكهربا">
+    </label>
+    <div class="two">
+      <label class="field">
+        <span>النوع</span>
+        <select id="hbKind"></select>
+      </label>
+      <label class="field">
+        <span>المبلغ</span>
+        <input id="hbAmount" type="number" inputmode="decimal" min="0" step="1" placeholder="0">
+      </label>
+    </div>
+    <div class="two">
+      <label class="field">
+        <span>الميعاد</span>
+        <input id="hbDue" type="date">
+      </label>
+      <label class="field">
+        <span>التكرار</span>
+        <select id="hbRepeat">
+          <option value="monthly">كل شهر</option>
+          <option value="yearly">كل سنة</option>
+          <option value="once">مرة واحدة</option>
+        </select>
+      </label>
+    </div>
+    <label class="field">
+      <span>تتحسب على تصنيف</span>
+      <select id="hbCategory"></select>
+    </label>
+    <p class="hint">لما تدوس «دفعت»، الفاتورة بتتعلم مدفوعة وبتتسجل مصروف في نفس الوقت على التصنيف اللي هنا. والميعاد بيتظبط على الشهر اللي بعده لوحده.</p>
+    <button class="btn primary wide" type="submit">احفظ الفاتورة</button>
+    <button class="btn wide" id="hbDelete" type="button" hidden>امسح الفاتورة</button>
+  </form>
+</section>
+
+<section class="sheet tall" id="sheetHomeSettings" hidden aria-labelledby="homeSettingsTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="homeSettingsTitle">إعدادات البيت</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="homeSettingsBody"></div>
+</section>
+
+<section class="sheet" id="sheetHomeData" hidden aria-labelledby="homeDataTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="homeDataTitle">بيانات البيت</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="homeDataBody"></div>
+  <button class="btn wide" id="btnHomeImport" type="button">استيراد ملف البيت</button>
+  <input type="file" id="homeFileInput" accept=".json,application/json" hidden>
+</section>
+
 <script src="js/prayer.js"></script>
 <script src="js/store.js"></script>
 <script src="js/kids-store.js"></script>
@@ -479,5 +608,7 @@
 <script src="js/points.js"></script>
 <script src="js/cal-store.js"></script>
 <script src="js/cal.js"></script>
+<script src="js/home-store.js"></script>
+<script src="js/home.js"></script>
 </body>
 </html>
