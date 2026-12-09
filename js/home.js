@@ -22,6 +22,13 @@
   function dayLabel(key) {
     try { return ARD.format(H.parseKey(key)); } catch (e) { return key; }
   }
+  function dayWord(v) {
+    var x = Math.abs(Number(v) || 0);
+    if (x === 1) return "يوم";
+    if (x === 2) return "يومين";
+    if (x >= 3 && x <= 10) return "أيام";
+    return "يوم";
+  }
 
   var state = { month: H.monthKey(new Date()), entryKind: "out", editBill: null, importPayload: null };
 
@@ -101,10 +108,11 @@
         else bits.push("من غير مبلغ");
         bits.push(H.BILL_KINDS[r.bill.kind] || "تاني");
         bits.push(H.REPEATS[r.bill.repeat]);
-        if (r.status.state === "late") bits.push("متأخرة " + num(r.status.days) + " يوم");
-        else if (r.status.state === "due" && r.status.days > 0) bits.push("باقي " + num(r.status.days) + " يوم");
-        else if (r.status.state === "due") bits.push("النهاردة");
-        else if (r.status.state === "paid") bits.push("عن " + dayLabel(r.status.occ));
+        if (r.status.state === "paid") bits.push("عن " + dayLabel(r.status.occ));
+        else if (r.status.state !== "empty") bits.push("ميعادها " + dayLabel(r.status.occ));
+        if (r.status.state === "late" && r.status.days > 0) bits.push("متأخرة " + num(r.status.days) + " " + dayWord(r.status.days));
+        else if (r.status.state === "due" && r.status.days > 0) bits.push("باقي " + num(r.status.days) + " " + dayWord(r.status.days));
+        else if (r.status.state === "due") bits.push("مستنية النهاردة");
         main.appendChild(el("small", null, bits.join(" · ")));
         li.appendChild(main);
 
