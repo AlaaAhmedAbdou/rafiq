@@ -557,11 +557,113 @@
     return box;
   }
 
+  /* ---------- إشعار من التليفون (بيشتغل والتطبيق مفتوح أو في الخلفية) ---------- */
+  var NOTIFIED_KEY = "rafiq.cal.notified.v1";
+
+  function notifSupported() {
+    return typeof window.Notification !== "undefined";
+  }
+  function notifPermission() {
+    return notifSupported() ? Notification.permission : "unsupported";
+  }
+  function notifiedMap() {
+    try {
+      var raw = localStorage.getItem(NOTIFIED_KEY);
+      var v = raw ? JSON.parse(raw) : null;
+      return v && typeof v === "object" ? v : {};
+    } catch (e) { return {}; }
+  }
+  function saveNotified(map) {
+    try { localStorage.setItem(NOTIFIED_KEY, JSON.stringify(map)); } catch (e) { /* مش مشكلة */ }
+  }
+
+  function showDeviceNotice(item, todayKey) {
+    var title = (item.kind === "lesson" ? "حصة " : "موعد ") + item.title;
+    var body = fmtTime(item.at) + (item.mins ? " · بعد " + num(item.mins) + " دقيقة" : " · دلوقتي") +
+      (item.kidName ? " · " + item.kidName : "") + (item.place ? " · " + item.place : "");
+    var opts = { body: body, tag: "rafiq-" + todayKey + "-" + item.kind + "-" + item.id, dir: "rtl", lang: "ar", icon: "icons/icon.svg", badge: "icons/icon.svg" };
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then(function (reg) {
+          if (reg && reg.showNotification) reg.showNotification(title, opts);
+        }).catch(function () { /* مش مشكلة */ });
+        return true;
+      }
+      if (notifSupported() && Notification.permission === "granted") {
+        new Notification(title, opts);
+        return true;
+      }
+    } catch (e) { /* مش مشكلة */ }
+    return false;
+  }
+
+  function fireDueNotifications() {
+    var st = C.settings();
+    if (!st.notify || !st.remind) return;
+    if (notifPermission() !== "granted") return;
+    var now = new Date();
+    var todayKey = C.dateKey(now);
+    var map = notifiedMap();
+    var sent = false;
+    C.upcoming(now).forEach(function (item) {
+      var key = todayKey + "|" + item.kind + "|" + item.id + "|" + item.at;
+      if (map[key]) return;
+      if (showDeviceNotice(item, todayKey)) { map[key] = now.toISOString(); sent = true; }
+    });
+    if (sent) {
+      /* نمسح اللي من أيام فاتت عشان المفتاح ما يكبرش */
+      Object.keys(map).forEach(function (k) { if (k.indexOf(todayKey + "|") !== 0) delete map[k]; });
+      saveNotified(map);
+    }
+  }
+
+  function askNotifyPermission() {
+    if (!notifSupported()) {
+      toast("التليفون ده مش بيدعم الإشعارات من المتصفح.");
+      return Promise.resolve("unsupported");
+    }
+    if (Notification.permission === "granted") return Promise.resolve("granted");
+    if (Notification.permission === "denied") return Promise.resolve("denied");
+    try {
+      var res = Notification.requestPermission(function (p) { return p; });
+      if (res && typeof res.then === "function") return res.then(function (p) { return p; });
+      return Promise.resolve(Notification.permission);
+    } catch (e) {
+      return Promise.resolve(Notification.permission);
+    }
+  }
+
+  function applyNotifyChoice(want) {
+    if (!want) {
+      C.saveSettings({ notify: false });
+      syncSettings();
+      toast("إشعار التليفون اتقفل. الشريط جوه رفيق بيفضل شغال.");
+      return;
+    }
+    askNotifyPermission().then(function (p) {
+      if (p === "granted") {
+        C.saveSettings({ notify: true });
+        syncSettings();
+        fireDueNotifications();
+        toast("الإشعارات شغالة. بتوصل والتطبيق مفتوح أو في الخلفية.");
+      } else {
+        C.saveSettings({ notify: false });
+        syncSettings();
+        toast(p === "denied" ? "الصلاحية مرفوضة من التليفون، فالإشعار مقفول. تقدر تفتحها من إعدادات المتصفح." : "الصلاحية مش متاحة هنا، فالإشعار مقفول.");
+      }
+    });
+  }
+
   /* ---------- إعدادات التقويم ---------- */
   var BEFORE_CHOICES = [10, 15, 30, 45, 60, 120];
   function syncSettings() {
     var st = C.settings();
     if ($("setCalRemind")) $("setCalRemind").checked = !!st.remind;
+    if ($("setCalNotify")) {
+      var perm = notifPermission();
+      $("setCalNotify").checked = !!st.notify && perm === "granted";
+      $("setCalNotify").disabled = perm === "unsupported";
+    }
     if ($("setCalBefore")) {
       var sel = $("setCalBefore");
       if (!sel.options.length) {
@@ -676,15 +778,22 @@
         renderReminder();
       });
     }
+    if ($("setCalNotify")) {
+      $("setCalNotify").addEventListener("change", function (e) { applyNotifyChoice(!!e.target.checked); });
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) { renderReminder(); fireDueNotifications(); }
+    });
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("#btnSettings")) setTimeout(syncSettings, 60);
     });
 
     /* تنبيه كل دقيقة لو الشاشة مفتوحة */
     setInterval(function () {
-      if (document.hidden) return;
-      renderReminder();
+      if (!document.hidden) renderReminder();
+      fireDueNotifications();
     }, 60000);
+    setTimeout(fireDueNotifications, 3000);
   }
 
   function deleteEvent(owner, id) {
