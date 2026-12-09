@@ -505,12 +505,12 @@ body.sheet-open .toast{bottom:calc(152px + env(safe-area-inset-bottom))}
 .home-stat.pos .home-stat-val{color:var(--brand-deep)}
 .home-stat.neg .home-stat-val{color:var(--sand-deep)}
 .home-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
-.home-row{display:flex;align-items:flex-start;gap:9px;padding:10px 11px;border:1.5px solid var(--hairline);border-radius:14px;background:var(--card)}
+.home-row{display:flex;align-items:flex-start;gap:9px;flex-wrap:wrap;padding:10px 11px;border:1.5px solid var(--hairline);border-radius:14px;background:var(--card)}
 .home-row-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
 .home-row-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .home-row-top b{font-size:13.5px;font-weight:700;color:var(--ink)}
 .home-row-main small{font-size:11px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
-.home-row-ops{display:flex;gap:5px;align-items:center;flex:0 0 auto}
+.home-row-ops{display:flex;gap:5px;align-items:center;flex:0 1 auto;flex-wrap:wrap;margin-inline-start:auto}
 .home-row-ops .mini{height:30px;padding:0 8px;font-size:11.5px}
 .home-chip{font-size:10.5px;font-weight:700;border-radius:999px;padding:2px 8px;border:1px solid var(--hairline-strong);color:var(--muted);background:var(--paper)}
 .home-chip.paid{color:var(--brand-deep);border-color:var(--brand);background:var(--brand-wash)}
