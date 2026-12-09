@@ -131,45 +131,184 @@
     card.appendChild(btn("أضف فاتورة", "home-add-bill", null, "btn wide"));
   }
 
+  function fmtSigned(v) { return (v > 0 ? "+ " : (v < 0 ? "− " : "")) + num(Math.abs(v)); }
+  function diffWord(kind, diff) {
+    if (!diff) return "مطابق";
+    if (kind === "in") return diff > 0 ? "أكتر " + num(diff) : "أقل " + num(Math.abs(diff));
+    return diff > 0 ? "زيادة " + num(diff) : "فاضل " + num(Math.abs(diff));
+  }
+
+  /* رسمة الشهر: دخل وصرف لكل شهر من آخر ٦ شهور */
+  function chartNode(months, currentKey) {
+    var NS = "http://www.w3.org/2000/svg";
+    var W = 320, H = 148, padT = 12, padB = 22;
+    var wrap = el("div", "hm-chart");
+    var legend = el("div", "hm-legend");
+    var li1 = el("span", "hm-leg");
+    li1.appendChild(el("i", "hm-dot in"));
+    li1.appendChild(document.createTextNode("الدخل"));
+    var li2 = el("span", "hm-leg");
+    li2.appendChild(el("i", "hm-dot out"));
+    li2.appendChild(document.createTextNode("الصرف"));
+    legend.appendChild(li1);
+    legend.appendChild(li2);
+    wrap.appendChild(legend);
+
+    var max = 0;
+    months.forEach(function (m) { max = Math.max(max, m.income, m.expense); });
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("class", "hm-svg");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "مخطط الدخل والصرف لآخر ٦ شهور");
+
+    var groupW = W / (months.length || 1);
+    var barW = Math.min(15, groupW / 3.2);
+    var plotH = H - padT - padB;
+
+    months.forEach(function (m, i) {
+      var cx = groupW * i + groupW / 2;
+      if (m.month === currentKey) {
+        var bg = document.createElementNS(NS, "rect");
+        bg.setAttribute("x", String(groupW * i + 2));
+        bg.setAttribute("y", "2");
+        bg.setAttribute("width", String(groupW - 4));
+        bg.setAttribute("height", String(H - 4));
+        bg.setAttribute("rx", "8");
+        bg.setAttribute("class", "hm-col-on");
+        svg.appendChild(bg);
+      }
+      var hIn = max ? Math.round((m.income / max) * plotH) : 0;
+      var hEx = max ? Math.round((m.expense / max) * plotH) : 0;
+      function bar(x, h, cls) {
+        var r = document.createElementNS(NS, "rect");
+        r.setAttribute("x", String(x));
+        r.setAttribute("y", String(H - padB - Math.max(h, m.income || m.expense ? 1 : 0)));
+        r.setAttribute("width", String(barW));
+        r.setAttribute("height", String(Math.max(h, 1)));
+        r.setAttribute("rx", "3");
+        r.setAttribute("class", cls);
+        svg.appendChild(r);
+      }
+      if (m.income > 0) bar(cx - barW - 1.5, hIn, "hm-bar-in");
+      if (m.expense > 0) bar(cx + 1.5, hEx, "hm-bar-out");
+      var t = document.createElementNS(NS, "text");
+      t.setAttribute("x", String(cx));
+      t.setAttribute("y", String(H - 6));
+      t.setAttribute("text-anchor", "middle");
+      t.setAttribute("class", "hm-xlab" + (m.month === currentKey ? " on" : ""));
+      t.textContent = num(Number(m.month.slice(5, 7)));
+      svg.appendChild(t);
+    });
+
+    var base = document.createElementNS(NS, "line");
+    base.setAttribute("x1", "0");
+    base.setAttribute("x2", String(W));
+    base.setAttribute("y1", String(H - padB));
+    base.setAttribute("y2", String(H - padB));
+    base.setAttribute("class", "hm-base");
+    svg.appendChild(base);
+
+    wrap.appendChild(svg);
+    var months0 = months.length ? monthLabel(months[0].month) + " — " + monthLabel(months[months.length - 1].month) : "";
+    wrap.appendChild(el("small", "hm-cap", months0));
+    return wrap;
+  }
+
+  function planSection(title, block, kind) {
+    var sec = el("section", "hm-sec");
+    var head = el("div", "hm-sec-head");
+    head.appendChild(el("b", null, title));
+    var tot = el("span", "hm-sec-tot");
+    tot.appendChild(document.createTextNode("المخطط " + num(block.plan) + " · المحقق " + num(block.actual)));
+    head.appendChild(tot);
+    sec.appendChild(head);
+
+    var hrow = el("div", "hm-head-row");
+    ["البند", "المخطط", "المحقق", "الفرق"].forEach(function (t) { hrow.appendChild(el("span", null, t)); });
+    sec.appendChild(hrow);
+
+    var ul = el("ul", "hm-lines");
+    block.lines.forEach(function (l) {
+      var li = el("li", "hm-line");
+      var name = el("span", "hm-name", l.name);
+      li.appendChild(name);
+      var planBtn = el("button", "hm-plan-btn" + (l.plan ? "" : " empty"), l.plan ? num(l.plan) : "حدّد");
+      planBtn.type = "button";
+      planBtn.dataset.act = "home-plan-edit";
+      planBtn.dataset.cat = l.id;
+      planBtn.setAttribute("aria-label", "مخطط " + l.name + (l.plan ? ": " + num(l.plan) : ": مش محدد"));
+      li.appendChild(planBtn);
+      li.appendChild(el("span", "hm-actual", l.actual ? num(l.actual) : "—"));
+      var d = el("span", "hm-diff" + (l.diff ? (l.diff > 0 ? " up" : " down") : ""), l.plan || l.actual ? diffWord(kind, l.diff) : "—");
+      li.appendChild(d);
+      ul.appendChild(li);
+    });
+    sec.appendChild(ul);
+
+    var foot = el("div", "hm-total");
+    foot.appendChild(el("span", null, "الإجمالي"));
+    foot.appendChild(el("span", "hm-total-plan", num(block.plan)));
+    foot.appendChild(el("span", "hm-total-actual", num(block.actual)));
+    foot.appendChild(el("span", "hm-diff" + (block.diff ? (block.diff > 0 ? " up" : " down") : ""), block.plan || block.actual ? diffWord(kind, block.diff) : "—"));
+    sec.appendChild(foot);
+    return sec;
+  }
+
   function renderBudgets() {
     var card = $("homeBudgets");
     card.textContent = "";
+    var b = H.budgetSummary(state.month, new Date());
     var head = el("div", "card-head");
     head.appendChild(el("h2", null, "ميزانية الشهر"));
-    var ms = H.monthStats(state.month, new Date());
-    var withBudget = ms.categories.filter(function (c) { return c.budget > 0; });
-    head.appendChild(el("span", "count", withBudget.length ? num(withBudget.length) + " تصنيف" : "من غير ميزانية"));
+    head.appendChild(el("span", "count", monthLabel(state.month)));
     card.appendChild(head);
 
-    if (!withBudget.length) {
-      card.appendChild(el("p", "hint", "لسه مفيش ميزانية محددة. من «إعدادات البيت» تقدر تحط مبلغ شهري لكل تصنيف، وهنا هيظهر فاضل كام في كل واحد."));
+    var stats = el("div", "home-stats");
+    stats.appendChild(statBox("الدخل", num(b.income.actual)));
+    stats.appendChild(statBox("الصرف", num(b.expense.actual)));
+    stats.appendChild(statBox("رصيد الشهر", num(b.balance.actual), b.balance.actual < 0 ? "neg" : "pos"));
+    card.appendChild(stats);
+    card.appendChild(el("p", "hint", "المخطط: دخل " + num(b.income.plan) + " · صرف " + num(b.expense.plan) + " · رصيد " + num(b.balance.plan) + " جنيه"));
+
+    card.appendChild(chartNode(b.months, state.month));
+    card.appendChild(planSection("الدخل", b.income, "in"));
+    card.appendChild(planSection("الصرف", b.expense, "out"));
+
+    var bal = el("div", "hm-balance");
+    bal.appendChild(el("b", null, "رصيد الشهر"));
+    bal.appendChild(el("span", "hm-balance-nums", "المخطط " + num(b.balance.plan) + " · المحقق " + num(b.balance.actual) + " · الفرق " + fmtSigned(b.balance.diff)));
+    card.appendChild(bal);
+
+    var cmp = el("div", "hm-cmp");
+    cmp.appendChild(el("div", "home-sec", "مقارنة بالشهور اللي فاتت"));
+    var prev = b.months.filter(function (m) { return m.month !== state.month && (m.income || m.expense); }).slice(-3).reverse();
+    if (!prev.length) {
+      cmp.appendChild(el("p", "hint", "لسه مفيش شهور فاتت عندها أرقام."));
     } else {
-      var ul = el("ul", "home-budgets");
-      withBudget.forEach(function (c) {
-        var li = el("li", "home-budget");
-        var top = el("div", "home-budget-top");
-        top.appendChild(el("b", null, c.name));
-        top.appendChild(el("span", "home-budget-num", num(c.spent) + " من " + num(c.budget)));
-        li.appendChild(top);
-        var bar = el("div", "home-bar");
-        var fill = el("i", "home-bar-fill" + (c.over ? " over" : ""));
-        fill.style.width = Math.max(2, c.pct) + "%";
-        bar.appendChild(fill);
-        li.appendChild(bar);
-        li.appendChild(el("small", "home-budget-left", c.over ? "زيادة " + money(c.over) : "فاضل " + money(c.left)));
+      var ul = el("ul", "home-list");
+      prev.forEach(function (m) {
+        var li = el("li", "home-row");
+        var main = el("span", "home-row-main");
+        var top = el("span", "home-row-top");
+        top.appendChild(el("b", null, monthLabel(m.month)));
+        top.appendChild(el("span", "home-chip cat", "رصيد " + num(m.balance)));
+        main.appendChild(top);
+        var dIn = m.income - b.income.actual, dEx = m.expense - b.expense.actual;
+        var bits = ["دخل " + num(m.income), "صرف " + num(m.expense)];
+        if (m.income || b.income.actual) bits.push("الدخل " + (dIn === 0 ? "زي الشهر ده" : (dIn < 0 ? "أقل من الشهر ده بـ " + num(Math.abs(dIn)) : "أكتر من الشهر ده بـ " + num(dIn))));
+        if (m.expense || b.expense.actual) bits.push("الصرف " + (dEx === 0 ? "زي الشهر ده" : (dEx < 0 ? "أقل بـ " + num(Math.abs(dEx)) : "أكتر بـ " + num(dEx))));
+        main.appendChild(el("small", null, bits.join(" · ")));
+        li.appendChild(main);
         ul.appendChild(li);
       });
-      card.appendChild(ul);
+      cmp.appendChild(ul);
     }
-
-    var others = ms.categories.filter(function (c) { return !c.budget && c.spent > 0; });
-    if (others.length) {
-      card.appendChild(el("p", "hint", "من غير ميزانية: " + others.map(function (c) { return c.name + " " + num(c.spent); }).join(" · ")));
-    }
+    card.appendChild(cmp);
 
     var row = el("div", "two");
-    row.appendChild(btn("سجّل مصروف", "home-add-out", null, "btn primary"));
-    row.appendChild(btn("سجّل دخل", "home-add-in", null, "btn"));
+    row.appendChild(btn("سجّل دخل", "home-add-in", null, "btn primary"));
+    row.appendChild(btn("سجّل مصروف", "home-add-out", null, "btn"));
     card.appendChild(row);
   }
 
@@ -188,7 +327,7 @@
       var main = el("span", "home-row-main");
       var top = el("span", "home-row-top");
       top.appendChild(el("b", null, (e.kind === "in" ? "+ " : "− ") + money(e.amount)));
-      var cat = H.categoryById(e.category);
+      var cat = H.categoryById(e.category) || (H.incomeCategoryById ? H.incomeCategoryById(e.category) : null);
       if (cat) top.appendChild(el("span", "home-chip cat", cat.name));
       main.appendChild(top);
       var bits = [dayLabel(e.date)];
@@ -205,9 +344,10 @@
   }
 
   /* ---------- نموذج الحركة ---------- */
-  function fillCategories(sel, value) {
+  function fillCategories(sel, value, kind) {
     sel.textContent = "";
-    H.categories().forEach(function (c) {
+    var src = kind === "in" ? H.incomeCategories() : H.categories();
+    src.forEach(function (c) {
       var o = document.createElement("option");
       o.value = c.id;
       o.textContent = c.name;
@@ -222,13 +362,13 @@
     $("heAmount").value = "";
     $("heNote").value = "";
     $("heDate").value = H.dateKey(new Date());
-    fillCategories($("heCategory"), state.entryKind === "in" ? "c-other" : "c-food");
+    fillCategories($("heCategory"), state.entryKind === "in" ? "i-other" : "c-food", state.entryKind);
     Array.prototype.forEach.call(document.querySelectorAll("#heKinds [data-kind]"), function (b) {
       var on = b.dataset.kind === state.entryKind;
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
-    $("heKindNote").textContent = state.entryKind === "in" ? "الدخل مش بيدخل ميزانية تصنيف، بس بيظهر في ملخّص الشهر." : "المصروف بيتخصم من ميزانية التصنيف في الشهر اللي تاريخه فيه.";
+    $("heKindNote").textContent = state.entryKind === "in" ? "الدخل بيتحسب في قسم «الدخل» ويتقارن بمخططه في الشهر اللي تاريخه فيه." : "المصروف بيتحسب في قسم «الصرف» ويتقارن بمخطط التصنيف في الشهر اللي تاريخه فيه.";
     showSheet("sheetHomeEntry");
     setTimeout(function () { try { $("heAmount").focus(); } catch (e) { /* مش مشكلة */ } }, 260);
   }
@@ -360,6 +500,58 @@
     addForm.appendChild(addBtn);
     body.appendChild(addForm);
 
+    body.appendChild(el("div", "home-sec", "الدخل ومخططه"));
+    var il = el("ul", "home-list");
+    H.incomeCategories().forEach(function (c) {
+      var li = el("li", "home-row");
+      var main = el("span", "home-row-main");
+      var nameIn = document.createElement("input");
+      nameIn.type = "text";
+      nameIn.className = "home-inline-in";
+      nameIn.value = c.name;
+      nameIn.dataset.act = "home-inc-name";
+      nameIn.dataset.cat = c.id;
+      nameIn.setAttribute("aria-label", "اسم بند الدخل");
+      main.appendChild(nameIn);
+      li.appendChild(main);
+      var ops = el("span", "home-row-ops");
+      var pIn = document.createElement("input");
+      pIn.type = "number";
+      pIn.className = "home-inline-num";
+      pIn.min = "0";
+      pIn.step = "50";
+      pIn.value = c.plan ? String(c.plan) : "";
+      pIn.placeholder = "مخطط";
+      pIn.dataset.act = "home-inc-plan";
+      pIn.dataset.cat = c.id;
+      pIn.setAttribute("aria-label", "مخطط " + c.name);
+      ops.appendChild(pIn);
+      ops.appendChild(btn("✕", "home-inc-del", { cat: c.id }, "task-del"));
+      li.appendChild(ops);
+      il.appendChild(li);
+    });
+    body.appendChild(il);
+
+    var incForm = el("form", "home-inline-form");
+    incForm.id = "homeIncForm";
+    incForm.autocomplete = "off";
+    var inName = document.createElement("input");
+    inName.type = "text"; inName.id = "homeIncName"; inName.maxLength = 40;
+    inName.placeholder = "بند دخل جديد";
+    inName.setAttribute("aria-label", "بند دخل جديد");
+    incForm.appendChild(inName);
+    var inPlan = document.createElement("input");
+    inPlan.type = "number"; inPlan.id = "homeIncPlan"; inPlan.min = "0"; inPlan.step = "50";
+    inPlan.placeholder = "مخطط";
+    inPlan.setAttribute("aria-label", "مخطط بند الدخل");
+    incForm.appendChild(inPlan);
+    var incBtn = document.createElement("button");
+    incBtn.type = "submit";
+    incBtn.className = "btn primary";
+    incBtn.textContent = "أضف";
+    incForm.appendChild(incBtn);
+    body.appendChild(incForm);
+
     body.appendChild(el("div", "home-sec", "الفواتير"));
     var bl = el("ul", "home-list");
     H.bills().forEach(function (b) {
@@ -490,6 +682,38 @@
       });
     }
 
+    if ($("homeBody")) {
+      $("homeBody").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-act=home-plan-edit]");
+        if (!b) return;
+        var id = b.dataset.cat;
+        var cur = (H.incomeCategoryById && H.incomeCategoryById(id)) || H.categoryById(id);
+        var now = cur ? (cur.plan !== undefined ? cur.plan : cur.budget) : 0;
+        var inp = document.createElement("input");
+        inp.type = "number";
+        inp.min = "0";
+        inp.step = "50";
+        inp.inputMode = "numeric";
+        inp.className = "hm-plan-in";
+        inp.value = now ? String(now) : "";
+        inp.placeholder = "المخطط";
+        inp.dataset.act = "home-plan";
+        inp.dataset.cat = id;
+        inp.setAttribute("aria-label", "مخطط " + (cur ? cur.name : ""));
+        b.replaceWith(inp);
+        try { inp.focus(); inp.select(); } catch (err) { /* مش مشكلة */ }
+      });
+      $("homeBody").addEventListener("change", function (e) {
+        var t = e.target;
+        if (!t || t.dataset.act !== "home-plan") return;
+        var v = Number(t.value);
+        if (!v || v < 0) v = 0;
+        var made = H.setPlan(t.dataset.cat, v);
+        if (!made) { toast("المخطط ماحصلش."); return; }
+        refresh();
+        toast("مخطط " + made.name + ": " + money(made.plan !== undefined ? made.plan : made.budget));
+      });
+    }
     if ($("heKinds")) {
       $("heKinds").addEventListener("click", function (e) {
         var b = e.target.closest("[data-kind]");
@@ -515,6 +739,15 @@
 
     if ($("homeSettingsBody")) {
       $("homeSettingsBody").addEventListener("submit", function (e) {
+        if (e.target.id === "homeIncForm") {
+          e.preventDefault();
+          var madeInc = H.addIncomeCategory($("homeIncName").value, Number($("homeIncPlan").value) || 0);
+          if (!madeInc) { toast("اكتب اسم بند الدخل."); return; }
+          renderSettings();
+          refresh();
+          toast("اتضاف بند دخل " + madeInc.name);
+          return;
+        }
         if (e.target.id !== "homeCatForm") return;
         e.preventDefault();
         var made = H.addCategory($("homeCatName").value, Number($("homeCatBudget").value) || 0);
@@ -530,6 +763,16 @@
           if (c1) { refresh(); }
           return;
         }
+        if (t.dataset.act === "home-inc-name") {
+          var i1 = H.updateIncomeCategory(t.dataset.cat, { name: t.value });
+          if (i1) { refresh(); }
+          return;
+        }
+        if (t.dataset.act === "home-inc-plan") {
+          var i2 = H.updateIncomeCategory(t.dataset.cat, { plan: Number(t.value) || 0 });
+          if (i2) { refresh(); toast(i2.name + ": مخطط " + money(i2.plan)); }
+          return;
+        }
         if (t.dataset.act === "home-cat-budget") {
           var c2 = H.updateCategory(t.dataset.cat, { budget: Number(t.value) || 0 });
           if (c2) { refresh(); toast(c2.name + ": ميزانية " + money(c2.budget)); }
@@ -539,6 +782,18 @@
       $("homeSettingsBody").addEventListener("click", function (e) {
         var b = e.target.closest("[data-act]");
         if (!b) return;
+        if (b.dataset.act === "home-inc-del") {
+          var rinc = H.removeIncomeCategory(b.dataset.cat);
+          if (!rinc) return;
+          renderSettings();
+          refresh();
+          toast("اتشال بند دخل " + rinc.category.name, "رجّعه", function () {
+            H.restoreIncomeCategory(rinc.category, rinc.index);
+            renderSettings();
+            refresh();
+          });
+          return;
+        }
         if (b.dataset.act === "home-cat-del") {
           var removed = H.removeCategory(b.dataset.cat);
           if (!removed) return;
