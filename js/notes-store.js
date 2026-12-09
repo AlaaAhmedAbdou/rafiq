@@ -17,16 +17,49 @@
 
   var TAGS = ["ملاحظة", "قوة", "محتاج دعم", "فكرة", "موقف"];
 
+  /* ألوان الملاحظة: نفس الأسماء، والتلوين نفسه في CSS */
+  var COLORS = ["none", "yellow", "green", "blue", "pink", "purple"];
+  function normTags(list, fallbackTag) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (t) {
+      var v = clean(t, 20);
+      if (v && out.indexOf(v) < 0 && out.length < 4) out.push(v);
+    });
+    if (!out.length && fallbackTag) out.push(fallbackTag);
+    if (!out.length) out.push("ملاحظة");
+    return out;
+  }
+  function normItems(list) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (it) {
+      if (!it || typeof it !== "object") return;
+      var t = clean(it.text, 160);
+      if (!t || out.length >= 40) return;
+      out.push({
+        id: typeof it.id === "string" && it.id ? it.id.slice(0, 30) : newId("i"),
+        text: t,
+        done: !!it.done
+      });
+    });
+    return out;
+  }
   function normNote(x) {
     if (!x || typeof x !== "object") return null;
     var text = clean(x.text, 600);
-    if (!text) return null;
+    var items = normItems(x.items);
+    if (!text && !items.length) return null;
     var ts = x.ts && !isNaN(new Date(x.ts).getTime()) ? new Date(x.ts).toISOString() : new Date().toISOString();
+    var baseTag = TAGS.indexOf(x.tag) >= 0 ? x.tag : "ملاحظة";
+    var tags = normTags(x.tags, x.tags ? null : baseTag);
     return {
       id: typeof x.id === "string" && x.id ? x.id.slice(0, 30) : newId("n"),
       ts: ts,
       text: text,
-      tag: TAGS.indexOf(x.tag) >= 0 ? x.tag : "ملاحظة"
+      tag: tags[0] || baseTag,
+      tags: tags,
+      color: COLORS.indexOf(x.color) >= 0 ? x.color : "none",
+      pinned: !!x.pinned,
+      items: items
     };
   }
   function normDiary(x) {
@@ -64,8 +97,83 @@
   /* ---------- الملاحظات ---------- */
   function notes(kidId, tag) {
     var list = read(kidId).notes.slice().sort(function (a, b) { return a.ts < b.ts ? 1 : (a.ts > b.ts ? -1 : 0); });
-    if (tag && tag !== "all") list = list.filter(function (x) { return x.tag === tag; });
+    if (tag && tag !== "all") list = list.filter(function (x) { return x.tag === tag || (x.tags || []).indexOf(tag) >= 0; });
     return list;
+  }
+
+  /* لوحة الملاحظات: المثبتة فوق، وبحث، وفلتر وسم */
+  function board(kidId, opts) {
+    var o = opts || {};
+    var q = clean(o.q, 60).toLowerCase();
+    var tag = o.tag && o.tag !== "all" ? String(o.tag) : null;
+    var list = notes(kidId, "all");
+    if (tag) list = list.filter(function (x) { return (x.tags || []).indexOf(tag) >= 0 || x.tag === tag; });
+    if (q) {
+      list = list.filter(function (x) {
+        var hay = [x.text].concat(x.tags || []).concat((x.items || []).map(function (i) { return i.text; })).join(" ").toLowerCase();
+        return hay.indexOf(q) >= 0;
+      });
+    }
+    var pinned = list.filter(function (x) { return x.pinned; });
+    var rest = list.filter(function (x) { return !x.pinned; });
+    return { pinned: pinned, others: rest, total: list.length };
+  }
+  function updateNoteFields(kidId, id, patch) {
+    var doc = read(kidId);
+    var found = null;
+    doc.notes.forEach(function (x) { if (x.id === id) found = x; });
+    if (!found) return null;
+    var pp = Object.assign({}, patch || {});
+    if (pp.tag && !pp.tags) pp.tags = [pp.tag];
+    Object.keys(pp).forEach(function (k) { found[k] = pp[k]; });
+    var clean2 = normNote(found);
+    if (!clean2) return null;
+    var idx = doc.notes.indexOf(found);
+    doc.notes[idx] = clean2;
+    if (!write(kidId, doc)) return null;
+    return clean2;
+  }
+  function togglePin(kidId, id) {
+    var doc = read(kidId);
+    var cur = null;
+    doc.notes.forEach(function (x) { if (x.id === id) cur = x; });
+    if (!cur) return null;
+    return updateNoteFields(kidId, id, { pinned: !cur.pinned });
+  }
+  function setColor(kidId, id, color) {
+    if (COLORS.indexOf(color) < 0) return null;
+    return updateNoteFields(kidId, id, { color: color });
+  }
+  function setTags(kidId, id, tags) {
+    var list = normTags(tags, null);
+    return updateNoteFields(kidId, id, { tags: list, tag: list[0] });
+  }
+  function addItem(kidId, id, text) {
+    var t = clean(text, 160);
+    if (!t) return null;
+    var doc = read(kidId);
+    var cur = null;
+    doc.notes.forEach(function (x) { if (x.id === id) cur = x; });
+    if (!cur) return null;
+    if ((cur.items || []).length >= 40) return null;
+    var items = (cur.items || []).concat([{ id: newId("i"), text: t, done: false }]);
+    return updateNoteFields(kidId, id, { items: items });
+  }
+  function toggleItem(kidId, id, itemId) {
+    var doc = read(kidId);
+    var cur = null;
+    doc.notes.forEach(function (x) { if (x.id === id) cur = x; });
+    if (!cur) return null;
+    var items = (cur.items || []).map(function (it) { return it.id === itemId ? { id: it.id, text: it.text, done: !it.done } : it; });
+    return updateNoteFields(kidId, id, { items: items });
+  }
+  function removeItem(kidId, id, itemId) {
+    var doc = read(kidId);
+    var cur = null;
+    doc.notes.forEach(function (x) { if (x.id === id) cur = x; });
+    if (!cur) return null;
+    var items = (cur.items || []).filter(function (it) { return it.id !== itemId; });
+    return updateNoteFields(kidId, id, { items: items });
   }
   function addNote(kidId, text, tag) {
     var note = normNote({ text: text, tag: tag });
@@ -79,7 +187,9 @@
     var doc = read(kidId), out = null;
     doc.notes = doc.notes.map(function (x) {
       if (x.id !== id) return x;
-      var merged = normNote(Object.assign({}, x, patch || {}, { id: id }));
+      var pp = Object.assign({}, patch || {});
+      if (pp.tag && !pp.tags) pp.tags = [pp.tag];
+      var merged = normNote(Object.assign({}, x, pp, { id: id }));
       if (merged) out = merged;
       return merged || x;
     });
@@ -208,8 +318,10 @@
   }
 
   var api = {
-    VERSION: VERSION, TAGS: TAGS, dateKey: dateKey,
-    notes: notes, addNote: addNote, updateNote: updateNote, removeNote: removeNote, restoreNote: restoreNote, notesCount: notesCount,
+    VERSION: VERSION, TAGS: TAGS, COLORS: COLORS, dateKey: dateKey,
+    notes: notes, board: board, togglePin: togglePin, setColor: setColor, setTags: setTags,
+    addItem: addItem, toggleItem: toggleItem, removeItem: removeItem,
+    addNote: addNote, updateNote: updateNote, removeNote: removeNote, restoreNote: restoreNote, notesCount: notesCount,
     diary: diary, entryOf: entryOf, saveEntry: saveEntry, diaryCount: diaryCount, diaryStreak: diaryStreak,
     payload: payload, fileName: fileName, parseImport: parseImport, previewImport: previewImport, applyImport: applyImport
   };
