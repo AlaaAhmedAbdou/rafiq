@@ -855,3 +855,49 @@ body{zoom:var(--a11y-zoom,1)}
 .nt-card-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
 .nt-tag{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;
   background:var(--paper-deep);color:var(--muted);border:1px solid var(--hairline)}
+
+/* ---------- تاسكاتي: قوايم وتواريخ وأولوية وتكرار ---------- */
+.tk-tabs{margin:0 0 10px}
+.tk-form .tk-add{display:flex;flex-direction:column;gap:8px}
+.tk-text{width:100%;font:inherit;font-size:14px;line-height:1.7;padding:10px 12px;border-radius:14px;
+  border:1.5px solid var(--hairline-strong);background:var(--card);color:inherit;resize:vertical;min-height:56px;text-align:start}
+.tk-text:focus{outline:none;border-color:var(--brand)}
+.tk-when{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tk-date{width:100%;min-width:0;font:inherit;font-size:13px;padding:8px 10px;border-radius:12px;
+  border:1.5px solid var(--hairline-strong);background:var(--card);color:inherit;font-variant-numeric:tabular-nums}
+.tk-date:focus{outline:none;border-color:var(--brand)}
+.tk-quick{margin:2px 0 0}
+.tk-more{align-self:flex-start;margin:2px 0 0}
+.tk-more-box{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:14px;
+  border:1.5px dashed var(--hairline-strong);background:var(--paper-deep)}
+.tk-more-box .lg-toggle{margin:4px 0 8px}
+.tk-lbl{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+.tk-listadd{display:flex;gap:6px;align-items:center;margin-top:4px}
+.tk-listinput{flex:1 1 auto;min-width:0;font:inherit;font-size:13px;padding:8px 10px;border-radius:11px;
+  border:1.5px solid var(--hairline-strong);background:var(--card);color:inherit}
+.tk-listinput:focus{outline:none;border-color:var(--brand)}
+.tk-listbtn{min-height:36px;padding:4px 14px;font-size:13px}
+.tk-actions{margin-top:4px}
+.tk-lists{margin:0 0 4px}
+.tk-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tk-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:9px;padding:9px 10px;border-radius:14px;
+  border:1.5px solid var(--hairline);background:var(--card)}
+.tk-row.open{border-color:var(--brand);background:var(--brand-wash)}
+.tk-check{margin-top:1px}
+.tk-main{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px;text-align:start;
+  background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+.tk-textline{font-size:13.5px;line-height:1.6;color:var(--ink);word-break:break-word}
+.tk-row.done .tk-textline{color:var(--faint);text-decoration:line-through}
+.tk-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:1px}
+.tk-tag{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;
+  border:1px solid var(--hairline-strong);color:var(--muted);background:var(--paper)}
+.tk-tag.tk-late{border-color:var(--brand);color:var(--brand-deep);background:var(--brand-wash)}
+.tk-pri-tag-1{border-color:var(--hairline-strong);color:var(--muted)}
+.tk-pri-tag-2{border-color:var(--brand);color:var(--brand-deep);background:var(--brand-wash)}
+.tk-pri-tag-3{border-color:var(--brand-deep);color:var(--card);background:var(--brand-deep)}
+.tk-rowacts{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:4px;border-top:1px dashed var(--hairline-strong)}
+.tk-rowacts .hb-chip{font-size:11.5px;padding:5px 10px}
+.tk-rowacts .tk-del{border-color:var(--hairline-strong);color:var(--muted)}
+.tk-notify{display:flex;flex-direction:column;gap:8px}
+.tk-sum{margin:0;font-size:11.5px;color:var(--muted);font-weight:700}
+.tk-list .tk-meta{margin-top:2px}
