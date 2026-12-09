@@ -225,7 +225,7 @@ main[hidden]{display:none}
 
 /* ---------- التبويبات ---------- */
 .tabs{position:fixed;z-index:35;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;
-  display:grid;grid-template-columns:repeat(8,1fr);gap:1px;
+  display:grid;grid-template-columns:repeat(9,1fr);gap:1px;
   padding:7px 6px calc(7px + env(safe-area-inset-bottom));
   background:var(--paper);border-top:1.5px solid var(--hairline-strong);
   box-shadow:0 -10px 26px -24px rgba(52,48,42,.75)}
@@ -733,3 +733,18 @@ body{zoom:var(--a11y-zoom,1)}
 :root[data-a11y-size="xl"] .tab{font-size:9.5px;padding-inline:4px;min-width:44px}
 :root[data-a11y-size="xl"] .tab svg{width:17px;height:17px}
 :root[data-a11y-size="l"] .tab{font-size:10.5px;min-width:44px}
+
+/* ---------- لوحة النظرة العامة ---------- */
+.ov-tiles{margin-top:2px;grid-template-columns:1fr 1fr}
+.ov-tile{text-align:start;font:inherit;color:inherit;cursor:pointer}
+.ov-tile:active{border-color:var(--brand)}
+.ov-rows{margin-top:2px}
+.ov-row{width:100%;text-align:start;font:inherit;color:inherit;cursor:pointer}
+.ov-row:active{border-color:var(--brand)}
+.ov-row small{font-size:11.5px;color:var(--muted);line-height:1.6}
+.ov-area{margin-top:12px}
+.ov-kv-list{display:flex;flex-direction:column}
+.ov-kv{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px dashed var(--hairline)}
+.ov-kv:last-child{border-bottom:0}
+.ov-k{font-size:13px;color:var(--ink-2);min-width:0}
+.ov-v{font-size:13px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
