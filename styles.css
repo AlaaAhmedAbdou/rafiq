@@ -591,3 +591,21 @@ main[hidden]{display:none}
 .lg-cert-name{font-size:20px;font-weight:800;color:var(--ink);margin-bottom:4px}
 .lg-cert .two{margin-top:10px}
 .lg-row small{font-size:11px;color:var(--muted)}
+
+/* ---------- الملاحظات واليوميات ---------- */
+.nt-text{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.7;color:inherit;background:#fffdf8;border:1.5px solid var(--line,#e2dccd);border-radius:14px;padding:12px 14px;min-height:84px;resize:vertical;margin:10px 0 8px}
+.nt-text:focus{outline:none;border-color:#5C8A6B;box-shadow:0 0 0 3px rgba(92,138,107,.14)}
+.nt-tags{flex-wrap:wrap;margin-bottom:10px}
+.nt-row{align-items:flex-start;gap:8px}
+.nt-note-text{display:block;margin-top:4px;line-height:1.7;white-space:pre-wrap;word-break:break-word;color:inherit}
+.nt-acts{display:flex;gap:2px;flex:0 0 auto}
+.nt-acts .icon-btn{width:32px;height:32px;font-size:14px}
+.nt-daynav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 4px}
+.nt-daymid{display:flex;flex-direction:column;align-items:center;text-align:center;flex:1 1 auto}
+.nt-daymid b{font-size:15px}
+.nt-daymid small{font-size:12px;opacity:.65}
+.nt-daynav .icon-btn{width:38px;height:38px;font-size:18px}
+.nt-daynav .icon-btn[disabled]{opacity:.35}
+.nt-foot{margin-top:12px}
+
+.nt-row .home-chip{direction:ltr;unicode-bidi:isolate}
