@@ -197,6 +197,26 @@
     </div>
   </main>
 
+  <main id="viewFamily" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>الأهل وصلة الرحم</h2>
+        <div class="head-actions">
+          <button class="link-btn" id="btnFamSettings" type="button">إعدادات الأهل</button>
+          <button class="link-btn" id="btnFamData" type="button">البيانات</button>
+        </div>
+      </div>
+      <div class="home-stats" id="famSummary"></div>
+      <p class="hint" id="famSumLine">—</p>
+      <p class="hint">بيانات الأهل على تليفونك بس: مفيش إرسال ولا مشاركة تلقائية، والملف بينزل لما تدوس إنت. ومفيش أي ربط ببيانات الأولاد.</p>
+    </section>
+    <div id="famBody">
+      <section class="card" id="famDue"></section>
+      <section class="card" id="famOcc"></section>
+      <section class="card" id="famList"></section>
+    </div>
+  </main>
+
   <main id="viewKids" hidden>
     <section class="card">
       <div class="card-head">
@@ -235,6 +255,10 @@
   <button class="tab" id="tabKids" type="button" role="tab" aria-selected="false" aria-controls="viewKids">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.4 19.6c.6-3.3 2.8-5.2 5.6-5.2s5 1.9 5.6 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.3" cy="9.6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.2 14.7c2.5-.4 5 1.4 5.5 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     <span>الأولاد</span>
+  </button>
+  <button class="tab" id="tabFamily" type="button" role="tab" aria-selected="false" aria-controls="viewFamily">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.4" cy="8.2" r="2.9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="9.4" r="2.3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.4 19.4c.5-3.1 2.5-4.9 5-4.9s4.5 1.8 5 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14.6 14.9c2.4-.4 4.6 1.2 5.1 4.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <span>الأهل</span>
   </button>
 </nav>
 
@@ -735,6 +759,114 @@
   <input type="file" id="carFileInput" accept=".json,application/json" hidden>
 </section>
 
+<section class="sheet tall" id="sheetFamPerson" hidden aria-labelledby="famPersonTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="famPersonTitle">قريب جديد</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <form id="fpForm" autocomplete="off">
+    <div class="two">
+      <label class="field">
+        <span>الاسم</span>
+        <input id="fpName" type="text" maxlength="40" placeholder="مثال: عمي حسن">
+      </label>
+      <label class="field">
+        <span>الصلة</span>
+        <select id="fpRelation"></select>
+      </label>
+    </div>
+    <label class="field">
+      <span>رقم التليفون</span>
+      <input id="fpPhone" type="tel" inputmode="tel" maxlength="20" placeholder="اختياري">
+    </label>
+    <label class="field">
+      <span>ملاحظة</span>
+      <input id="fpNote" type="text" maxlength="160" placeholder="اختياري">
+    </label>
+    <label class="field">
+      <span>تذكير التواصل</span>
+      <select id="fpCadence"></select>
+    </label>
+    <div class="home-sec">عيد الميلاد</div>
+    <div class="two">
+      <label class="field">
+        <span>الشهر</span>
+        <select id="fpBirthM"></select>
+      </label>
+      <label class="field">
+        <span>اليوم</span>
+        <select id="fpBirthD"></select>
+      </label>
+    </div>
+    <label class="field">
+      <span>سنة الميلاد (اختياري)</span>
+      <input id="fpBirthY" type="number" inputmode="numeric" min="1900" max="2200" placeholder="مثال: 1955">
+    </label>
+    <div class="home-sec">ذكرى (زواج أو غيرها)</div>
+    <div class="two">
+      <label class="field">
+        <span>الشهر</span>
+        <select id="fpAnnivM"></select>
+      </label>
+      <label class="field">
+        <span>اليوم</span>
+        <select id="fpAnnivD"></select>
+      </label>
+    </div>
+    <label class="field">
+      <span>سنة الذكرى (اختياري)</span>
+      <input id="fpAnnivY" type="number" inputmode="numeric" min="1900" max="2200" placeholder="مثال: 1998">
+    </label>
+    <p class="hint">المناسبات بتتكرر كل سنة لوحدها، وبتظهر هنا وفي التقويم. لو مش عارف السنة سيبها فاضية.</p>
+    <button class="btn primary wide" type="submit">احفظ</button>
+    <button class="btn wide" id="fpDelete" type="button" hidden>امسح القريب</button>
+  </form>
+</section>
+
+<section class="sheet" id="sheetFamLog" hidden aria-labelledby="famLogTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="famLogTitle">تسجيل تواصل</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div class="cal-views" id="flKinds" role="group" aria-label="نوع التواصل">
+    <button type="button" data-kind="visit" class="on" aria-pressed="true">زيارة</button>
+    <button type="button" data-kind="call" aria-pressed="false">مكالمة</button>
+  </div>
+  <form id="flForm" autocomplete="off">
+    <label class="field">
+      <span>التاريخ</span>
+      <input id="flDate" type="date">
+    </label>
+    <label class="field">
+      <span>ملاحظة</span>
+      <input id="flNote" type="text" maxlength="120" placeholder="اختياري">
+    </label>
+    <button class="btn primary wide" type="submit">سجّل</button>
+  </form>
+</section>
+
+<section class="sheet tall" id="sheetFamSettings" hidden aria-labelledby="famSettingsTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="famSettingsTitle">إعدادات الأهل</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="famSettingsBody"></div>
+</section>
+
+<section class="sheet" id="sheetFamData" hidden aria-labelledby="famDataTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="famDataTitle">بيانات الأهل</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="famDataBody"></div>
+  <button class="btn wide" id="btnFamImport" type="button">استيراد ملف الأهل</button>
+  <input type="file" id="famFileInput" accept=".json,application/json" hidden>
+</section>
+
 <script src="js/prayer.js"></script>
 <script src="js/store.js"></script>
 <script src="js/kids-store.js"></script>
@@ -743,11 +875,13 @@
 <script src="js/app.js"></script>
 <script src="js/kids.js"></script>
 <script src="js/points.js"></script>
+<script src="js/family-store.js"></script>
 <script src="js/cal-store.js"></script>
 <script src="js/cal.js"></script>
 <script src="js/home-store.js"></script>
 <script src="js/home.js"></script>
 <script src="js/car-store.js"></script>
 <script src="js/car.js"></script>
+<script src="js/family.js"></script>
 </body>
 </html>
