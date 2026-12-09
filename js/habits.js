@@ -113,7 +113,10 @@
       });
     }
 
-    /* اختيار الولد */
+    /* اسم الولد النشط: شارة واضحة، واختيار لو فيه أكتر من ولد */
+    var kidbar = el("div", "hb-kidbar");
+    kidbar.appendChild(el("span", "hb-kidtag", kid.name));
+    body.appendChild(kidbar);
     if (kids.length > 1) {
       var chips = el("div", "hb-kids");
       kids.forEach(function (k) {
