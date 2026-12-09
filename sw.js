@@ -1,5 +1,5 @@
 /* رفيق — خدمة العمل بدون إنترنت */
-var CACHE = "rafiq-v6";
+var CACHE = "rafiq-v7";
 var SHELL = [
   "./",
   "./index.html",
@@ -48,4 +48,15 @@ self.addEventListener("fetch", function (e) {
       });
     })
   );
+});
+
+/* لما حد يدوس على الإشعار بيفتح رفيق */
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].url.indexOf(self.registration.scope) === 0 && "focus" in list[i]) return list[i].focus();
+    }
+    if (clients.openWindow) return clients.openWindow(self.registration.scope);
+  }));
 });
