@@ -21,6 +21,9 @@
   function openGoals() {
     if (window.RafiqGoalsUI && window.RafiqGoalsUI.open) window.RafiqGoalsUI.open("me");
   }
+  function openTasks() {
+    if (window.RafiqTasksUI && window.RafiqTasksUI.open) window.RafiqTasksUI.open("today");
+  }
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -52,12 +55,19 @@
     var active = 0;
     try { if (gg && gg.summary) active = gg.summary("me").active; } catch (e) { /* مش مشكلة */ }
 
+    var tkCount = { open: 0, today: 0 };
+    try {
+      var tt = window.RafiqTasks;
+      if (tt && tt.counts) { var cc = tt.counts(); tkCount.open = cc.open; tkCount.today = cc.today; }
+    } catch (e) { /* مش مشكلة */ }
+
     var sc = null;
     try { if (st && st.score) sc = st.score(todayKey()); } catch (e) { sc = null; }
 
     wrap.appendChild(tile("ملاحظاتي", n(notesCount), function () { openNotes("notes"); }));
     wrap.appendChild(tile("صفحات يومياتي", n(diaryCount), function () { openNotes("diary"); }));
     wrap.appendChild(tile("أهدافي النشطة", n(active), openGoals));
+    wrap.appendChild(tile("مهامي المفتوحة", n(tkCount.open), openTasks));
     wrap.appendChild(tile("تاسكات النهاردة", sc ? n(sc.done) + " من " + n(sc.total) : "٠", function () {
       var card = $("meTasksCard");
       if (card) card.scrollIntoView({ block: "center" });
@@ -137,9 +147,39 @@
     });
   }
 
+  /* ---------- مهامي (قوايم وتواريخ) ---------- */
+  function renderTasks2() {
+    var tt = window.RafiqTasks;
+    var wrap = $("meTasks2");
+    if (!wrap) return;
+    wrap.textContent = "";
+    var list = [];
+    try { list = tt && tt.view ? (tt.view("upcoming", { list: "all" }) || []) : []; } catch (e) { list = []; }
+    var open = [];
+    try { open = tt && tt.view ? (tt.view("today", { list: "all" }) || []) : []; } catch (e) { open = []; }
+    var show = open.concat(list).slice(0, 4);
+    if ($("meTasks2Empty")) $("meTasks2Empty").hidden = show.length > 0;
+    show.forEach(function (t) {
+      var row = el("button", "home-row ov-row");
+      row.type = "button";
+      var main = el("span", "home-row-main");
+      main.appendChild(el("b", null, t.text));
+      var bits = [];
+      bits.push(tt.listName(t.listId));
+      if (t.due) bits.push(t.due === todayKey() ? "النهاردة" : t.due);
+      else bits.push("بدون تاريخ");
+      if (t.time) bits.push(t.time);
+      main.appendChild(el("small", null, bits.join(" · ")));
+      row.appendChild(main);
+      row.addEventListener("click", openTasks);
+      wrap.appendChild(row);
+    });
+  }
+
   function refresh() {
     try { renderTiles(); } catch (e) { /* مش مشكلة */ }
     try { renderTasks(); } catch (e) { /* مش مشكلة */ }
+    try { renderTasks2(); } catch (e) { /* مش مشكلة */ }
     try { renderNotes(); } catch (e) { /* مش مشكلة */ }
     try { renderGoals(); } catch (e) { /* مش مشكلة */ }
   }
@@ -165,6 +205,8 @@
     if (b2) b2.addEventListener("click", function () { openNotes("diary"); });
     var b3 = $("btnMeGoals");
     if (b3) b3.addEventListener("click", openGoals);
+    var b4 = $("btnMeTasks2");
+    if (b4) b4.addEventListener("click", openTasks);
     refresh();
   }
 
