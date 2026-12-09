@@ -1,0 +1,430 @@
+/* رفيق — نظام النقاط والمكافآت: قوايم مشتركة للعيلة + سجل لكل ولد لوحده.
+   مفيش خصم أبدًا: النقاط تزيد بس. الملاحظات بتتسجل ومش بتدخل الرصيد. */
+(function (root) {
+  "use strict";
+
+  var K = root.RafiqKids;
+  var VERSION = 1;
+  var KEY = "rafiq.points.v1";
+
+  var CATEGORIES = ["دين", "دراسة", "نوم", "آداب عامة", "بيت", "مهارات"];
+  var RULES = [
+    { id: "once",   label: "مرة واحدة", unit: "" },
+    { id: "rakah",  label: "لكل ركعة",  unit: "ركعة" },
+    { id: "ayah",   label: "لكل آية",   unit: "آية" },
+    { id: "hadith", label: "لكل حديث",  unit: "حديث" },
+    { id: "alf",    label: "لكل ألف",   unit: "ألف" },
+    { id: "madda",  label: "لكل مادة",  unit: "مادة" },
+    { id: "ward",   label: "لكل ورد",   unit: "ورد" }
+  ];
+
+  /* القايمة الافتراضية من ملف الإكسل بتاعه — مفيش رقم مخترع هنا */
+  var DEFAULT_ITEMS = [
+    { name: "صلاة الفرض", category: "دين", points: 10, rule: "rakah", kind: "action" },
+    { name: "صلاة السنة", category: "دين", points: 0, rule: "once", kind: "action" },
+    { name: "ختام الصلاة", category: "دين", points: 10, rule: "once", kind: "action" },
+    { name: "الصلاة على النبي", category: "دين", points: 10, rule: "alf", kind: "action" },
+    { name: "الاستغفار", category: "دين", points: 0, rule: "once", kind: "action" },
+    { name: "الذكر", category: "دين", points: 0, rule: "once", kind: "action" },
+    { name: "القرآن", category: "دين", points: 1, rule: "ayah", kind: "action" },
+    { name: "حفظ القرآن", category: "دين", points: 10, rule: "ayah", kind: "action" },
+    { name: "حفظ حديث", category: "دين", points: 10, rule: "hadith", kind: "action" },
+    { name: "ورد الصبح", category: "دين", points: 10, rule: "ward", kind: "action" },
+    { name: "ورد المساء", category: "دين", points: 10, rule: "ward", kind: "action" },
+    { name: "حضور الدرس أو المدرسة", category: "دراسة", points: 10, rule: "once", kind: "action" },
+    { name: "الواجب", category: "دراسة", points: 10, rule: "madda", kind: "action" },
+    { name: "المذاكرة", category: "دراسة", points: 10, rule: "once", kind: "action" },
+    { name: "ملاحظة جيدة من المدرسة أو الدرس", category: "دراسة", points: 100, rule: "once", kind: "action" },
+    { name: "الاستيقاظ مبكرًا", category: "نوم", points: 10, rule: "once", kind: "action" },
+    { name: "النوم مبكرًا", category: "نوم", points: 10, rule: "once", kind: "action" },
+    { name: "الاحترام المتبادل", category: "آداب عامة", points: 150, rule: "once", kind: "action" },
+    { name: "الأمانة", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "الصدق", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "التعاون", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "المحافظة على الأدوات", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "النظافة الشخصية", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "النظام والترتيب واحترام الوقت", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "مساعدة الآخرين", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "آداب الحديث", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "تنفيذ التوجيهات", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "عمل شيء إيجابي", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "التصرف بأدب", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "الحفاظ على النعمة وعدم الإسراف", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "قراءة كتاب أو قصة", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "تناول الطعام مع العائلة", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "التخطيط لليوم التالي", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "لعبة مفيدة", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "تعلم مهارة جديدة", category: "آداب عامة", points: 50, rule: "once", kind: "action" },
+    { name: "العناد أو الصراخ", category: "آداب عامة", points: 0, rule: "once", kind: "note" },
+    { name: "التأخر خارج البيت", category: "آداب عامة", points: 0, rule: "once", kind: "note" },
+    { name: "إساءة التصرف أمام أحد", category: "آداب عامة", points: 0, rule: "once", kind: "note" }
+  ];
+
+  /* سعر المكافأة بيتاخد من ملفه بس: إما سعر مكتوب عنده، أو نفس المكافأة في مستوى من مستوياته */
+  var DEFAULT_REWARDS = [
+    { name: "الذهاب للمكتبة", cost: null },
+    { name: "الذهاب للنادي", cost: null },
+    { name: "الذهاب للحديقة", cost: 700, priceFrom: "مستوى ٧٠٠–١٠٠٠ (رحلة إلى الحديقة)" },
+    { name: "الذهاب للسينما", cost: null },
+    { name: "الذهاب للملاهي", cost: null },
+    { name: "اللعب باللعبة المفضلة", cost: null },
+    { name: "شراء لعبة جديدة", cost: 1300, priceFrom: "مستوى ١٣٠٠–١٦٠٠" },
+    { name: "الحديث في التليفون", cost: null },
+    { name: "اللعب على التليفون أو التاب ربع ساعة", cost: null },
+    { name: "مشاهدة التلفزيون ربع ساعة", cost: null },
+    { name: "اللعب مع الأصدقاء ربع ساعة", cost: null },
+    { name: "شراء حاجة حلوة", cost: null },
+    { name: "قراءة قصة قبل النوم", cost: null },
+    { name: "مشاهدة فيلم أو مسلسل", cost: null },
+    { name: "المشاركة في اللعب مع الأب أو الأم", cost: null },
+    { name: "العزومة على الغداء أو العشاء", cost: null },
+    { name: "طلب أو اختيار نوع الطعام", cost: null },
+    { name: "طلب أو اختيار حلوى", cost: null },
+    { name: "هدية مالية بسيطة ١٠ جنيه", cost: 5000, priceFrom: "سعر مكتوب في ملفه" },
+    { name: "الخروج لزيارة أحد الأقارب", cost: null },
+    { name: "هدية بسيطة", cost: 1000, priceFrom: "سعر مكتوب في ملفه" },
+    { name: "دعوة صديق لقضاء وقت معانا", cost: null },
+    { name: "الاستيقاظ لمدة ساعة زيادة", cost: 700, priceFrom: "مستوى ٧٠٠–١٠٠٠" },
+    { name: "مبلغ من النقود", cost: null },
+    { name: "مصروف جيب ٥٠ جنيه", cost: null },
+    { name: "استبدال النقط بالفلوس", cost: null },
+    { name: "حضور حفلة مع صديق", cost: null }
+  ];
+
+  function read(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var v = JSON.parse(raw);
+      return v && typeof v === "object" ? v : fallback;
+    } catch (e) { return fallback; }
+  }
+  function write(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch (e) { return false; }
+  }
+  function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  function clean(v, max) { return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max); }
+  function ruleLabel(id) {
+    for (var i = 0; i < RULES.length; i++) if (RULES[i].id === id) return RULES[i].label;
+    return RULES[0].label;
+  }
+  function ruleUnit(id) {
+    for (var i = 0; i < RULES.length; i++) if (RULES[i].id === id) return RULES[i].unit;
+    return "";
+  }
+
+  function system() {
+    var sys = read(KEY, null);
+    if (!sys || !Array.isArray(sys.items) || !Array.isArray(sys.rewards)) {
+      sys = { version: VERSION, items: [], rewards: [], rate: { enabled: false, pointsPerUnit: 400, unit: "جنيه" }, seeded: false };
+    }
+    sys.items = sys.items.filter(function (x) { return x && typeof x === "object" && x.id; });
+    sys.rewards = sys.rewards.filter(function (x) { return x && typeof x === "object" && x.id; });
+    if (!sys.rate || typeof sys.rate !== "object") sys.rate = { enabled: false, pointsPerUnit: 400, unit: "جنيه" };
+    return sys;
+  }
+  function save(sys) {
+    sys.version = VERSION;
+    sys.updatedAt = new Date().toISOString();
+    return write(KEY, sys);
+  }
+
+  /* أول مرة: نحمّل الافتراضي من الإكسل */
+  function seedIfEmpty() {
+    var sys = system();
+    if (sys.seeded) return sys;
+    DEFAULT_ITEMS.forEach(function (d) { sys.items.push({ id: uid("i"), name: d.name, category: d.category, points: d.points, rule: d.rule, kind: d.kind, createdAt: new Date().toISOString() }); });
+    DEFAULT_REWARDS.forEach(function (d) { sys.rewards.push({ id: uid("r"), name: d.name, cost: d.cost, priceFrom: d.priceFrom || null, createdAt: new Date().toISOString() }); });
+    sys.seeded = true;
+    save(sys);
+    return sys;
+  }
+
+  /* ---------- قايمة الأعمال ---------- */
+  function addItem(o) {
+    var sys = system();
+    var name = clean(o && o.name, 60);
+    if (!name) return null;
+    var item = {
+      id: uid("i"), name: name,
+      category: CATEGORIES.indexOf(o.category) >= 0 ? o.category : CATEGORIES[0],
+      points: Math.max(0, Math.round(Number(o.points) || 0)),
+      rule: RULES.some(function (r) { return r.id === o.rule; }) ? o.rule : "once",
+      kind: o.kind === "note" ? "note" : "action",
+      createdAt: new Date().toISOString()
+    };
+    sys.items.push(item);
+    save(sys);
+    return item;
+  }
+  function updateItem(id, patch) {
+    var sys = system();
+    for (var i = 0; i < sys.items.length; i++) {
+      if (sys.items[i].id !== id) continue;
+      var it = sys.items[i];
+      if (patch.name != null) { var nm = clean(patch.name, 60); if (nm) it.name = nm; }
+      if (patch.category != null && CATEGORIES.indexOf(patch.category) >= 0) it.category = patch.category;
+      if (patch.points != null) it.points = Math.max(0, Math.round(Number(patch.points) || 0));
+      if (patch.rule != null && RULES.some(function (r) { return r.id === patch.rule; })) it.rule = patch.rule;
+      if (patch.kind != null) it.kind = patch.kind === "note" ? "note" : "action";
+      it.updatedAt = new Date().toISOString();
+      save(sys);
+      return it;
+    }
+    return null;
+  }
+  function removeItem(id) {
+    var sys = system();
+    var at = -1;
+    for (var i = 0; i < sys.items.length; i++) if (sys.items[i].id === id) { at = i; break; }
+    if (at < 0) return null;
+    var item = sys.items.splice(at, 1)[0];
+    save(sys);
+    return { item: item, index: at };
+  }
+  function restoreItem(item, at) {
+    var sys = system();
+    sys.items.splice(Math.max(0, Math.min(at || 0, sys.items.length)), 0, item);
+    save(sys);
+  }
+
+  /* ---------- قايمة المكافآت ---------- */
+  function addReward(o) {
+    var sys = system();
+    var name = clean(o && o.name, 60);
+    if (!name) return null;
+    var cost = o.cost === "" || o.cost == null ? null : Math.max(0, Math.round(Number(o.cost)));
+    if (!Number.isFinite(cost)) cost = null;
+    var reward = { id: uid("r"), name: name, cost: cost, createdAt: new Date().toISOString() };
+    sys.rewards.push(reward);
+    save(sys);
+    return reward;
+  }
+  function updateReward(id, patch) {
+    var sys = system();
+    for (var i = 0; i < sys.rewards.length; i++) {
+      if (sys.rewards[i].id !== id) continue;
+      var r = sys.rewards[i];
+      if (patch.name != null) { var nm = clean(patch.name, 60); if (nm) r.name = nm; }
+      if (patch.cost !== undefined) {
+        var c = patch.cost === "" || patch.cost == null ? null : Math.max(0, Math.round(Number(patch.cost)));
+        r.cost = Number.isFinite(c) ? c : null;
+      }
+      r.updatedAt = new Date().toISOString();
+      save(sys);
+      return r;
+    }
+    return null;
+  }
+  function removeReward(id) {
+    var sys = system();
+    var at = -1;
+    for (var i = 0; i < sys.rewards.length; i++) if (sys.rewards[i].id === id) { at = i; break; }
+    if (at < 0) return null;
+    var reward = sys.rewards.splice(at, 1)[0];
+    save(sys);
+    return { reward: reward, index: at };
+  }
+  function restoreReward(reward, at) {
+    var sys = system();
+    sys.rewards.splice(Math.max(0, Math.min(at || 0, sys.rewards.length)), 0, reward);
+    save(sys);
+  }
+
+  /* رجّع الافتراضي: بيضيف الناقص بس، ومايمسحش أي حاجة هو عاملها */
+  function restoreDefaults() {
+    var sys = system();
+    var haveItems = {};
+    sys.items.forEach(function (x) { haveItems[clean(x.name, 60)] = true; });
+    var haveRewards = {};
+    sys.rewards.forEach(function (x) { haveRewards[clean(x.name, 60)] = true; });
+    var addedItems = 0, addedRewards = 0;
+    DEFAULT_ITEMS.forEach(function (d) {
+      if (haveItems[d.name]) return;
+      sys.items.push({ id: uid("i"), name: d.name, category: d.category, points: d.points, rule: d.rule, kind: d.kind, createdAt: new Date().toISOString() });
+      addedItems++;
+    });
+    DEFAULT_REWARDS.forEach(function (d) {
+      if (haveRewards[d.name]) return;
+      sys.rewards.push({ id: uid("r"), name: d.name, cost: d.cost, priceFrom: d.priceFrom || null, createdAt: new Date().toISOString() });
+      addedRewards++;
+    });
+    sys.seeded = true;
+    save(sys);
+    return { addedItems: addedItems, addedRewards: addedRewards };
+  }
+
+  function setRate(enabled, pointsPerUnit) {
+    var sys = system();
+    sys.rate.enabled = !!enabled;
+    var v = Math.max(1, Math.round(Number(pointsPerUnit) || 400));
+    sys.rate.pointsPerUnit = v;
+    save(sys);
+    return sys.rate;
+  }
+
+  /* ---------- سجل كل ولد ---------- */
+  function kidDoc(id) { return K && K.getKid ? K.getKid(id) : null; }
+  function kidLog(id) {
+    var doc = kidDoc(id);
+    if (!doc) return { log: [], claims: [] };
+    if (!doc.points || typeof doc.points !== "object") doc.points = { log: [], claims: [] };
+    if (!Array.isArray(doc.points.log)) doc.points.log = [];
+    if (!Array.isArray(doc.points.claims)) doc.points.claims = [];
+    return doc.points;
+  }
+  function saveKidPoints(id, points) {
+    var doc = kidDoc(id);
+    if (!doc) return false;
+    doc.points = points;
+    return K.saveKid(doc);
+  }
+
+  function entryTotal(item, count) {
+    if (!item || item.kind === "note") return 0;
+    var n = item.rule === "once" ? 1 : Math.max(1, Math.round(Number(count) || 1));
+    return Math.max(0, Math.round(Number(item.points) || 0)) * n;
+  }
+
+  function addEntry(id, itemId, count) {
+    var sys = system();
+    var item = null;
+    for (var i = 0; i < sys.items.length; i++) if (sys.items[i].id === itemId) { item = sys.items[i]; break; }
+    if (!item) return null;
+    var n = item.rule === "once" ? 1 : Math.max(1, Math.round(Number(count) || 1));
+    var entry = {
+      id: uid("e"),
+      itemId: item.id,
+      name: item.name,
+      category: item.category,
+      kind: item.kind,
+      rule: item.rule,
+      ruleLabel: ruleLabel(item.rule),
+      count: n,
+      unitPoints: item.points,
+      total: entryTotal(item, n),
+      at: new Date().toISOString(),
+      status: item.kind === "note" ? "note" : "pending"
+    };
+    var pts = kidLog(id);
+    pts.log.unshift(entry);
+    pts.log = pts.log.slice(0, 400);
+    saveKidPoints(id, pts);
+    return entry;
+  }
+  function approveEntry(id, entryId) {
+    var pts = kidLog(id);
+    for (var i = 0; i < pts.log.length; i++) {
+      if (pts.log[i].id !== entryId) continue;
+      if (pts.log[i].kind === "note") return null;
+      pts.log[i].status = "approved";
+      pts.log[i].approvedAt = new Date().toISOString();
+      saveKidPoints(id, pts);
+      return pts.log[i];
+    }
+    return null;
+  }
+  function removeEntry(id, entryId) {
+    var pts = kidLog(id);
+    var at = -1;
+    for (var i = 0; i < pts.log.length; i++) if (pts.log[i].id === entryId) { at = i; break; }
+    if (at < 0) return null;
+    var e = pts.log.splice(at, 1)[0];
+    saveKidPoints(id, pts);
+    return { entry: e, index: at };
+  }
+  function restoreEntry(id, entry, at) {
+    var pts = kidLog(id);
+    pts.log.splice(Math.max(0, Math.min(at || 0, pts.log.length)), 0, entry);
+    saveKidPoints(id, pts);
+  }
+
+  function addClaim(id, rewardId) {
+    var sys = system();
+    var reward = null;
+    for (var i = 0; i < sys.rewards.length; i++) if (sys.rewards[i].id === rewardId) { reward = sys.rewards[i]; break; }
+    if (!reward || reward.cost == null) return null;
+    var b = balance(id);
+    if (b.points < reward.cost) return { error: "الرصيد مش كفاية لسه." };
+    var claim = { id: uid("c"), rewardId: reward.id, name: reward.name, cost: reward.cost, at: new Date().toISOString(), status: "pending" };
+    var pts = kidLog(id);
+    pts.claims.unshift(claim);
+    saveKidPoints(id, pts);
+    return claim;
+  }
+  function approveClaim(id, claimId) {
+    var pts = kidLog(id);
+    var claim = null;
+    for (var i = 0; i < pts.claims.length; i++) if (pts.claims[i].id === claimId) { claim = pts.claims[i]; break; }
+    if (!claim || claim.status !== "pending") return null;
+    var b = balance(id);
+    if (b.points < claim.cost) return { error: "الرصيد اتغير، مش كفاية دلوقتي." };
+    claim.status = "approved";
+    claim.approvedAt = new Date().toISOString();
+    saveKidPoints(id, pts);
+    return claim;
+  }
+  function rejectClaim(id, claimId) {
+    var pts = kidLog(id);
+    for (var i = 0; i < pts.claims.length; i++) {
+      if (pts.claims[i].id !== claimId) continue;
+      pts.claims[i].status = "rejected";
+      pts.claims[i].rejectedAt = new Date().toISOString();
+      saveKidPoints(id, pts);
+      return pts.claims[i];
+    }
+    return null;
+  }
+
+  /* الرصيد: المعتمد بس، والمكافآت المعتمدة بتتخصم منه (استبدال مش عقاب) */
+  function balance(id) {
+    var pts = kidLog(id);
+    var earned = 0, pending = 0, spent = 0, pendingClaims = 0;
+    pts.log.forEach(function (e) {
+      if (e.kind === "note") return;
+      if (e.status === "approved") earned += Number(e.total) || 0;
+      else if (e.status === "pending") pending += Number(e.total) || 0;
+    });
+    pts.claims.forEach(function (c) {
+      if (c.status === "approved") spent += Number(c.cost) || 0;
+      else if (c.status === "pending") pendingClaims += Number(c.cost) || 0;
+    });
+    var rate = system().rate;
+    /* نقاط المهام المعتمدة من قسم الأولاد بتتحسب في نفس الرصيد */
+    var base = 0;
+    try { base = K && K.points ? (Number(K.points(id).total) || 0) : 0; } catch (e) { base = 0; }
+    var points = Math.max(0, base + earned - spent);
+    return {
+      base: base,
+      earned: earned,
+      spent: spent,
+      points: points,
+      pending: pending,
+      pendingClaims: pendingClaims,
+      egp: rate.enabled ? points / (Number(rate.pointsPerUnit) || 400) : null,
+      rate: rate
+    };
+  }
+
+  function remaining(id, cost) {
+    if (cost == null) return null;
+    return Math.max(0, cost - balance(id).points);
+  }
+
+  var api = {
+    VERSION: VERSION, CATEGORIES: CATEGORIES, RULES: RULES,
+    DEFAULT_ITEMS: DEFAULT_ITEMS, DEFAULT_REWARDS: DEFAULT_REWARDS,
+    ruleLabel: ruleLabel, ruleUnit: ruleUnit, entryTotal: entryTotal,
+    system: system, save: save, seedIfEmpty: seedIfEmpty,
+    addItem: addItem, updateItem: updateItem, removeItem: removeItem, restoreItem: restoreItem,
+    addReward: addReward, updateReward: updateReward, removeReward: removeReward, restoreReward: restoreReward,
+    restoreDefaults: restoreDefaults, setRate: setRate,
+    kidLog: kidLog, addEntry: addEntry, approveEntry: approveEntry, removeEntry: removeEntry, restoreEntry: restoreEntry,
+    addClaim: addClaim, approveClaim: approveClaim, rejectClaim: rejectClaim,
+    balance: balance, remaining: remaining
+  };
+
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  root.RafiqPoints = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);
