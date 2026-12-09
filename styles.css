@@ -580,3 +580,14 @@ main[hidden]{display:none}
 .hb-edit-row{display:grid;grid-template-columns:1fr 58px 34px;gap:6px;align-items:center;margin:6px 0}
 .hb-goal-in{font:inherit;font-size:13px;padding:8px 6px;border-radius:11px;border:1.5px solid var(--hairline-strong);
   background:var(--card);color:var(--ink);text-align:center;width:100%}
+
+/* ---------- السجل والتقرير والشهادة ---------- */
+.lg-report,.lg-cert{margin-bottom:10px}
+.lg-toggle{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.lg-lines{list-style:none;padding:0;margin:8px 0 0}
+.lg-lines li{font-size:12.5px;line-height:1.9;color:var(--ink-2);padding:5px 0;border-bottom:1px dashed var(--hairline)}
+.lg-lines li:last-child{border:0}
+.lg-cert-in{border:1.5px dashed var(--hairline-strong);border-radius:16px;background:var(--paper);padding:12px;text-align:center}
+.lg-cert-name{font-size:20px;font-weight:800;color:var(--ink);margin-bottom:4px}
+.lg-cert .two{margin-top:10px}
+.lg-row small{font-size:11px;color:var(--muted)}
