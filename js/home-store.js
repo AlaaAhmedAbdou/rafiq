@@ -12,6 +12,7 @@
   function pad(v) { return String(v).padStart(2, "0"); }
   function clean(v, max) { return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max); }
   function newId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  function signed2(v) { var x = Number(v); if (!Number.isFinite(x)) return 0; return Math.round(x * 100) / 100; }
   function round2(v) { var x = Number(v); if (!Number.isFinite(x)) return 0; return Math.round(Math.max(0, x) * 100) / 100; }
 
   var BILL_KINDS = {
@@ -33,6 +34,14 @@
     { id: "c-fun", name: "ترفيه", budget: 0 },
     { id: "c-bills", name: "فواتير", budget: 0 },
     { id: "c-other", name: "تاني", budget: 0 }
+  ];
+
+  var DEFAULT_INCOME = [
+    { id: "i-salary", name: "راتب", plan: 0 },
+    { id: "i-work", name: "شغل حر", plan: 0 },
+    { id: "i-biz", name: "مشروع أو تجارة", plan: 0 },
+    { id: "i-help", name: "مساعدة أو هدية", plan: 0 },
+    { id: "i-other", name: "تاني", plan: 0 }
   ];
 
   /* فواتير البيت اللي الأب غالبًا عنده — بتنزل فاضية وهو بيكمّل المبلغ والميعاد */
@@ -58,9 +67,11 @@
     if (!Array.isArray(doc.categories)) doc.categories = [];
     if (!Array.isArray(doc.bills)) doc.bills = [];
     if (!Array.isArray(doc.entries)) doc.entries = [];
+    if (!Array.isArray(doc.incomeCategories)) doc.incomeCategories = [];
     doc.categories = doc.categories.map(normCategory).filter(Boolean);
     doc.bills = doc.bills.map(normBill).filter(Boolean);
     doc.entries = doc.entries.map(normEntry).filter(Boolean);
+    doc.incomeCategories = doc.incomeCategories.map(normIncomeCategory).filter(Boolean);
     return doc;
   }
   function write(doc) {
@@ -153,6 +164,87 @@
     });
     save(doc);
     return added;
+  }
+
+  /* ---------- تصنيفات الدخل ومخططها ---------- */
+  function normIncomeCategory(c) {
+    if (!c || typeof c !== "object") return null;
+    var name = clean(c.name, 40);
+    if (!name) return null;
+    return {
+      id: typeof c.id === "string" && c.id ? c.id.slice(0, 40) : newId("i"),
+      name: name,
+      plan: round2(c.plan)
+    };
+  }
+  function incomeCategories() {
+    var list = read().incomeCategories;
+    if (!list.length) return DEFAULT_INCOME.map(function (c) { return { id: c.id, name: c.name, plan: c.plan }; });
+    return list;
+  }
+  function incomeCategoryById(id) {
+    var list = incomeCategories();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function addIncomeCategory(name, plan) {
+    var c = normIncomeCategory({ name: name, plan: plan });
+    if (!c) return null;
+    var doc = read();
+    if (!doc.incomeCategories.length) doc.incomeCategories = DEFAULT_INCOME.map(function (x) { return { id: x.id, name: x.name, plan: x.plan }; });
+    doc.incomeCategories.push(c);
+    if (!save(doc)) return null;
+    return c;
+  }
+  function updateIncomeCategory(id, patch) {
+    var doc = read();
+    if (!doc.incomeCategories.length) doc.incomeCategories = DEFAULT_INCOME.map(function (x) { return { id: x.id, name: x.name, plan: x.plan }; });
+    for (var i = 0; i < doc.incomeCategories.length; i++) {
+      if (doc.incomeCategories[i].id !== id) continue;
+      var merged = normIncomeCategory(Object.assign({}, doc.incomeCategories[i], patch || {}, { id: id }));
+      if (!merged) return null;
+      doc.incomeCategories[i] = merged;
+      save(doc);
+      return merged;
+    }
+    return null;
+  }
+  function removeIncomeCategory(id) {
+    var doc = read();
+    if (!doc.incomeCategories.length) doc.incomeCategories = DEFAULT_INCOME.map(function (x) { return { id: x.id, name: x.name, plan: x.plan }; });
+    for (var i = 0; i < doc.incomeCategories.length; i++) {
+      if (doc.incomeCategories[i].id !== id) continue;
+      var c = doc.incomeCategories.splice(i, 1)[0];
+      save(doc);
+      return { category: c, index: i };
+    }
+    return null;
+  }
+  function restoreIncomeCategory(c, at) {
+    if (!c || !c.id) return false;
+    var doc = read();
+    if (!doc.incomeCategories.length) doc.incomeCategories = DEFAULT_INCOME.map(function (x) { return { id: x.id, name: x.name, plan: x.plan }; });
+    doc.incomeCategories.splice(Math.max(0, Math.min(at || 0, doc.incomeCategories.length)), 0, c);
+    return save(doc);
+  }
+  function restoreDefaultIncomeCategories() {
+    var doc = read();
+    if (!doc.incomeCategories.length) doc.incomeCategories = [];
+    var have = {};
+    doc.incomeCategories.forEach(function (c) { have[c.id] = true; });
+    var added = 0;
+    DEFAULT_INCOME.forEach(function (c) {
+      if (have[c.id]) return;
+      doc.incomeCategories.push({ id: c.id, name: c.name, plan: c.plan });
+      added++;
+    });
+    save(doc);
+    return added;
+  }
+  /* المخطط لأي بند: تصنيف دخل (i-) أو تصنيف صرف (c-) */
+  function setPlan(id, amount) {
+    if (String(id || "").indexOf("i-") === 0) return updateIncomeCategory(id, { plan: amount });
+    return updateCategory(id, { budget: amount });
   }
 
   /* ---------- الفواتير ---------- */
@@ -417,6 +509,68 @@
     };
   }
 
+  /* ---------- المخطط والمحقق والفرق ---------- */
+  function planBlock(lines, kind) {
+    var plan = 0, actual = 0;
+    var out = lines.map(function (l) {
+      plan += l.plan;
+      actual += l.actual;
+      return { id: l.id, name: l.name, plan: round2(l.plan), actual: round2(l.actual) };
+    });
+    out.forEach(function (l) { l.diff = signed2(l.actual - l.plan); });
+    return {
+      kind: kind,
+      plan: round2(plan),
+      actual: round2(actual),
+      diff: signed2(actual - plan),
+      pct: plan ? Math.min(100, Math.round((actual / plan) * 100)) : 0,
+      lines: out
+    };
+  }
+  function incomeLines(monthKeyValue) {
+    var cats = incomeCategories();
+    var have = {}, sum = {};
+    cats.forEach(function (c) { have[c.id] = true; sum[c.id] = 0; });
+    sum["i-other"] = sum["i-other"] || 0;
+    entries(monthKeyValue).forEach(function (e) {
+      if (e.kind !== "in") return;
+      var cid = have[e.category] ? e.category : "i-other";
+      sum[cid] = (sum[cid] || 0) + e.amount;
+    });
+    return cats.map(function (c) { return { id: c.id, name: c.name, plan: c.plan, actual: sum[c.id] || 0 }; });
+  }
+  function seriesBack(monthKeyValue, count) {
+    var k = isMonthKey(monthKeyValue) ? monthKeyValue : monthKey(new Date());
+    var y = Number(k.slice(0, 4)), m0 = Number(k.slice(5, 7)) - 1;
+    var out = [];
+    for (var i = count - 1; i >= 0; i--) {
+      var d = new Date(y, m0 - i, 1);
+      var mk = monthKey(d);
+      var ms = monthStats(mk);
+      out.push({ month: mk, income: ms.income, expense: ms.expense, balance: ms.left });
+    }
+    return out;
+  }
+  function budgetSummary(monthKeyValue, today) {
+    var key = isMonthKey(monthKeyValue) ? monthKeyValue : monthKey(today || new Date());
+    var inc = planBlock(incomeLines(key), "in");
+    var ms = monthStats(key, today);
+    var exp = planBlock(ms.categories.map(function (c) {
+      return { id: c.id, name: c.name, plan: c.budget, actual: c.spent };
+    }), "out");
+    return {
+      month: key,
+      income: inc,
+      expense: exp,
+      balance: {
+        plan: round2(inc.plan - exp.plan),
+        actual: round2(inc.actual - exp.actual),
+        diff: signed2((inc.actual - exp.actual) - (inc.plan - exp.plan))
+      },
+      months: seriesBack(key, 6)
+    };
+  }
+
   /* ---------- التصدير والاستيراد (لوحده، من غير أي حاجة عن الأولاد) ---------- */
   function payload() {
     var doc = read();
@@ -479,12 +633,16 @@
     var changed = false;
     if (!doc.categories.length) { doc.categories = DEFAULT_CATEGORIES.map(function (c) { return { id: c.id, name: c.name, budget: c.budget }; }); changed = true; }
     if (!doc.bills.length) { doc.bills = defaultBills().map(normBill).filter(Boolean); changed = true; }
+    if (!doc.incomeCategories.length) { doc.incomeCategories = DEFAULT_INCOME.map(function (c) { return { id: c.id, name: c.name, plan: c.plan }; }); changed = true; }
     if (changed) save(doc);
     return changed;
   }
 
   var api = {
-    VERSION: VERSION, BILL_KINDS: BILL_KINDS, REPEATS: REPEATS, DEFAULT_CATEGORIES: DEFAULT_CATEGORIES,
+    VERSION: VERSION, BILL_KINDS: BILL_KINDS, REPEATS: REPEATS, DEFAULT_CATEGORIES: DEFAULT_CATEGORIES, DEFAULT_INCOME: DEFAULT_INCOME,
+    incomeCategories: incomeCategories, incomeCategoryById: incomeCategoryById, addIncomeCategory: addIncomeCategory, updateIncomeCategory: updateIncomeCategory,
+    removeIncomeCategory: removeIncomeCategory, restoreIncomeCategory: restoreIncomeCategory, restoreDefaultIncomeCategories: restoreDefaultIncomeCategories,
+    setPlan: setPlan, budgetSummary: budgetSummary, seriesBack: seriesBack,
     dateKey: dateKey, parseKey: parseKey, isKey: isKey, monthKey: monthKey, isMonthKey: isMonthKey, monthOf: monthOf,
     categories: categories, categoryById: categoryById, addCategory: addCategory, updateCategory: updateCategory, removeCategory: removeCategory, restoreCategory: restoreCategory, restoreDefaultCategories: restoreDefaultCategories,
     bills: bills, billById: billById, addBill: addBill, updateBill: updateBill, removeBill: removeBill, restoreBill: restoreBill, restoreDefaultBills: restoreDefaultBills,
