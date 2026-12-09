@@ -98,7 +98,26 @@ main{display:flex;flex-direction:column;gap:13px}
 .strip li{text-align:center;padding:7px 1px;border-radius:12px;border:1.5px solid transparent;min-width:0}
 .strip .p-name{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap}
 .strip .p-time{display:block;font-size:15px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:0}
-.strip .sfx{font-size:.68em;font-weight:600;opacity:.8;margin-inline-start:2px}
+.strip .sfx{font-size:.68em;font-weight:600;opacity:.8;margin-inline-start:1px}
+
+/* على الشاشات الضيقة: خط المواقيت يصغر شوية عشان كل خانة تاخد كلمتها كاملة */
+@media (max-width:392px){
+  .strip{gap:3px}
+  .strip .p-time{font-size:13px}
+  .strip .p-name{font-size:10px}
+}
+@media (max-width:379px){
+  .strip{gap:2px}
+  .strip .p-time{font-size:12px}
+  .strip .p-name{font-size:9.5px}
+}
+@media (max-width:344px){
+  .strip .p-time{font-size:11px}
+  .strip .p-name{font-size:9px}
+}
+@media (max-width:324px){
+  .strip .p-time{font-size:10.5px}
+}
 .strip li.is-next{background:var(--brand);border-color:var(--brand-deep)}
 .strip li.is-next .p-name,.strip li.is-next .p-time{color:var(--card)}
 .strip li.is-past{opacity:.55}
@@ -740,9 +759,14 @@ body{zoom:var(--a11y-zoom,1)}
 
 /* مع الخط الأكبر: شريط المواقيت والتبويبات يحتاجون مساحة أكبر */
 :root[data-a11y-size="xl"] .strip .p-name{font-size:9px}
-:root[data-a11y-size="xl"] .strip .p-time{font-size:12px}
+:root[data-a11y-size="xl"] .strip .p-time{font-size:10px}
+:root[data-a11y-size="l"] .strip .p-time{font-size:11px}
+:root[data-a11y-size="l"] .strip .p-name{font-size:9.5px}
 :root[data-a11y-size="xl"] .next-row{flex-wrap:wrap}
-:root[data-a11y-size="l"] .strip .p-time{font-size:13.5px}
+@media (max-width:374px){
+  :root[data-a11y-size="xl"] .strip .p-time{font-size:9px}
+  :root[data-a11y-size="l"] .strip .p-time{font-size:10.5px}
+}
 /* مع خط أكبر الشريط بيتسحب بدل ما التسميات تتقص */
 :root[data-a11y-size="l"] .tabs, :root[data-a11y-size="xl"] .tabs{
   display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
