@@ -42,7 +42,7 @@
 
   <p class="dateline"><span id="gregDate">—</span><span class="dot">·</span><span id="hijriDate">—</span></p>
 
-  <main>
+  <main id="viewToday">
     <section class="card prayer" aria-labelledby="prayerTitle">
       <div class="card-head">
         <h2 id="prayerTitle">مواقيت الصلاة</h2>
@@ -118,8 +118,31 @@
     </section>
   </main>
 
+  <main id="viewKids" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>الأولاد</h2>
+        <button class="link-btn" id="btnAddKid" type="button">أضف ولد</button>
+      </div>
+      <p class="hint">كل ولد له مساحته لوحده: مهامه ونقاطه. التقييم لك إنت بس، ومفيش خصم ولا نقاط سالبة ولا مقارنة بين ولد وولد.</p>
+    </section>
+    <div class="kids-list" id="kidsList"></div>
+    <p class="empty" id="kidsEmpty">لسه مفيش أولاد. اضغط «أضف ولد» واكتب اسمه.</p>
+  </main>
+
   <footer class="foot">بياناتك على تليفونك بس · مفيش سيرفر ولا حساب</footer>
 </div>
+
+<nav class="tabs" role="tablist" aria-label="أقسام رفيق">
+  <button class="tab on" id="tabToday" type="button" role="tab" aria-selected="true" aria-controls="viewToday">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    <span>اليومي</span>
+  </button>
+  <button class="tab" id="tabKids" type="button" role="tab" aria-selected="false" aria-controls="viewKids">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.4 19.6c.6-3.3 2.8-5.2 5.6-5.2s5 1.9 5.6 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.3" cy="9.6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.2 14.7c2.5-.4 5 1.4 5.5 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <span>الأولاد</span>
+  </button>
+</nav>
 
 <div class="backdrop" id="backdrop" hidden></div>
 
@@ -225,6 +248,62 @@
   </div>
 </section>
 
+<section class="sheet" id="sheetAddKid" hidden aria-labelledby="sheetAddKidTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="sheetAddKidTitle">ولد جديد</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <form id="kidAddForm" autocomplete="off">
+    <label class="field">
+      <span>اسم الولد</span>
+      <input id="kidNameInput" type="text" maxlength="40" placeholder="مثال: يوسف" enterkeyhint="done">
+    </label>
+    <p class="hint">هيتعمل له مساحة لوحده، وبياناته مش هتتلخبط مع حد تاني.</p>
+    <button class="btn primary wide" type="submit">اعمل مساحة</button>
+  </form>
+</section>
+
+<section class="sheet tall" id="sheetKid" hidden aria-labelledby="kidTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="kidTitle">—</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="kidBody"></div>
+</section>
+
+<section class="sheet" id="sheetKidData" hidden aria-labelledby="kidDataTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="kidDataTitle">البيانات</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <p class="hint">كل جزء لوحده. ينفع تنزّله أو تبعته من غير الباقي.</p>
+  <ul class="parts" id="kidPartsList"></ul>
+  <div class="sheet-block">
+    <h3>استيراد ملف</h3>
+    <p class="hint">الاستيراد بيعرض اللي هيتضاف الأول، ومش بيمسح أي حاجة عندك.</p>
+    <button class="btn small" id="btnKidImport" type="button">اختار ملف</button>
+    <input type="file" id="kidFileInput" accept=".json,application/json" hidden>
+  </div>
+</section>
+
+<section class="sheet" id="sheetKidImport" hidden aria-labelledby="kidImportTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="kidImportTitle">مراجعة الاستيراد</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <p class="file-line" id="kidImportFile">—</p>
+  <ul class="parts" id="kidImportPreview"></ul>
+  <p class="hint" id="kidImportNote">مش هيتم مسح أي حاجة عندك. الموجود بيفضل زي ما هو، والناقص بس هو اللي بيتضاف.</p>
+  <div class="two">
+    <button class="btn primary" id="btnApplyKidImport" type="button">أضف البيانات</button>
+    <button class="btn" type="button" data-close>إلغاء</button>
+  </div>
+</section>
+
 <div class="toast" id="toast" role="status" aria-live="polite" hidden>
   <span id="toastText"></span>
   <button type="button" id="toastAction" hidden></button>
@@ -232,6 +311,8 @@
 
 <script src="js/prayer.js"></script>
 <script src="js/store.js"></script>
+<script src="js/kids-store.js"></script>
 <script src="js/app.js"></script>
+<script src="js/kids.js"></script>
 </body>
 </html>
