@@ -172,6 +172,31 @@
     </div>
   </main>
 
+  <main id="viewCar" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>العربية</h2>
+        <div class="head-actions">
+          <button class="link-btn" id="btnCarSettings" type="button">إعدادات العربية</button>
+          <button class="link-btn" id="btnCarData" type="button">البيانات</button>
+        </div>
+      </div>
+      <ul class="home-list" id="carInfo"></ul>
+      <label class="field">
+        <span>عداد الكيلومترات (كم)</span>
+        <input id="carOdo" type="text" inputmode="numeric" autocomplete="off" placeholder="٠">
+      </label>
+      <div class="home-stats" id="carSummary"></div>
+      <p class="hint" id="carSumLine">—</p>
+      <p class="hint">مساحة العربية مستقلة عن البيت والأولاد: مفيش أي رقم بيتنقل بينهم، وبتنزل وتتبعت لوحدها.</p>
+    </section>
+    <div id="carBody">
+      <section class="card" id="carDues"></section>
+      <section class="card" id="carExpenses"></section>
+      <section class="card" id="carUse"></section>
+    </div>
+  </main>
+
   <main id="viewKids" hidden>
     <section class="card">
       <div class="card-head">
@@ -198,6 +223,10 @@
   <button class="tab" id="tabHome" type="button" role="tab" aria-selected="false" aria-controls="viewHome">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V19a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 19v-7.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.6 20.4v-6h4.8v6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
     <span>البيت</span>
+  </button>
+  <button class="tab" id="tabCar" type="button" role="tab" aria-selected="false" aria-controls="viewCar">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5v-3.2c0-.5.1-.9.4-1.3l1.7-2.4c.4-.6 1-.9 1.7-.9h8.4c.7 0 1.3.3 1.7.9l1.7 2.4c.3.4.4.8.4 1.3v3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 16.5h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.6" cy="18.4" r="1.7" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16.4" cy="18.4" r="1.7" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.6 12.4h10.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <span>العربية</span>
   </button>
   <button class="tab" id="tabCal" type="button" role="tab" aria-selected="false" aria-controls="viewCal">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -598,6 +627,114 @@
   <input type="file" id="homeFileInput" accept=".json,application/json" hidden>
 </section>
 
+<section class="sheet" id="sheetCarExpense" hidden aria-labelledby="carExpenseTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="carExpenseTitle">مصروف جديد</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <form id="ceForm" autocomplete="off">
+    <div class="two">
+      <label class="field">
+        <span>النوع</span>
+        <select id="ceKind"></select>
+      </label>
+      <label class="field">
+        <span>المبلغ بالجنيه</span>
+        <input id="ceAmount" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0">
+      </label>
+    </div>
+    <div class="two">
+      <label class="field">
+        <span>التاريخ</span>
+        <input id="ceDate" type="date">
+      </label>
+      <label class="field">
+        <span>قراية العداد (اختياري)</span>
+        <input id="ceOdo" type="number" inputmode="numeric" min="0" step="1" placeholder="كم">
+      </label>
+    </div>
+    <label class="field">
+      <span>اللترات — للبنزين (اختياري)</span>
+      <input id="ceLiters" type="number" inputmode="decimal" min="0" step="0.5" placeholder="لتر">
+    </label>
+    <label class="field">
+      <span>ملاحظة</span>
+      <input id="ceNote" type="text" maxlength="120" placeholder="اختياري">
+    </label>
+    <p class="hint">لو كتبت قراية العداد مع كل مرة، رفيق يحسب لك الاستهلاك وتكلفة الكيلومتر لوحده.</p>
+    <button class="btn primary wide" type="submit">احفظ المصروف</button>
+    <button class="btn wide" id="ceDelete" type="button" hidden>امسح المصروف</button>
+  </form>
+</section>
+
+<section class="sheet" id="sheetCarDue" hidden aria-labelledby="carDueTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="carDueTitle">موعد جديد</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <form id="cdForm" autocomplete="off">
+    <label class="field">
+      <span>اسم الميعاد</span>
+      <input id="cdName" type="text" maxlength="40" placeholder="مثال: الرخصة">
+    </label>
+    <label class="field">
+      <span>النوع</span>
+      <select id="cdKind">
+        <option value="license">رخصة</option>
+        <option value="insurance">تأمين</option>
+        <option value="service">صيانة</option>
+        <option value="oil">زيت</option>
+        <option value="other">تاني</option>
+      </select>
+    </label>
+    <div class="two">
+      <label class="field">
+        <span>كل كام شهر</span>
+        <input id="cdMonths" type="number" inputmode="numeric" min="0" step="1" placeholder="مثال: 12">
+      </label>
+      <label class="field">
+        <span>الميعاد</span>
+        <input id="cdDate" type="date">
+      </label>
+    </div>
+    <div class="two">
+      <label class="field">
+        <span>كل كام كيلو</span>
+        <input id="cdKm" type="number" inputmode="numeric" min="0" step="500" placeholder="مثال: 5000">
+      </label>
+      <label class="field">
+        <span>آخر قراية عداد</span>
+        <input id="cdLast" type="number" inputmode="numeric" min="0" step="1" placeholder="كم">
+      </label>
+    </div>
+    <p class="hint">حدّد واحد أو الاتنين: كل كام شهر (رخصة وتأمين) و/أو كل كام كيلو (زيت وصيانة). لو حطيت الاتنين، رفيق يوريك الباقي بالكيلو وبالشهور مع بعض. ولما تدوس «تم» الميعاد بيتقدّم دورة كاملة لوحده.</p>
+    <button class="btn primary wide" type="submit">احفظ الميعاد</button>
+    <button class="btn wide" id="cdDelete" type="button" hidden>امسح الميعاد</button>
+  </form>
+</section>
+
+<section class="sheet tall" id="sheetCarSettings" hidden aria-labelledby="carSettingsTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="carSettingsTitle">إعدادات العربية</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="carSettingsBody"></div>
+</section>
+
+<section class="sheet" id="sheetCarData" hidden aria-labelledby="carDataTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="carDataTitle">بيانات العربية</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="carDataBody"></div>
+  <button class="btn wide" id="btnCarImport" type="button">استيراد ملف العربية</button>
+  <input type="file" id="carFileInput" accept=".json,application/json" hidden>
+</section>
+
 <script src="js/prayer.js"></script>
 <script src="js/store.js"></script>
 <script src="js/kids-store.js"></script>
@@ -610,5 +747,7 @@
 <script src="js/cal.js"></script>
 <script src="js/home-store.js"></script>
 <script src="js/home.js"></script>
+<script src="js/car-store.js"></script>
+<script src="js/car.js"></script>
 </body>
 </html>
