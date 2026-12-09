@@ -80,7 +80,8 @@
     box.appendChild(statBox("فاضل", num(ms.left), ms.left < 0 ? "neg" : "pos"));
     var line = $("homeSumLine");
     if (line) line.textContent = "كل الأرقام بالجنيه · " + num(ms.count) + " حركة في الشهر · " + num(ms.billsPaid) + " فاتورة مدفوعة" +
-      (ms.billsLate ? " · " + num(ms.billsLate) + " فاتورة متأخرة" : "");
+      (ms.billsLate ? " · " + num(ms.billsLate) + " فاتورة متأخرة" : "") +
+      (ms.left < 0 ? " · المصروف أكتر من الدخل بـ " + money(Math.abs(ms.left)) : "");
   }
 
   function renderBills() {
