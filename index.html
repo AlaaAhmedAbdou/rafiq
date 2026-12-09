@@ -123,6 +123,22 @@
   </div>
 
   <div class="view" id="viewOverview" hidden>
+    <section class="card ov-rec" id="ovRecCard">
+      <div class="rec-row">
+        <button class="rec-btn" id="recBtn" type="button" aria-pressed="false">
+          <span class="rec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4.2a2.9 2.9 0 0 1 2.9 2.9v4.4a2.9 2.9 0 0 1-5.8 0V7.1A2.9 2.9 0 0 1 12 4.2z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.6 11.2a5.4 5.4 0 0 0 10.8 0M12 16.6V19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+          <span class="rec-lbl"><b>تسجيل سريع</b><small>على الجهاز · من غير رفع</small></span>
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span class="rec-timer" id="recTimer" hidden>٠:٠٠</span>
+        </button>
+        <button class="rec-list-btn" id="recListBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h11M5 12h11M5 17h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>التسجيلات</span>
+          <b id="recCount">٠</b>
+        </button>
+      </div>
+      <button class="rec-cancel" id="recCancel" type="button" hidden>إلغاء التسجيل</button>
+    </section>
     <section class="card ov-top">
       <div class="card-head">
         <h2>لوحة النهاردة</h2>
@@ -1199,11 +1215,23 @@
 <script src="js/goals.js"></script>
 <script src="js/reminders-store.js"></script>
 <script src="js/reminders.js"></script>
+<section class="sheet" id="sheetVoice" hidden aria-labelledby="voiceTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="voiceTitle">التسجيلات الصوتية</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <p class="hint">كل تسجيل محفوظ على جهازك جوه التطبيق. مفيش أي رفع ولا خدمة خارجية.</p>
+  <p class="voice-count" id="voiceCount">—</p>
+  <div id="voiceList"></div>
+</section>
+<script src="js/voice-store.js"></script>
 <script src="js/backup-store.js"></script>
 <script src="js/backup.js"></script>
 <script src="js/a11y-store.js"></script>
 <script src="js/a11y.js"></script>
+<script src="js/voice.js"></script>
 <script src="js/overview.js"></script>
 <script src="js/me.js"></script>
 </body>
-  </html>
+</html>
