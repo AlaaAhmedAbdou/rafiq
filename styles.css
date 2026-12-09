@@ -316,3 +316,48 @@ main[hidden]{display:none}
 .btn.ghost{width:100%;height:42px;font-size:13px;background:transparent;border-style:dashed;
   border-color:var(--hairline-strong);color:var(--muted);box-shadow:none}
 .kid-danger .two{margin-top:8px}
+
+/* ---------- نظام النقاط والمكافآت ---------- */
+.head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pt-block{margin:0 0 4px;padding:14px;border:1.5px solid var(--hairline);border-radius:18px;background:var(--card);box-shadow:var(--shadow)}
+.pt-head{display:flex;flex-direction:column;gap:4px}
+.pt-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pt-label{font-size:12.5px;color:var(--muted)}
+.pt-bal{font-family:var(--body);font-size:26px;font-weight:800;line-height:1.15;color:var(--brand-deep);font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.pt-egp{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pt-sub{font-size:12px;color:var(--muted);line-height:1.6}
+.pt-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.pt-btn{font:inherit;font-size:13px;padding:7px 12px;min-height:34px;border-radius:12px;border:1.5px solid var(--hairline-strong);background:var(--card);color:var(--ink-2);cursor:pointer}
+.pt-btn:active{border-color:var(--brand)}
+.pt-btn.ok{border-color:var(--brand);color:var(--brand-deep);font-weight:700;background:var(--brand-wash)}
+.pt-btn.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+.pt-btn.wide{width:100%;margin-top:8px;min-height:42px;font-size:14px}
+.pt-sec-title{font-size:12px;color:var(--muted);margin:14px 0 4px;padding-bottom:6px;border-bottom:1px dashed var(--hairline)}
+.pt-list{list-style:none;margin:0;padding:0}
+.pt-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--hairline)}
+.pt-row:last-child{border-bottom:0}
+.pt-row-main{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0}
+.pt-row-main b{font-size:14px;font-weight:600;overflow-wrap:anywhere;color:var(--ink)}
+.pt-row-main small{font-size:11.5px;color:var(--muted);line-height:1.5}
+.pt-noprice{color:var(--sand-deep)}
+.pt-row-ops{display:flex;gap:6px;flex:0 0 auto}
+.pt-row-ops .pt-btn{font-size:12px;padding:5px 9px;min-height:30px}
+.pt-pick{flex:1 1 auto;text-align:right;background:none;border:0;padding:4px 0;display:flex;cursor:pointer;font:inherit;color:inherit}
+.pt-tabs{display:flex;gap:8px;margin-bottom:10px}
+.pt-tabs .pt-btn{flex:1 1 0;text-align:center;min-height:38px}
+.pt-hint{font-size:11.5px;line-height:1.8;color:var(--muted);margin:8px 0 4px}
+.pt-form{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px}
+.pt-form input,.pt-form select{font:inherit;font-size:14px;padding:9px 11px;border-radius:12px;border:1.5px solid var(--hairline-strong);background:var(--card);color:var(--ink);width:100%}
+.pt-empty{font-size:13px;color:var(--muted);margin:10px 0}
+.pt-foot{margin-top:18px;padding-top:6px;border-top:1px solid var(--hairline)}
+.pt-rate{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pt-rate input[type=number]{width:92px;font:inherit;font-size:14px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--hairline-strong);background:var(--card);color:var(--ink)}
+.pt-check{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.pt-check input{width:18px;height:18px;accent-color:var(--brand)}
+.pt-rate-txt{font-size:12px;color:var(--muted)}
+.pt-log-panel{padding:13px;border:1.5px solid var(--brand);border-radius:16px;background:var(--brand-wash);display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.pt-log-name{font-size:16px;color:var(--ink)}
+.pt-stepper{display:flex;align-items:center;gap:12px;margin:6px 0}
+.pt-count{font-size:20px;min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
+.pt-total{font-size:12.5px;color:var(--muted)}
+.pt-list.notes .pt-row-main b{font-weight:500;color:var(--ink-2)}
