@@ -168,6 +168,16 @@
       <p class="hint">نفس تاسكات تبويب «اليومي» — أي حاجة تعلّم عليها هنا بتظهر هناك.</p>
     </section>
 
+    <section class="card" id="meTasks2Card">
+      <div class="card-head">
+        <h2>تاسكاتي (قوايم وتواريخ)</h2>
+        <button class="link-btn" id="btnMeTasks2" type="button">كل المهام</button>
+      </div>
+      <ul class="home-list ov-rows" id="meTasks2"></ul>
+      <p class="empty" id="meTasks2Empty">لسه مفيش مهام. أول مهمة بتتكتب من «كل المهام».</p>
+      <p class="hint">قوايم وتواريخ وأولوية وتكرار وتذكير، ومهام من غير تاريخ كمان. كلها على الجهاز ولوحدها.</p>
+    </section>
+
     <section class="card">
       <div class="card-head">
         <h2>آخر ملاحظاتي</h2>
@@ -1087,6 +1097,15 @@
   <input type="file" id="ntFileInput" accept=".json,application/json" hidden>
 </section>
 
+<section class="sheet tall" id="sheetMyTasks" hidden aria-labelledby="myTasksTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="myTasksTitle">تاسكاتي</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="myTasksBody"></div>
+</section>
+
 <section class="sheet tall" id="sheetKidGoals" hidden aria-labelledby="kidGoalsTitle" role="dialog" aria-modal="true">
   <div class="sheet-grab"></div>
   <div class="sheet-head">
@@ -1141,6 +1160,8 @@
 <script src="js/log.js"></script>
 <script src="js/notes-store.js"></script>
 <script src="js/notes.js"></script>
+<script src="js/tasks2-store.js"></script>
+<script src="js/tasks2.js"></script>
 <script src="js/goals-store.js"></script>
 <script src="js/goals.js"></script>
 <script src="js/reminders-store.js"></script>
