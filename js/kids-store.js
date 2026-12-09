@@ -326,14 +326,15 @@
   function clearPin() { var idx = index(); idx.pin = null; saveIndex(idx); }
 
   /* ---------- تصدير جزء جزء ---------- */
-  var PART_NAMES = { tasks: "مهامه", eval: "تقييمه", all: "كل حاجة" };
+  var PART_NAMES = { tasks: "مهامه", eval: "تقييمه", points: "نقاطه ومكافآته", all: "كل حاجة" };
   function payload(id, part) {
     var doc = getKid(id);
     if (!doc) return null;
-    var p = part === "tasks" || part === "eval" ? part : "all";
+    var p = part === "tasks" || part === "eval" || part === "points" ? part : "all";
     var data = { kid: { id: doc.id, name: doc.name } };
     if (p === "tasks" || p === "all") data.tasks = doc.tasks;
     if (p === "eval" || p === "all") data.eval = doc.eval;
+    if (p === "points" || p === "all") data.points = doc.points || { log: [], claims: [] };
     return {
       app: "rafiq",
       kind: "kid-part",
@@ -348,7 +349,7 @@
     var name = (doc ? doc.name : "walad").replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 24) || "walad";
     var d = new Date();
     var stamp = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-    var tag = part === "tasks" ? "مهام" : part === "eval" ? "تقييم" : "كل-حاجة";
+    var tag = part === "tasks" ? "مهام" : part === "eval" ? "تقييم" : part === "points" ? "نقاط" : "كل-حاجة";
     return "rafiq-" + name + "-" + tag + "-" + stamp + ".json";
   }
 
@@ -362,7 +363,13 @@
     if (Number(obj.version) > VERSION) return { ok: false, error: "الملف من نسخة أحدث من التطبيق." };
     var data = obj.data;
     if (!data || typeof data !== "object") return { ok: false, error: "الملف مفيهوش بيانات." };
-    var out = { part: obj.part, exportedAt: obj.exportedAt || null, kid: { id: null, name: "ولد" }, tasks: [], eval: null };
+    var out = { part: obj.part, exportedAt: obj.exportedAt || null, kid: { id: null, name: "ولد" }, tasks: [], eval: null, points: null };
+    if (data.points && typeof data.points === "object") {
+      var pl = Array.isArray(data.points.log) ? data.points.log : [];
+      var pc = Array.isArray(data.points.claims) ? data.points.claims : [];
+      out.points = { log: pl.filter(function (x) { return x && typeof x === "object" && x.id; }).slice(0, 400),
+                     claims: pc.filter(function (x) { return x && typeof x === "object" && x.id; }).slice(0, 200) };
+    }
     if (data.kid && typeof data.kid === "object") {
       if (typeof data.kid.id === "string") out.kid.id = data.kid.id.slice(0, 40);
       var nm = clean(data.kid.name, 40);
@@ -410,7 +417,7 @@
       });
       out.eval = { scores: scores, updatedAt: typeof data.eval.updatedAt === "string" ? data.eval.updatedAt : null };
     }
-    if (!out.tasks.length && !out.eval) return { ok: false, error: "الملف مفيهوش أي بيانات معروفة." };
+    if (!out.tasks.length && !out.eval && !(out.points && (out.points.log.length || out.points.claims.length))) return { ok: false, error: "الملف مفيهوش أي بيانات معروفة." };
     return { ok: true, payload: out };
   }
 
@@ -476,15 +483,26 @@
       doc.eval = { scores: payload.eval.scores || {}, updatedAt: payload.eval.updatedAt || new Date().toISOString(), history: [] };
       evalApplied = true;
     }
+    var pointsAdded = 0;
+    if (payload.points) {
+      if (!doc.points || typeof doc.points !== "object") doc.points = { log: [], claims: [] };
+      if (!Array.isArray(doc.points.log)) doc.points.log = [];
+      if (!Array.isArray(doc.points.claims)) doc.points.claims = [];
+      var seenLog = {}, seenClaim = {};
+      doc.points.log.forEach(function (e) { seenLog[e.id] = true; });
+      doc.points.claims.forEach(function (c) { seenClaim[c.id] = true; });
+      (payload.points.log || []).forEach(function (e) { if (!seenLog[e.id]) { doc.points.log.push(e); pointsAdded++; } });
+      (payload.points.claims || []).forEach(function (c) { if (!seenClaim[c.id]) { doc.points.claims.push(c); pointsAdded++; } });
+    }
     saveKid(doc);
-    return { ok: true, kidId: doc.id, kidName: doc.name, created: created, added: added, skipped: skipped, evalApplied: evalApplied };
+    return { ok: true, kidId: doc.id, kidName: doc.name, created: created, added: added, skipped: skipped, evalApplied: evalApplied, pointsAdded: pointsAdded };
   }
 
   var api = {
     VERSION: VERSION, AXES: AXES, SCALE: SCALE, AXIS_MAX: AXIS_MAX, TOTAL_MAX: TOTAL_MAX,
     TYPES: TYPES, POINT_CHOICES: POINT_CHOICES, PART_NAMES: PART_NAMES,
     weekKey: weekKey, periodKeyFor: periodKeyFor,
-    listKids: listKids, getKid: getKid, addKid: addKid, renameKid: renameKid, removeKid: removeKid, restoreKid: restoreKid,
+    listKids: listKids, getKid: getKid, saveKid: saveKid, addKid: addKid, renameKid: renameKid, removeKid: removeKid, restoreKid: restoreKid,
     addTask: addTask, removeTask: removeTask, restoreTask: restoreTask,
     markDone: markDone, approve: approve, stateOf: stateOf, points: points, todaySummary: todaySummary,
     evalOf: evalOf, setScore: setScore,
