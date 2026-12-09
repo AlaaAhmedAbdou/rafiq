@@ -707,3 +707,29 @@ main[hidden]{display:none}
 .bk-info{display:flex;flex-direction:column;gap:2px;min-width:0}
 .bk-info b{font-size:13px}
 .bk-info small{font-size:11px;color:var(--muted,#8a8375);font-variant-numeric:tabular-nums}
+
+/* ---------- العرض والراحة ---------- */
+:root{--a11y-zoom:1}
+body{zoom:var(--a11y-zoom,1)}
+:root[data-a11y-calm="on"] *, :root[data-a11y-calm="on"] *::before, :root[data-a11y-calm="on"] *::after{transition:none!important;animation:none!important}
+:root[data-a11y-contrast="on"]{--ink:#221f19;--ink-2:#332e26;--muted:#4c463c;--faint:#5d564a;--hairline:#b9ae95;--hairline-strong:#9d9179}
+:root[data-a11y-contrast="on"][data-theme="dark"]{--ink:#fffaf0;--ink-2:#f0e6d4;--muted:#d6cab5;--faint:#bfb3a0;--hairline:#5c5344;--hairline-strong:#776c58}
+.a11y-sizes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0 10px}
+.a11y-size{font:inherit;font-size:13px;padding:9px 6px;border-radius:12px;border:1.5px solid var(--hairline,#dfd7c4);background:#fffdf8;color:inherit;cursor:pointer}
+.a11y-size.on{background:#5C8A6B;border-color:#5C8A6B;color:#fff}
+.a11y-foot{margin-top:10px}
+.guide-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.guide-row{border:1.5px dashed var(--hairline,#dfd7c4);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.guide-row b{font-size:13.5px}
+.guide-row small{font-size:12px;line-height:1.65;color:var(--muted,#6e665a)}
+
+/* مع الخط الأكبر: شريط المواقيت والتبويبات يحتاجون مساحة أكبر */
+:root[data-a11y-size="xl"] .strip .p-name{font-size:9px}
+:root[data-a11y-size="xl"] .strip .p-time{font-size:12px}
+:root[data-a11y-size="xl"] .next-row{flex-wrap:wrap}
+:root[data-a11y-size="l"] .strip .p-time{font-size:13.5px}
+:root[data-a11y-size="xl"] .tabs{overflow-x:auto;scrollbar-width:none}
+:root[data-a11y-size="xl"] .tabs::-webkit-scrollbar{display:none}
+:root[data-a11y-size="xl"] .tab{font-size:9.5px;padding-inline:4px;min-width:44px}
+:root[data-a11y-size="xl"] .tab svg{width:17px;height:17px}
+:root[data-a11y-size="l"] .tab{font-size:10.5px;min-width:44px}
