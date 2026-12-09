@@ -326,15 +326,16 @@
   function clearPin() { var idx = index(); idx.pin = null; saveIndex(idx); }
 
   /* ---------- تصدير جزء جزء ---------- */
-  var PART_NAMES = { tasks: "مهامه", eval: "تقييمه", points: "نقاطه ومكافآته", all: "كل حاجة" };
+  var PART_NAMES = { tasks: "مهامه", eval: "تقييمه", points: "نقاطه ومكافآته", money: "مصروفه وجراره", all: "كل حاجة" };
   function payload(id, part) {
     var doc = getKid(id);
     if (!doc) return null;
-    var p = part === "tasks" || part === "eval" || part === "points" ? part : "all";
+    var p = part === "tasks" || part === "eval" || part === "points" || part === "money" ? part : "all";
     var data = { kid: { id: doc.id, name: doc.name } };
     if (p === "tasks" || p === "all") data.tasks = doc.tasks;
     if (p === "eval" || p === "all") data.eval = doc.eval;
     if (p === "points" || p === "all") data.points = doc.points || { log: [], claims: [] };
+    if (p === "money" || p === "all") data.money = doc.money || { entries: [] };
     return {
       app: "rafiq",
       kind: "kid-part",
@@ -349,7 +350,7 @@
     var name = (doc ? doc.name : "walad").replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 24) || "walad";
     var d = new Date();
     var stamp = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-    var tag = part === "tasks" ? "مهام" : part === "eval" ? "تقييم" : part === "points" ? "نقاط" : "كل-حاجة";
+    var tag = part === "tasks" ? "مهام" : part === "eval" ? "تقييم" : part === "points" ? "نقاط" : part === "money" ? "مصروف" : "كل-حاجة";
     return "rafiq-" + name + "-" + tag + "-" + stamp + ".json";
   }
 
@@ -363,7 +364,10 @@
     if (Number(obj.version) > VERSION) return { ok: false, error: "الملف من نسخة أحدث من التطبيق." };
     var data = obj.data;
     if (!data || typeof data !== "object") return { ok: false, error: "الملف مفيهوش بيانات." };
-    var out = { part: obj.part, exportedAt: obj.exportedAt || null, kid: { id: null, name: "ولد" }, tasks: [], eval: null, points: null };
+    var out = { part: obj.part, exportedAt: obj.exportedAt || null, kid: { id: null, name: "ولد" }, tasks: [], eval: null, points: null, money: null };
+    if (data.money && typeof data.money === "object" && Array.isArray(data.money.entries)) {
+      out.money = { entries: data.money.entries.filter(function (e) { return e && typeof e === "object" && e.id; }).slice(0, 500) };
+    }
     if (data.points && typeof data.points === "object") {
       var pl = Array.isArray(data.points.log) ? data.points.log : [];
       var pc = Array.isArray(data.points.claims) ? data.points.claims : [];
@@ -417,7 +421,7 @@
       });
       out.eval = { scores: scores, updatedAt: typeof data.eval.updatedAt === "string" ? data.eval.updatedAt : null };
     }
-    if (!out.tasks.length && !out.eval && !(out.points && (out.points.log.length || out.points.claims.length))) return { ok: false, error: "الملف مفيهوش أي بيانات معروفة." };
+    if (!out.tasks.length && !out.eval && !(out.points && (out.points.log.length || out.points.claims.length)) && !(out.money && out.money.entries.length)) return { ok: false, error: "الملف مفيهوش أي بيانات معروفة." };
     return { ok: true, payload: out };
   }
 
@@ -494,8 +498,16 @@
       (payload.points.log || []).forEach(function (e) { if (!seenLog[e.id]) { doc.points.log.push(e); pointsAdded++; } });
       (payload.points.claims || []).forEach(function (c) { if (!seenClaim[c.id]) { doc.points.claims.push(c); pointsAdded++; } });
     }
+    var moneyAdded = 0;
+    if (payload.money && Array.isArray(payload.money.entries)) {
+      if (!doc.money || typeof doc.money !== "object") doc.money = { entries: [] };
+      if (!Array.isArray(doc.money.entries)) doc.money.entries = [];
+      var seenMoney = {};
+      doc.money.entries.forEach(function (e) { seenMoney[e.id] = true; });
+      payload.money.entries.forEach(function (e) { if (!seenMoney[e.id]) { doc.money.entries.push(e); moneyAdded++; } });
+    }
     saveKid(doc);
-    return { ok: true, kidId: doc.id, kidName: doc.name, created: created, added: added, skipped: skipped, evalApplied: evalApplied, pointsAdded: pointsAdded };
+    return { ok: true, kidId: doc.id, kidName: doc.name, created: created, added: added, skipped: skipped, evalApplied: evalApplied, pointsAdded: pointsAdded, moneyAdded: moneyAdded };
   }
 
   var api = {
