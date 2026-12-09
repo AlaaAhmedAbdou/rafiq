@@ -122,6 +122,10 @@
     sys.items = sys.items.filter(function (x) { return x && typeof x === "object" && x.id; });
     sys.rewards = sys.rewards.filter(function (x) { return x && typeof x === "object" && x.id; });
     if (!sys.rate || typeof sys.rate !== "object") sys.rate = { enabled: false, pointsPerUnit: 400, unit: "جنيه" };
+    if (sys.mode !== "lists") sys.mode = "stars";
+    if (!Array.isArray(sys.stars)) sys.stars = [];
+    if (!Array.isArray(sys.starItems)) sys.starItems = [];
+    if (!Array.isArray(sys.notes)) sys.notes = [];
     return sys;
   }
   function save(sys) {
@@ -130,15 +134,166 @@
     return write(KEY, sys);
   }
 
-  /* أول مرة: نحمّل الافتراضي من الإكسل */
+  /* أول مرة: نحمّل الافتراضي من الإكسل، وبعدها النجوم لو لسه مش موجودة */
   function seedIfEmpty() {
     var sys = system();
-    if (sys.seeded) return sys;
+    if (sys.seeded && sys.stars.length && sys.notes.length) return sys;
+    if (sys.seeded) {
+      /* ترقية: نضيف النجوم والملاحظات من غير ما نلمس حاجة موجودة */
+      var ST0 = root.RafiqStars || { STARS: [], NOTES: [] };
+      (ST0.STARS || []).forEach(function (st) {
+        sys.stars.push({ id: st.id, name: st.name, points: st.points, color: st.color });
+        (st.items || []).forEach(function (it) {
+          sys.starItems.push({ id: uid("s"), starId: st.id, name: it.name, rule: it.rule || "once", createdAt: new Date().toISOString() });
+        });
+      });
+      (ST0.NOTES || []).forEach(function (nm) { sys.notes.push({ id: uid("n"), name: nm }); });
+      save(sys);
+      return sys;
+    }
     DEFAULT_ITEMS.forEach(function (d) { sys.items.push({ id: uid("i"), name: d.name, category: d.category, points: d.points, rule: d.rule, kind: d.kind, createdAt: new Date().toISOString() }); });
     DEFAULT_REWARDS.forEach(function (d) { sys.rewards.push({ id: uid("r"), name: d.name, cost: d.cost, priceFrom: d.priceFrom || null, createdAt: new Date().toISOString() }); });
+    var ST = root.RafiqStars || { STARS: [], NOTES: [] };
+    (ST.STARS || []).forEach(function (st) {
+      sys.stars.push({ id: st.id, name: st.name, points: st.points, color: st.color });
+      (st.items || []).forEach(function (it) {
+        sys.starItems.push({ id: uid("s"), starId: st.id, name: it.name, rule: it.rule || "once", createdAt: new Date().toISOString() });
+      });
+    });
+    (ST.NOTES || []).forEach(function (nm) {
+      sys.notes.push({ id: uid("n"), name: nm });
+    });
+    sys.mode = "stars";
     sys.seeded = true;
     save(sys);
     return sys;
+  }
+
+  /* ---------- النجوم ---------- */
+  function starById(id) {
+    var sys = system();
+    for (var i = 0; i < sys.stars.length; i++) if (sys.stars[i].id === id) return sys.stars[i];
+    return null;
+  }
+  function starItemsOf(starId) {
+    return system().starItems.filter(function (i) { return i.starId === starId; });
+  }
+  /* تغيير قيمة نجمة بيسري على الجاي بس: كل سجل قديم محفوظ بقيمته وقت التسجيل */
+  function setStarPoints(starId, points) {
+    var sys = system();
+    for (var i = 0; i < sys.stars.length; i++) {
+      if (sys.stars[i].id !== starId) continue;
+      sys.stars[i].points = Math.max(0, Math.round(Number(points) || 0));
+      save(sys);
+      return sys.stars[i];
+    }
+    return null;
+  }
+  function renameStar(starId, name) {
+    var sys = system();
+    for (var i = 0; i < sys.stars.length; i++) {
+      if (sys.stars[i].id !== starId) continue;
+      var nm = clean(name, 40);
+      if (nm) sys.stars[i].name = nm;
+      save(sys);
+      return sys.stars[i];
+    }
+    return null;
+  }
+  function addStarItem(starId, o) {
+    var sys = system();
+    var name = clean(o && o.name, 80);
+    if (!name || !starById(starId)) return null;
+    var item = { id: uid("s"), starId: starId, name: name, rule: RULES.some(function (r) { return r.id === (o && o.rule); }) ? o.rule : "once", createdAt: new Date().toISOString() };
+    sys.starItems.push(item);
+    save(sys);
+    return item;
+  }
+  function updateStarItem(id, patch) {
+    var sys = system();
+    for (var i = 0; i < sys.starItems.length; i++) {
+      if (sys.starItems[i].id !== id) continue;
+      var it = sys.starItems[i];
+      if (patch.name != null) { var nm = clean(patch.name, 80); if (nm) it.name = nm; }
+      if (patch.rule != null && RULES.some(function (r) { return r.id === patch.rule; })) it.rule = patch.rule;
+      if (patch.starId != null && starById(patch.starId)) it.starId = patch.starId;
+      it.updatedAt = new Date().toISOString();
+      save(sys);
+      return it;
+    }
+    return null;
+  }
+  function removeStarItem(id) {
+    var sys = system();
+    var at = -1;
+    for (var i = 0; i < sys.starItems.length; i++) if (sys.starItems[i].id === id) { at = i; break; }
+    if (at < 0) return null;
+    var item = sys.starItems.splice(at, 1)[0];
+    save(sys);
+    return { item: item, index: at };
+  }
+  function restoreStarItem(item, at) {
+    var sys = system();
+    sys.starItems.splice(Math.max(0, Math.min(at || 0, sys.starItems.length)), 0, item);
+    save(sys);
+  }
+
+  function setMode(mode) {
+    var sys = system();
+    sys.mode = mode === "lists" ? "lists" : "stars";
+    save(sys);
+    return sys.mode;
+  }
+
+  /* القايمة الفعّالة حسب النظام المختار */
+  function actions() {
+    var sys = system();
+    if (sys.mode === "lists") {
+      return sys.items.filter(function (i) { return i.kind !== "note"; }).map(function (i) {
+        return { id: i.id, name: i.name, category: i.category, points: i.points, rule: i.rule, kind: "action", star: null };
+      });
+    }
+    var out = [];
+    sys.stars.forEach(function (st) {
+      sys.starItems.filter(function (i) { return i.starId === st.id; }).forEach(function (i) {
+        out.push({ id: i.id, name: i.name, category: st.name, points: st.points, rule: i.rule, kind: "action", star: { id: st.id, name: st.name, color: st.color, points: st.points } });
+      });
+    });
+    return out;
+  }
+  function notesList() {
+    var sys = system();
+    if (sys.notes.length) return sys.notes.map(function (n) { return { id: n.id, name: n.name }; });
+    return sys.items.filter(function (i) { return i.kind === "note"; }).map(function (i) { return { id: i.id, name: i.name }; });
+  }
+  function actionById(id) {
+    var list = actions();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  /* ---------- مراجعة اليوم (من غير نقاط) ---------- */
+  function reviewItems() {
+    var ST = root.RafiqStars || { REVIEW: [] };
+    return ST.REVIEW || [];
+  }
+  function reviewDay(kidId, dayKey) {
+    var doc = kidDoc(kidId);
+    if (!doc) return [];
+    if (!doc.review || typeof doc.review !== "object") doc.review = {};
+    var arr = doc.review[dayKey];
+    return Array.isArray(arr) ? arr : [];
+  }
+  function toggleReview(kidId, dayKey, idx) {
+    var doc = kidDoc(kidId);
+    if (!doc) return null;
+    if (!doc.review || typeof doc.review !== "object") doc.review = {};
+    var arr = Array.isArray(doc.review[dayKey]) ? doc.review[dayKey].slice() : [];
+    var at = arr.indexOf(idx);
+    if (at >= 0) arr.splice(at, 1); else arr.push(idx);
+    doc.review[dayKey] = arr;
+    K.saveKid(doc);
+    return arr;
   }
 
   /* ---------- قايمة الأعمال ---------- */
@@ -289,8 +444,10 @@
 
   function addEntry(id, itemId, count) {
     var sys = system();
-    var item = null;
-    for (var i = 0; i < sys.items.length; i++) if (sys.items[i].id === itemId) { item = sys.items[i]; break; }
+    var item = actionById(itemId);
+    if (!item) {
+      for (var j = 0; j < sys.items.length; j++) if (sys.items[j].id === itemId) { item = sys.items[j]; break; }
+    }
     if (!item) return null;
     var n = item.rule === "once" ? 1 : Math.max(1, Math.round(Number(count) || 1));
     var entry = {
@@ -303,6 +460,7 @@
       ruleLabel: ruleLabel(item.rule),
       count: n,
       unitPoints: item.points,
+      star: item.star || null,
       total: entryTotal(item, n),
       at: new Date().toISOString(),
       status: item.kind === "note" ? "note" : "pending"
@@ -313,6 +471,17 @@
     saveKidPoints(id, pts);
     return entry;
   }
+  function addNoteEntry(id, name) {
+    var nm = clean(name, 90);
+    if (!nm) return null;
+    var entry = { id: uid("e"), itemId: null, name: nm, category: "ملاحظات", kind: "note", rule: "once", ruleLabel: "مرة واحدة", count: 1, unitPoints: 0, star: null, total: 0, at: new Date().toISOString(), status: "note" };
+    var pts = kidLog(id);
+    pts.log.unshift(entry);
+    pts.log = pts.log.slice(0, 400);
+    saveKidPoints(id, pts);
+    return entry;
+  }
+
   function approveEntry(id, entryId) {
     var pts = kidLog(id);
     for (var i = 0; i < pts.log.length; i++) {
@@ -420,7 +589,11 @@
     addItem: addItem, updateItem: updateItem, removeItem: removeItem, restoreItem: restoreItem,
     addReward: addReward, updateReward: updateReward, removeReward: removeReward, restoreReward: restoreReward,
     restoreDefaults: restoreDefaults, setRate: setRate,
-    kidLog: kidLog, addEntry: addEntry, approveEntry: approveEntry, removeEntry: removeEntry, restoreEntry: restoreEntry,
+    kidLog: kidLog, addEntry: addEntry, addNoteEntry: addNoteEntry, approveEntry: approveEntry, removeEntry: removeEntry, restoreEntry: restoreEntry,
+    starById: starById, starItemsOf: starItemsOf, setStarPoints: setStarPoints, renameStar: renameStar,
+    addStarItem: addStarItem, updateStarItem: updateStarItem, removeStarItem: removeStarItem, restoreStarItem: restoreStarItem,
+    setMode: setMode, actions: actions, notesList: notesList, actionById: actionById,
+    reviewItems: reviewItems, reviewDay: reviewDay, toggleReview: toggleReview,
     addClaim: addClaim, approveClaim: approveClaim, rejectClaim: rejectClaim,
     balance: balance, remaining: remaining
   };
