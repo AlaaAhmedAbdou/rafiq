@@ -271,7 +271,8 @@
     var list = el("section", "card");
     var head = el("div", "tr-axis-head");
     head.appendChild(el("b", null, "ملاحظاتي"));
-    head.appendChild(el("span", null, num(N.notesCount("me")) + " ملاحظة"));
+    var filtering = !!state.q || state.tag !== "all";
+    head.appendChild(el("span", null, num(filtering ? board.total : N.notesCount("me")) + " ملاحظة"));
     list.appendChild(head);
 
     var tools = el("div", "nt-tools");
