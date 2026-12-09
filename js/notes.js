@@ -24,6 +24,7 @@
   }
   function kids() { return K.listKids() || []; }
   function currentKid() {
+    if (state.kidId === "me") return { id: "me", name: "أنا", me: true };
     var list = kids();
     if (!list.length) return null;
     var found = list.filter(function (k) { return k.id === state.kidId; })[0];
@@ -66,7 +67,7 @@
     if (!body || !kid) return;
     body.textContent = "";
 
-    if (kids().length > 1) {
+    if (!kid.me && kids().length > 1) {
       var chips = el("div", "hb-kids");
       kids().forEach(function (k) {
         var b = el("button", "hb-chip" + (k.id === kid.id ? " on" : ""), k.name);
