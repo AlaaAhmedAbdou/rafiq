@@ -121,6 +121,27 @@
     </section>
   </main>
 
+  <main id="viewOverview" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>نظرة عامة</h2>
+        <span class="count" id="ovDate">—</span>
+      </div>
+      <div class="home-stats ov-tiles" id="ovTiles"></div>
+      <p class="hint">ملخص كل مساحة في سطرين. الأرقام محسوبة من اللي إنت ماليّه، من غير ترتيب ولا مقارنة بين حد وحد.</p>
+    </section>
+    <section class="card">
+      <div class="card-head">
+        <h2>اللي مستني</h2>
+        <span class="count" id="ovPendCount">٠</span>
+      </div>
+      <ul class="home-list ov-rows" id="ovPending"></ul>
+      <p class="empty" id="ovPendEmpty" hidden>مفيش حاجة مستنية دلوقتي.</p>
+    </section>
+    <div id="ovAreas"></div>
+    <p class="hint">كل مساحة لوحدها: البيت، العربية، الأولاد، الأهل. مفيش رقم بيتنقل بينهم، ومفيش مقارنة بين ولد وولد.</p>
+  </main>
+
   <main id="viewCal" hidden>
     <section class="card">
       <div class="card-head">
@@ -273,6 +294,10 @@
   <button class="tab on" id="tabToday" type="button" role="tab" aria-selected="true" aria-controls="viewToday">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
     <span>اليومي</span>
+  </button>
+  <button class="tab" id="tabOverview" type="button" role="tab" aria-selected="false" aria-controls="viewOverview">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="3.6" width="7.2" height="7.2" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.2" y="3.6" width="7.2" height="7.2" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.6" y="13.2" width="7.2" height="7.2" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.2" y="13.2" width="7.2" height="7.2" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+    <span>نظرة</span>
   </button>
   <button class="tab" id="tabHome" type="button" role="tab" aria-selected="false" aria-controls="viewHome">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V19a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 19v-7.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.6 20.4v-6h4.8v6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
@@ -1072,5 +1097,6 @@
 <script src="js/backup.js"></script>
 <script src="js/a11y-store.js"></script>
 <script src="js/a11y.js"></script>
+<script src="js/overview.js"></script>
 </body>
-</html>
+  </html>
