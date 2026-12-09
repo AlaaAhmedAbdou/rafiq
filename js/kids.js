@@ -20,7 +20,7 @@
 
   /* ---------- تبويبات ---------- */
   var TAB_KEY = "rafiq.tab.v1";
-  var VIEWS = { today: "viewToday", kids: "viewKids", cal: "viewCal", home: "viewHome", car: "viewCar", family: "viewFamily", traits: "viewTraits", habits: "viewHabits" };
+  var VIEWS = { today: "viewToday", overview: "viewOverview", kids: "viewKids", cal: "viewCal", home: "viewHome", car: "viewCar", family: "viewFamily", traits: "viewTraits", habits: "viewHabits" };
   function setTab(which) {
     if (!VIEWS[which]) which = "today";
     Object.keys(VIEWS).forEach(function (k) {
@@ -34,6 +34,7 @@
       b.classList.toggle("on", k === which);
     });
     try { localStorage.setItem(TAB_KEY, which); } catch (e) { /* مش مشكلة */ }
+    if (which === "overview" && window.RafiqOverviewUI) window.RafiqOverviewUI.refresh();
     if (which === "kids") refreshKids();
     if (which === "cal" && window.RafiqCalUI) window.RafiqCalUI.refresh();
     if (which === "home" && window.RafiqHomeUI) window.RafiqHomeUI.refresh();
@@ -630,6 +631,7 @@
   /* ---------- أحداث ---------- */
   function wire() {
     $("tabToday").addEventListener("click", function () { setTab("today"); });
+    if ($("tabOverview")) $("tabOverview").addEventListener("click", function () { setTab("overview"); });
     $("tabKids").addEventListener("click", function () { setTab("kids"); });
     if ($("tabCal")) $("tabCal").addEventListener("click", function () { setTab("cal"); });
 
