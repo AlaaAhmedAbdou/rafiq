@@ -1033,3 +1033,15 @@ body{zoom:var(--a11y-zoom,1)}
 .scan-view-img{width:100%;height:auto;border-radius:12px;border:1.5px solid var(--hairline-strong);margin-bottom:10px}
 .scan-out{max-height:46vh;width:auto;max-width:100%;margin:0 auto}
 .scan-chip[hidden]{display:none}
+
+/* ---------- أزرار سريعة هادية فوق «نظرة» ---------- */
+.ov-quick{display:flex;align-items:center;gap:6px;margin:0 2px 8px;flex-wrap:wrap}
+.icon-btn.q{width:34px;height:34px;padding:0;position:relative;border-radius:11px;background:var(--card);
+  border:1.5px solid var(--hairline-strong);color:var(--ink-2);display:grid;place-items:center}
+.icon-btn.q svg{width:17px;height:17px}
+.q-badge{position:absolute;top:-5px;inset-inline-end:-5px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;
+  background:var(--brand);color:#fff;font-size:9px;font-weight:800;line-height:15px;text-align:center}
+.ov-quick.recording #recBtn{border-color:#b3453a;color:#b3453a;animation:recPulse 1.2s ease-in-out infinite}
+.q-timer{font-size:11px;font-weight:800;color:#b3453a;font-variant-numeric:tabular-nums}
+.q-cancel{font:inherit;font-size:11px;font-weight:700;cursor:pointer;border:1.5px dashed var(--hairline-strong);
+  border-radius:999px;background:transparent;color:var(--muted);padding:5px 10px}
