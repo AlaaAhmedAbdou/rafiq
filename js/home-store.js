@@ -500,7 +500,7 @@
       month: key,
       income: round2(income),
       expense: round2(expense),
-      left: round2(income - expense),
+      left: signed2(income - expense),
       count: list.length,
       categories: cats,
       billsPaid: billed,
@@ -563,8 +563,8 @@
       income: inc,
       expense: exp,
       balance: {
-        plan: round2(inc.plan - exp.plan),
-        actual: round2(inc.actual - exp.actual),
+        plan: signed2(inc.plan - exp.plan),
+        actual: signed2(inc.actual - exp.actual),
         diff: signed2((inc.actual - exp.actual) - (inc.plan - exp.plan))
       },
       months: seriesBack(key, 6)
