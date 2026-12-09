@@ -25,6 +25,7 @@
     { id: "kids", name: "الأولاد ومهامهم ونقاطهم" },
     { id: "traits", name: "السمات والمواضيع" },
     { id: "habits", name: "العادات" },
+    { id: "me", name: "مساحتي (ملاحظاتي وأهدافي)" },
     { id: "notes", name: "الملاحظات ودفتر اليوم" },
     { id: "goals", name: "الأهداف" },
     { id: "home", name: "البيت والميزانية" },
@@ -55,6 +56,10 @@
       if (N() && N().payload) { var np = N().payload(kid.id, kid.name); if (np) data.perKid.notes.push(np); }
       if (G() && G().payload) { var gp = G().payload(kid.id, kid.name); if (gp) data.perKid.goals.push(gp); }
     });
+    /* مساحتي: مستند معزول بيتحفظ لوحده، ومش تابع لأي ولد */
+    if (N() && N().payload) {
+      data.me = { notes: N().payload("me", "أنا"), goals: G() && G().payload ? G().payload("me", "أنا") : null };
+    }
     if (Home() && Home().payload) data.home = Home().payload();
     if (Car() && Car().payload) data.car = Car().payload();
     if (F() && F().payload) data.family = F().payload();
@@ -106,6 +111,13 @@
     if (id === "traits" || id === "habits" || id === "notes" || id === "goals") {
       var list = data.perKid && Array.isArray(data.perKid[id]) ? data.perKid[id] : [];
       return { rows: [["ملفات", n(list.length)]], total: list.length };
+    }
+    if (id === "me") {
+      var me = data.me || {};
+      var mn = me.notes && me.notes.data && Array.isArray(me.notes.data.notes) ? me.notes.data.notes.length : 0;
+      var md = me.notes && me.notes.data && Array.isArray(me.notes.data.diary) ? me.notes.data.diary.length : 0;
+      var mg = me.goals && me.goals.data && Array.isArray(me.goals.data.goals) ? me.goals.data.goals.length : 0;
+      return { rows: [["ملاحظات", n(mn)], ["صفحات يوم", n(md)], ["أهداف", n(mg)]], total: mn + md + mg };
     }
     if (id === "home") {
       var h = data.home && data.home.data ? data.home.data : {};
@@ -201,6 +213,20 @@
       });
       if (added) out.done.push(SECTIONS.filter(function (x) { return x.id === id; })[0].name + " (" + n(added) + ")");
     });
+    if (want("me") && data.me) {
+      var meMod = { notes: N(), goals: G() };
+      var meAdded = 0;
+      ["notes", "goals"].forEach(function (k) {
+        var mod = meMod[k];
+        var doc = data.me[k];
+        if (!mod || !doc || !mod.parseImport || !mod.applyImport) return;
+        var parsedMe = mod.parseImport(JSON.stringify(doc));
+        if (!parsedMe.ok) return;
+        var resMe = mod.applyImport(parsedMe.payload, "me");
+        if (resMe && resMe.ok !== false) meAdded++;
+      });
+      if (meAdded) out.done.push("مساحتي");
+    }
     if (want("home")) {
       var hm = Home();
       if (hm && hm.applyImport && data.home) { hm.applyImport(data.home.data); out.done.push("البيت"); }
