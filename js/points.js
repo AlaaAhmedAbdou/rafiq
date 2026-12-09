@@ -8,7 +8,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var AR = new Intl.NumberFormat("ar-EG");
-  var AR2 = new Intl.NumberFormat("ar-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var AR2 = new Intl.NumberFormat("ar-EG", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   function num(v) { return AR.format(v); }
   function money(v) { return AR2.format(v); }
   var DF = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long" });
@@ -44,7 +44,7 @@
     return b;
   }
 
-  var state = { kidId: null, tab: "stars", editItem: null, editReward: null, logItem: null, logCount: 1, starOpen: null, editStarItem: null, reviewOpen: false };
+  var state = { kidId: null, tab: "stars", editItem: null, editReward: null, logItem: null, logCount: 1, starOpen: null, editStarItem: null, reviewOpen: false, moneyMode: "in", moneySplit: false };
   var S = window.RafiqStore;
   function todayKey() { try { return S.dayKey(new Date(), S.getSettings().dayStart); } catch (e) { return ""; } }
   function starSvg(color, cls) {
@@ -142,6 +142,31 @@
       });
       wrap.appendChild(list);
     }
+
+    /* المصروف وجرار التوفير */
+    var mb = P.moneyBalance(doc.id);
+    var mwrap = el("div", "pt-block money");
+    var mhead = el("div", "pt-head");
+    var mtop = el("div", "pt-top");
+    mtop.appendChild(el("span", "pt-label", "المصروف"));
+    mtop.appendChild(el("b", "pt-bal", money(mb.total)));
+    mtop.appendChild(el("span", "pt-egp", mb.unit));
+    mhead.appendChild(mtop);
+    var jline = el("div", "pt-jars-line");
+    P.jars().forEach(function (j) {
+      var jr = el("span", "pt-jar");
+      jr.appendChild(el("small", null, j.name));
+      jr.appendChild(el("b", null, money(mb.jars[j.id] || 0)));
+      jline.appendChild(jr);
+    });
+    mhead.appendChild(jline);
+    mwrap.appendChild(mhead);
+    var macts = el("div", "pt-actions");
+    macts.appendChild(btn("زوّد دخل", "pt-money-in", { kid: doc.id }));
+    macts.appendChild(btn("سجّل مصروف", "pt-money-out", { kid: doc.id }));
+    macts.appendChild(btn("حوّل نقاط لفلوس", "pt-money-x", { kid: doc.id }));
+    mwrap.appendChild(macts);
+    wrap.appendChild(mwrap);
 
     /* المكافآت: سطر مختصر، والقايمة الكاملة في «اطلب مكافأة» */
     if (sys.rewards.length) {
@@ -353,6 +378,128 @@
     body.appendChild(list);
   }
 
+  /* ---------- شاشة المصروف ---------- */
+  function openMoney(kidId, mode) {
+    state.kidId = kidId;
+    state.moneyMode = mode || "in";
+    state.moneySplit = false;
+    renderMoney();
+    openFresh("sheetMoney");
+  }
+
+  function renderMoney() {
+    var body = $("moneyBody");
+    if (!body) return;
+    body.textContent = "";
+    var doc = K.getKid(state.kidId);
+    if (!doc) return;
+    var mb = P.moneyBalance(state.kidId);
+    var sys = P.system();
+    $("moneyTitle").textContent = "المصروف · " + doc.name;
+
+    var head = el("div", "pt-head");
+    var top = el("div", "pt-top");
+    top.appendChild(el("span", "pt-label", "الإجمالي"));
+    top.appendChild(el("b", "pt-bal", money(mb.total)));
+    top.appendChild(el("span", "pt-egp", mb.unit));
+    head.appendChild(top);
+    var jl = el("div", "pt-jars-line");
+    P.jars().forEach(function (j) {
+      var jr = el("span", "pt-jar");
+      jr.appendChild(el("small", null, j.name + " · " + num(j.pct) + "٪"));
+      jr.appendChild(el("b", null, money(mb.jars[j.id] || 0)));
+      jl.appendChild(jr);
+    });
+    head.appendChild(jl);
+    body.appendChild(head);
+
+    var tabs = el("div", "pt-tabs");
+    [["in", "دخل"], ["out", "مصروف"], ["x", "تحويل نقاط"]].forEach(function (t) {
+      var b = btn(t[1], "pt-money-mode", { mode: t[0] }, state.moneyMode === t[0] ? "on" : "");
+      b.setAttribute("aria-pressed", state.moneyMode === t[0] ? "true" : "false");
+      tabs.appendChild(b);
+    });
+    body.appendChild(tabs);
+
+    var form = el("form", "pt-form");
+    form.id = "ptMoneyForm";
+    form.autocomplete = "off";
+
+    if (state.moneyMode === "x") {
+      form.appendChild(el("p", "pt-hint", "كل " + num(sys.rate.pointsPerUnit || 400) + " نقطة = ١ " + sys.rate.unit + " · الرصيد: " + num(P.balance(state.kidId).points) + " نقطة"));
+      var pIn = document.createElement("input");
+      pIn.type = "number"; pIn.id = "ptMoneyPoints"; pIn.min = "1"; pIn.step = "50";
+      pIn.placeholder = "عدد النقاط";
+      pIn.setAttribute("aria-label", "عدد النقاط");
+      form.appendChild(pIn);
+    } else {
+      var aIn = document.createElement("input");
+      aIn.type = "number"; aIn.id = "ptMoneyAmount"; aIn.min = "0"; aIn.step = "0.5";
+      aIn.placeholder = state.moneyMode === "in" ? "المبلغ بالجنيه" : "المبلغ اللي اتصرف";
+      aIn.setAttribute("aria-label", "المبلغ");
+      form.appendChild(aIn);
+    }
+
+    var sel = document.createElement("select");
+    sel.id = "ptMoneyJar";
+    sel.setAttribute("aria-label", "الجرة");
+    P.jars().forEach(function (j) {
+      var o = document.createElement("option");
+      o.value = j.id;
+      o.textContent = j.name + " (" + money(mb.jars[j.id] || 0) + ")";
+      sel.appendChild(o);
+    });
+    if (state.moneyMode === "in" && state.moneySplit) sel.disabled = true;
+    form.appendChild(sel);
+
+    if (state.moneyMode === "in") {
+      var lbl = el("label", "pt-check");
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.id = "ptMoneySplit";
+      cb.checked = !!state.moneySplit;
+      lbl.appendChild(cb);
+      lbl.appendChild(el("span", null, "قسّم على الجرار بالنسب"));
+      form.appendChild(lbl);
+    }
+
+    var noteIn = document.createElement("input");
+    noteIn.type = "text"; noteIn.id = "ptMoneyNote"; noteIn.maxLength = 60;
+    noteIn.placeholder = "ملاحظة (اختياري)";
+    noteIn.setAttribute("aria-label", "ملاحظة");
+    form.appendChild(noteIn);
+
+    var sub = document.createElement("button");
+    sub.type = "submit";
+    sub.className = "pt-btn ok wide";
+    sub.textContent = state.moneyMode === "in" ? "أضف دخل" : state.moneyMode === "out" ? "سجّل مصروف" : "حوّل وحط في الجرة";
+    form.appendChild(sub);
+    body.appendChild(form);
+
+    body.appendChild(el("div", "pt-sec-title", "آخر الحركة"));
+    var list = P.moneyEntries(state.kidId);
+    if (!list.length) body.appendChild(el("p", "pt-empty", "لسه مفيش حركة."));
+    else {
+      var ul = el("ul", "pt-list");
+      list.slice(0, 40).forEach(function (e) {
+        var li = el("li", "pt-row");
+        var t2 = el("span", "pt-row-main");
+        var jarName = (P.jarById(e.jarId) || {}).name || "";
+        t2.appendChild(el("b", null, (e.dir === "out" ? "− " : "+ ") + money(e.amount) + " " + mb.unit));
+        var bits = [jarName, dayLabel(e.at)];
+        if (e.kind === "exchange") bits.unshift("استبدال " + num(e.pointsSpent) + " نقطة");
+        if (e.note) bits.unshift(e.note);
+        t2.appendChild(el("small", null, bits.join(" · ")));
+        li.appendChild(t2);
+        var ops = el("span", "pt-row-ops");
+        ops.appendChild(btn("امسح", "pt-del-money", { entry: e.id, kid: state.kidId }));
+        li.appendChild(ops);
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    }
+  }
+
   /* ---------- شاشة نظام النقاط (الإعدادات) ---------- */
   function openSystem() {
     state.tab = "stars";
@@ -376,7 +523,7 @@
     body.appendChild(modeRow);
 
     var tabs = el("div", "pt-tabs");
-    [["stars", "النجوم"], ["rewards", "المكافآت"], ["items", "القوايم القديمة"], ["rules", "القواعد"]].forEach(function (t) {
+    [["stars", "النجوم"], ["rewards", "المكافآت"], ["items", "القوايم القديمة"], ["money", "المصروف"], ["rules", "القواعد"]].forEach(function (t) {
       var b = btn(t[1], "pt-tab", { tab: t[0] }, state.tab === t[0] ? "on" : "");
       b.setAttribute("aria-pressed", state.tab === t[0] ? "true" : "false");
       tabs.appendChild(b);
@@ -388,6 +535,7 @@
 
     if (state.tab === "stars") body.appendChild(starsPanel(sys));
     else if (state.tab === "items") body.appendChild(itemsPanel(sys));
+    else if (state.tab === "money") body.appendChild(moneyPanel(sys));
     else if (state.tab === "rules") body.appendChild(rulesPanel());
     else body.appendChild(rewardsPanel(sys));
 
@@ -516,6 +664,68 @@
       }
       wrap.appendChild(row);
     });
+    return wrap;
+  }
+
+  function moneyPanel(sys) {
+    var wrap = el("div", "pt-panel");
+    wrap.appendChild(el("p", "pt-hint", "جرار المصروف: الدخل بيتقسم عليها بالنسب اللي انت تحددها. النسبة مش لازم تكون ١٠٠، والحساب بيتم على مجموع النسب."));
+    var total = 0;
+    sys.money.jars.forEach(function (j) {
+      total += Number(j.pct) || 0;
+      var row = el("div", "pt-star-row");
+      var head = el("div", "pt-star-head");
+      var nm = el("span", "pt-row-main");
+      nm.appendChild(el("b", null, j.name));
+      head.appendChild(nm);
+      var ops = el("span", "pt-row-ops");
+      ops.appendChild(btn("حذف", "pt-jar-del", { jar: j.id }));
+      head.appendChild(ops);
+      row.appendChild(head);
+      var panel = el("div", "pt-star-panel");
+      var edit = el("div", "pt-jar-edit");
+      var nameLbl = el("label", "pt-field grow");
+      nameLbl.appendChild(el("span", null, "اسم الجرة"));
+      var nameIn = document.createElement("input");
+      nameIn.type = "text"; nameIn.value = j.name;
+      nameIn.dataset.act = "pt-jar-name"; nameIn.dataset.jar = j.id;
+      nameIn.setAttribute("aria-label", "اسم الجرة");
+      nameLbl.appendChild(nameIn);
+      edit.appendChild(nameLbl);
+      var pctLbl = el("label", "pt-field pct");
+      pctLbl.appendChild(el("span", null, "النسبة ٪"));
+      var pctIn = document.createElement("input");
+      pctIn.type = "number"; pctIn.min = "0"; pctIn.max = "100"; pctIn.step = "5";
+      pctIn.value = String(j.pct);
+      pctIn.dataset.act = "pt-jar-pct"; pctIn.dataset.jar = j.id;
+      pctIn.setAttribute("aria-label", "نسبة الجرة");
+      pctLbl.appendChild(pctIn);
+      edit.appendChild(pctLbl);
+      panel.appendChild(edit);
+      row.appendChild(panel);
+      wrap.appendChild(row);
+    });
+    wrap.appendChild(el("p", "pt-hint", "مجموع النسب: " + num(total) + "٪"));
+    var form = el("form", "pt-form");
+    form.id = "ptJarForm";
+    form.autocomplete = "off";
+    var nIn = document.createElement("input");
+    nIn.type = "text"; nIn.id = "ptJarName"; nIn.maxLength = 30;
+    nIn.placeholder = "جرة جديدة";
+    nIn.setAttribute("aria-label", "جرة جديدة");
+    form.appendChild(nIn);
+    var pIn = document.createElement("input");
+    pIn.type = "number"; pIn.id = "ptJarPct"; pIn.min = "0"; pIn.max = "100"; pIn.step = "5";
+    pIn.placeholder = "النسبة ٪";
+    pIn.setAttribute("aria-label", "نسبة الجرة الجديدة");
+    form.appendChild(pIn);
+    var addB = document.createElement("button");
+    addB.type = "submit";
+    addB.className = "pt-btn ok wide";
+    addB.textContent = "أضف جرة";
+    form.appendChild(addB);
+    wrap.appendChild(form);
+    wrap.appendChild(el("p", "pt-hint", "سعر استبدال النقاط بالفلوس من إعداد «سعر الصرف» تحت: " + num(sys.rate.pointsPerUnit || 400) + " نقطة = ١ " + sys.rate.unit + (sys.rate.enabled ? "" : " (الإعداد مقفول حاليًا)")));
     return wrap;
   }
 
@@ -747,6 +957,32 @@
         });
         return;
       }
+      if (act === "pt-money-in") { openMoney(b.dataset.kid, "in"); return; }
+      if (act === "pt-money-out") { openMoney(b.dataset.kid, "out"); return; }
+      if (act === "pt-money-x") { openMoney(b.dataset.kid, "x"); return; }
+      if (act === "pt-money-mode") { state.moneyMode = b.dataset.mode; renderMoney(); return; }
+      if (act === "pt-del-money") {
+        var dm = P.removeMoneyEntry(b.dataset.kid, b.dataset.entry);
+        if (!dm) return;
+        renderMoney();
+        refreshAll();
+        toast("اتشالت حركة " + money(dm.entry.amount), "رجّعها", function () {
+          P.restoreMoneyEntry(b.dataset.kid, dm.entry, dm.index);
+          renderMoney();
+          refreshAll();
+        });
+        return;
+      }
+      if (act === "pt-jar-del") {
+        var dj = P.removeJar(b.dataset.jar);
+        if (!dj) { toast("لازم تفضل جرة واحدة على الأقل."); return; }
+        renderSystem();
+        toast("اتشالت جرة " + dj.jar.name, "رجّعها", function () {
+          P.restoreJar(dj.jar, dj.index);
+          renderSystem();
+        });
+        return;
+      }
       if (act === "pt-review-toggle") {
         state.reviewOpen = !state.reviewOpen;
         refreshAll();
@@ -865,6 +1101,44 @@
         renderSystem();
         return;
       }
+      if (e.target.id === "ptMoneyForm") {
+        e.preventDefault();
+        var jarSel = $("ptMoneyJar");
+        var noteVal = $("ptMoneyNote") ? $("ptMoneyNote").value : "";
+        if (state.moneyMode === "x") {
+          var made3 = P.exchangePoints(state.kidId, { points: Number($("ptMoneyPoints").value) || 0, jarId: jarSel.value });
+          if (!made3) { toast("اكتب عدد النقاط."); return; }
+          if (made3.error) { toast(made3.error); return; }
+          renderMoney();
+          refreshAll();
+          toast("اتحول " + money(made3.amount) + " جنيه في " + (P.jarById(made3.jarId) || {}).name);
+          return;
+        }
+        var amt = Number($("ptMoneyAmount").value) || 0;
+        if (state.moneyMode === "in") {
+          var inc = P.addIncome(state.kidId, { amount: amt, jarId: jarSel.value, note: noteVal, split: state.moneySplit, kind: "allowance" });
+          if (!inc) { toast("اكتب المبلغ."); return; }
+          renderMoney();
+          refreshAll();
+          toast("اتضاف دخل " + money(amt) + " جنيه");
+          return;
+        }
+        var exp = P.addExpense(state.kidId, { amount: amt, jarId: jarSel.value, note: noteVal });
+        if (!exp) { toast("اكتب المبلغ."); return; }
+        if (exp.error) { toast(exp.error); return; }
+        renderMoney();
+        refreshAll();
+        toast("اتسجل مصروف " + money(amt) + " جنيه");
+        return;
+      }
+      if (e.target.id === "ptJarForm") {
+        e.preventDefault();
+        var jm = P.addJar($("ptJarName").value, Number($("ptJarPct").value) || 0);
+        if (!jm) { toast("اكتب اسم الجرة."); return; }
+        renderSystem();
+        toast("اتضافت جرة " + jm.name);
+        return;
+      }
       if (e.target.id === "ptStarItemForm") {
         e.preventDefault();
         var starId = e.target.querySelector("button[type=submit]").dataset.star;
@@ -887,6 +1161,19 @@
     });
 
     document.addEventListener("change", function (e) {
+      if (e.target.id === "ptMoneySplit") { state.moneySplit = e.target.checked; return; }
+      if (e.target.dataset && e.target.dataset.act === "pt-jar-pct") {
+        var jp = P.setJar(e.target.dataset.jar, { pct: Number(e.target.value) });
+        renderSystem();
+        if (jp) toast(jp.name + ": " + num(jp.pct) + "٪");
+        return;
+      }
+      if (e.target.dataset && e.target.dataset.act === "pt-jar-name") {
+        var jn = P.setJar(e.target.dataset.jar, { name: e.target.value });
+        renderSystem();
+        if (jn) toast("الاسم بقى: " + jn.name);
+        return;
+      }
       if (e.target.dataset && e.target.dataset.act === "pt-star-points") {
         var stp = P.setStarPoints(e.target.dataset.star, Number(e.target.value));
         renderSystem();
@@ -919,5 +1206,5 @@
   P.seedIfEmpty();
   wire();
 
-  window.RafiqPointsUI = { kidBlock: kidBlock, openSystem: openSystem, openLog: openLog, openClaim: openClaim, totalFor: totalFor };
+  window.RafiqPointsUI = { kidBlock: kidBlock, openSystem: openSystem, openLog: openLog, openClaim: openClaim, openMoney: openMoney, totalFor: totalFor };
 })();
