@@ -1,0 +1,230 @@
+/* رفيق — النسخة الشاملة والاسترجاع (بيانات).
+   ملف واحد فيه كل الأجزاء. الاسترجاع بيعرض الأول، وبيضيف بس، ومش بيمسح أي حاجة عندك. */
+(function (root) {
+  "use strict";
+
+  var VERSION = 1;
+  var APP = "rafiq";
+  var ARF = new Intl.NumberFormat("ar-EG");
+  function n(v) { return ARF.format(v); }
+  function pad(v) { return String(v).padStart(2, "0"); }
+
+  function S() { return root.RafiqStore; }
+  function K() { return root.RafiqKids; }
+  function T() { return root.RafiqTraits; }
+  function H() { return root.RafiqHabits; }
+  function N() { return root.RafiqNotes; }
+  function G() { return root.RafiqGoals; }
+  function Home() { return root.RafiqHome; }
+  function Car() { return root.RafiqCar; }
+  function F() { return root.RafiqFamily; }
+  function Rem() { return root.RafiqReminders; }
+
+  var SECTIONS = [
+    { id: "app", name: "التاسكات والمزاج وإعدادات المواقيت" },
+    { id: "kids", name: "الأولاد ومهامهم ونقاطهم" },
+    { id: "traits", name: "السمات والمواضيع" },
+    { id: "habits", name: "العادات" },
+    { id: "notes", name: "الملاحظات ودفتر اليوم" },
+    { id: "goals", name: "الأهداف" },
+    { id: "home", name: "البيت والميزانية" },
+    { id: "car", name: "العربية" },
+    { id: "family", name: "الأهل وصلة الرحم" },
+    { id: "reminders", name: "التنبيهات" }
+  ];
+
+  function kidList() {
+    var k = K();
+    return k && k.listKids ? (k.listKids() || []) : [];
+  }
+
+  /* ---------- التجميع ---------- */
+  function build() {
+    var data = { kids: [], perKid: {} };
+    ["traits", "habits", "notes", "goals"].forEach(function (id) { data.perKid[id] = []; });
+    var s = S();
+    if (s && s.buildPayload) data.app = s.buildPayload("all");
+    kidList().forEach(function (kid) {
+      var k = K();
+      if (k && k.payload) {
+        var kp = k.payload(kid.id, "all");
+        if (kp) data.kids.push(kp);
+      }
+      if (T() && T().payload) { var tp = T().payload(kid.id, kid.name); if (tp) data.perKid.traits.push(tp); }
+      if (H() && H().payload) { var hp = H().payload(kid.id, kid.name); if (hp) data.perKid.habits.push(hp); }
+      if (N() && N().payload) { var np = N().payload(kid.id, kid.name); if (np) data.perKid.notes.push(np); }
+      if (G() && G().payload) { var gp = G().payload(kid.id, kid.name); if (gp) data.perKid.goals.push(gp); }
+    });
+    if (Home() && Home().payload) data.home = Home().payload();
+    if (Car() && Car().payload) data.car = Car().payload();
+    if (F() && F().payload) data.family = F().payload();
+    try {
+      var raw = localStorage.getItem("rafiq.reminders.v1");
+      data.reminders = raw ? JSON.parse(raw) : null;
+    } catch (e) { data.reminders = null; }
+    return {
+      app: APP,
+      kind: "backup",
+      part: "backup",
+      version: VERSION,
+      exportedAt: new Date().toISOString(),
+      data: data
+    };
+  }
+  function fileName() {
+    var d = new Date();
+    return "rafiq-نسخة-شاملة-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + ".json";
+  }
+
+  /* ---------- القراءة ---------- */
+  function parse(text) {
+    var obj;
+    try { obj = JSON.parse(text); } catch (e) { return { ok: false, error: "الملف مش ملف JSON صالح." }; }
+    if (!obj || typeof obj !== "object") return { ok: false, error: "الملف فاضي أو مش مقروء." };
+    if (obj.app !== APP) return { ok: false, error: "الملف ده مش من رفيق." };
+    if (obj.part !== "backup" && obj.kind !== "backup") return { ok: false, error: "الملف ده مش نسخة شاملة." };
+    if (Number(obj.version) > VERSION) return { ok: false, error: "الملف من نسخة أحدث من التطبيق." };
+    var data = obj.data && typeof obj.data === "object" ? obj.data : null;
+    if (!data) return { ok: false, error: "الملف مفيهوش بيانات." };
+    return { ok: true, payload: { data: data, exportedAt: obj.exportedAt || null } };
+  }
+
+  /* ---------- المعاينة ---------- */
+  function countOf(id, data) {
+    var kids = Array.isArray(data.kids) ? data.kids : [];
+    if (id === "app") {
+      var d = data.app && data.app.data ? data.app.data : {};
+      var days = d.tasks && d.tasks.days ? Object.keys(d.tasks.days).length : 0;
+      var moodDays = d.mood && d.mood.days ? Object.keys(d.mood.days).length : 0;
+      return { rows: [["أيام تاسكات", n(days)], ["أيام مزاج", n(moodDays)], ["إعدادات", d.settings ? "موجودة" : "مفيش"]], total: days + moodDays + (d.settings ? 1 : 0) };
+    }
+    if (id === "kids") {
+      var tasks = 0;
+      kids.forEach(function (k) { tasks += (k.data && k.data.tasks ? k.data.tasks.length : 0); });
+      return { rows: [["أولاد", n(kids.length)], ["مهام", n(tasks)]], total: kids.length + tasks };
+    }
+    if (id === "traits" || id === "habits" || id === "notes" || id === "goals") {
+      var list = data.perKid && Array.isArray(data.perKid[id]) ? data.perKid[id] : [];
+      return { rows: [["ملفات", n(list.length)]], total: list.length };
+    }
+    if (id === "home") {
+      var h = data.home && data.home.data ? data.home.data : {};
+      var hc = (h.categories || []).length, he = (h.entries || []).length, hb = (h.bills || []).length;
+      return { rows: [["تصنيفات", n(hc)], ["حركات", n(he)], ["فواتير", n(hb)]], total: hc + he + hb };
+    }
+    if (id === "car") {
+      var c = data.car && data.car.data ? data.car.data : {};
+      var cd = (c.dues || []).length, ce = (c.expenses || []).length;
+      return { rows: [["مواعيد", n(cd)], ["مصاريف", n(ce)]], total: cd + ce };
+    }
+    if (id === "family") {
+      var f = data.family && data.family.data ? data.family.data : {};
+      var fp = (f.people || []).length, fl = (f.log || []).length;
+      return { rows: [["قرايب", n(fp)], ["زيارات", n(fl)]], total: fp + fl };
+    }
+    if (id === "reminders") {
+      return { rows: [["التنبيهات", data.reminders ? "موجودة" : "مفيش"]], total: data.reminders ? 1 : 0 };
+    }
+    return { rows: [], total: 0 };
+  }
+
+  function preview(p) {
+    var data = p.data || {};
+    var rows = [];
+    SECTIONS.forEach(function (sec) {
+      var info = countOf(sec.id, data);
+      if (!info.total) return;
+      rows.push({ id: sec.id, name: sec.name, bits: info.rows.map(function (r) { return r[0] + " " + r[1]; }).join(" · "), hasSettings: sec.id === "app" || sec.id === "reminders" });
+    });
+    var kidsInFile = Array.isArray(data.kids) ? data.kids.length : 0;
+    var kidsHere = kidList().length;
+    return { rows: rows, kidsInFile: kidsInFile, kidsHere: kidsHere, exportedAt: p.exportedAt };
+  }
+
+  /* ---------- الاسترجاع (إضافة بس) ---------- */
+  function apply(p, opts) {
+    var data = p.data || {};
+    var pick = (opts && opts.sections) || SECTIONS.map(function (s) { return s.id; });
+    var withSettings = !!(opts && opts.settings);
+    var out = { ok: true, done: [], skipped: [] };
+    var map = {}; /* معرّف الولد في الملف ← معرّفه عندك بعد الاسترجاع */
+    function want(id) { return pick.indexOf(id) >= 0; }
+
+    if (want("app")) {
+      var s = S();
+      if (s && s.applyImport && data.app) {
+        var res = s.applyImport({ tasks: data.app.data && data.app.data.tasks, mood: data.app.data && data.app.data.mood, settings: withSettings ? (data.app.data && data.app.data.settings) : null }, { useSettings: withSettings });
+        out.done.push("التاسكات والمزاج" + (res && res.settingsApplied ? " والإعدادات" : ""));
+      }
+    }
+    if (want("kids")) {
+      var k = K();
+      if (k && k.applyImport && Array.isArray(data.kids)) {
+        var have = {};
+        kidList().forEach(function (x) { have[x.id] = true; });
+        var addedKids = 0;
+        data.kids.forEach(function (kp) {
+          var inner = kp && kp.data ? kp.data : null;
+          if (!inner) return;
+          var target = inner.kid && have[inner.kid.id] ? inner.kid.id : null;
+          var res = k.applyImport(inner, target);
+          if (res && res.ok) {
+            addedKids++;
+            if (inner.kid && inner.kid.id && res.kidId) map[inner.kid.id] = res.kidId;
+          }
+        });
+        out.done.push("الأولاد (" + n(addedKids) + ")");
+      }
+    }
+    ["traits", "habits", "notes", "goals"].forEach(function (id) {
+      if (!want(id)) return;
+      var mod = id === "traits" ? T() : id === "habits" ? H() : id === "notes" ? N() : G();
+      if (!mod || !mod.applyImport) return;
+      var list = data.perKid && Array.isArray(data.perKid[id]) ? data.perKid[id] : [];
+      var have = {};
+      kidList().forEach(function (x) { have[x.id] = true; });
+      var added = 0;
+      list.forEach(function (pp) {
+        var kidRaw = pp && pp.data ? pp.data.kid : null;
+        var oldId = kidRaw && typeof kidRaw === "object" && kidRaw.id ? kidRaw.id : null;
+        var oldName = typeof kidRaw === "string" ? kidRaw : (kidRaw && kidRaw.name ? kidRaw.name : null);
+        var kidId = oldId ? (map[oldId] || oldId) : null;
+        if (!kidId || !have[kidId]) {
+          var hit = kidList().filter(function (x) { return oldName && x.name === oldName; })[0];
+          kidId = hit ? hit.id : null;
+        }
+        if (!kidId || !have[kidId]) return;
+        var parsedMod = mod.parseImport ? mod.parseImport(JSON.stringify(pp)) : { ok: false };
+        if (!parsedMod.ok) return;
+        var res = mod.applyImport(parsedMod.payload, kidId);
+        if (res && res.ok !== false) added++;
+      });
+      if (added) out.done.push(SECTIONS.filter(function (x) { return x.id === id; })[0].name + " (" + n(added) + ")");
+    });
+    if (want("home")) {
+      var hm = Home();
+      if (hm && hm.applyImport && data.home) { hm.applyImport(data.home.data); out.done.push("البيت"); }
+    }
+    if (want("car")) {
+      var cr = Car();
+      if (cr && cr.applyImport && data.car) { cr.applyImport(data.car.data); out.done.push("العربية"); }
+    }
+    if (want("family")) {
+      var fm = F();
+      if (fm && fm.applyImport && data.family) { fm.applyImport(data.family.data); out.done.push("الأهل"); }
+    }
+    if (want("reminders") && withSettings && data.reminders) {
+      try {
+        localStorage.setItem("rafiq.reminders.v1", JSON.stringify(data.reminders));
+        out.done.push("التنبيهات");
+      } catch (e) { /* مش مشكلة */ }
+    }
+    if (!out.done.length) out.skipped.push("مفيش حاجة اتضافت");
+    return out;
+  }
+
+  var api = { VERSION: VERSION, SECTIONS: SECTIONS, build: build, fileName: fileName, parse: parse, preview: preview, apply: apply };
+
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  root.RafiqBackup = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);
