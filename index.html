@@ -232,6 +232,22 @@
     <p class="empty" id="kidsEmpty">لسه مفيش أولاد. اضغط «أضف ولد» واكتب اسمه.</p>
   </main>
 
+  <main id="viewTraits" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>السمات والموضوعات</h2>
+        <div class="head-actions">
+          <button class="link-btn" id="btnTraitsEdit" type="button">تعديل المحتوى</button>
+        </div>
+      </div>
+      <div class="home-stats" id="trSummary"></div>
+      <p class="hint" id="trSumLine">—</p>
+      <p class="hint">١٢ سمة في كل مرحلة، ولكل سمة ٣ حالات: اتعلمت / تحت التدريب / لسه. المحتوى مكتوب عندنا، والمرحلة العمرية بتتحسب من تاريخ الميلاد أو تختارها بإيدك.</p>
+    </section>
+    <div id="trList" class="kids-list"></div>
+    <p class="empty" id="trEmpty">لسه مفيش أولاد. ضيفهم من تبويب «الأولاد».</p>
+  </main>
+
   <footer class="foot">بياناتك على تليفونك بس · مفيش سيرفر ولا حساب</footer>
 </div>
 
@@ -259,6 +275,10 @@
   <button class="tab" id="tabFamily" type="button" role="tab" aria-selected="false" aria-controls="viewFamily">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.4" cy="8.2" r="2.9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="9.4" r="2.3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.4 19.4c.5-3.1 2.5-4.9 5-4.9s4.5 1.8 5 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14.6 14.9c2.4-.4 4.6 1.2 5.1 4.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
     <span>الأهل</span>
+  </button>
+  <button class="tab" id="tabTraits" type="button" role="tab" aria-selected="false" aria-controls="viewTraits">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h9M4.5 12h13M4.5 17h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18.2" cy="6.8" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.6" cy="17.2" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+    <span>السمات</span>
   </button>
 </nav>
 
@@ -867,6 +887,35 @@
   <input type="file" id="famFileInput" accept=".json,application/json" hidden>
 </section>
 
+<section class="sheet tall" id="sheetTraits" hidden aria-labelledby="traitsTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="traitsTitle">السمات</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="traitsBody"></div>
+</section>
+
+<section class="sheet tall" id="sheetTraitsEdit" hidden aria-labelledby="traitsEditTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="traitsEditTitle">تعديل السمات</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="traitsEditBody"></div>
+</section>
+
+<section class="sheet" id="sheetTraitsData" hidden aria-labelledby="traitsDataTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="traitsDataTitle">بيانات السمات</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="traitsDataBody"></div>
+  <button class="btn wide" id="btnTraitsImport" type="button">استيراد ملف السمات</button>
+  <input type="file" id="traitsFileInput" accept=".json,application/json" hidden>
+</section>
+
 <script src="js/prayer.js"></script>
 <script src="js/store.js"></script>
 <script src="js/kids-store.js"></script>
@@ -883,5 +932,7 @@
 <script src="js/car-store.js"></script>
 <script src="js/car.js"></script>
 <script src="js/family.js"></script>
+<script src="js/traits-store.js"></script>
+<script src="js/traits.js"></script>
 </body>
 </html>
