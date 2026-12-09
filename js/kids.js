@@ -73,7 +73,8 @@
 
       var badge = document.createElement("span");
       badge.className = "kid-points";
-      badge.textContent = num(pts.total) + " نقطة";
+      var cardPts = (window.RafiqPointsUI && window.RafiqPointsUI.totalFor) ? window.RafiqPointsUI.totalFor(kid.id) : pts.total;
+      badge.textContent = num(cardPts) + " نقطة";
 
       card.appendChild(avatar);
       card.appendChild(body);
@@ -113,13 +114,20 @@
     head.className = "kid-head";
     var chip = document.createElement("span");
     chip.className = "kid-points big";
-    chip.textContent = num(pts.total) + " نقطة";
+    var totalPts = (window.RafiqPointsUI && window.RafiqPointsUI.totalFor) ? window.RafiqPointsUI.totalFor(doc.id) : pts.total;
+    chip.textContent = num(totalPts) + " نقطة";
     var line = document.createElement("span");
     line.className = "kid-head-line";
     line.textContent = pts.today ? "منهم " + num(pts.today) + " النهاردة" : "لسه مفيش نقاط النهاردة";
     head.appendChild(chip);
     head.appendChild(line);
     body.appendChild(head);
+
+    /* النقاط والمكافآت */
+    if (window.RafiqPointsUI) {
+      var pb = window.RafiqPointsUI.kidBlock(doc);
+      if (pb) body.appendChild(pb);
+    }
 
     /* مهام النهاردة */
     body.appendChild(sectionTitle("مهام النهاردة", sum.daily ? num(sum.done) + " من " + num(sum.daily) : ""));
