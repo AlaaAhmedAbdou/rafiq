@@ -44,7 +44,20 @@
     return b;
   }
 
-  var state = { kidId: null, tab: "items", editItem: null, editReward: null, logItem: null, logCount: 1 };
+  var state = { kidId: null, tab: "stars", editItem: null, editReward: null, logItem: null, logCount: 1, starOpen: null, editStarItem: null, reviewOpen: false };
+  var S = window.RafiqStore;
+  function todayKey() { try { return S.dayKey(new Date(), S.getSettings().dayStart); } catch (e) { return ""; } }
+  function starSvg(color, cls) {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", cls || "pt-star-svg");
+    var p2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p2.setAttribute("d", "M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5 6.1 20.6l1.2-6.5L2.5 9.5l6.6-.9z");
+    p2.setAttribute("fill", color);
+    svg.appendChild(p2);
+    return svg;
+  }
 
   /* ---------- رصيد موحّد: نقاط المهام + نقاط الأعمال - المكافآت المستلمة ---------- */
   function totalFor(kidId) {
@@ -77,6 +90,23 @@
     actions.appendChild(btn("سجّل عمل", "pt-log", { kid: doc.id }));
     actions.appendChild(btn("اطلب مكافأة", "pt-claim", { kid: doc.id }));
     wrap.appendChild(actions);
+
+    /* النجوم: كل نجمة بلونها وقيمتها */
+    if (sys.mode === "stars" && sys.stars.length) {
+      wrap.appendChild(el("div", "pt-sec-title", "النجوم"));
+      var strip = el("div", "pt-stars");
+      sys.stars.forEach(function (st) {
+        var b = btn("", "pt-log", { kid: doc.id });
+        b.className = "pt-star";
+        b.appendChild(starSvg(st.color));
+        var txt = el("span", "pt-star-txt");
+        txt.appendChild(el("b", null, st.name.replace("النجمة ", "")));
+        txt.appendChild(el("small", null, num(st.points) + " نقطة"));
+        b.appendChild(txt);
+        strip.appendChild(b);
+      });
+      wrap.appendChild(strip);
+    }
 
     /* مستني الموافقة */
     var pend = P.kidLog(doc.id);
@@ -155,6 +185,32 @@
       wrap.appendChild(nl);
     }
 
+    /* مراجعة اليوم: تعلّم من غير نقاط */
+    var rv = P.reviewItems();
+    if (rv.length) {
+      var dk = todayKey();
+      var done = P.reviewDay(doc.id, dk);
+      wrap.appendChild(el("div", "pt-sec-title", "مراجعة اليوم"));
+      var rhead = el("div", "pt-review-head");
+      rhead.appendChild(el("span", "pt-sub", num(done.length) + " من " + num(rv.length) + " · من غير نقاط"));
+      rhead.appendChild(btn(state.reviewOpen ? "اقفل" : "افتح", "pt-review-toggle", { kid: doc.id }));
+      wrap.appendChild(rhead);
+      if (state.reviewOpen) {
+        var rl = el("ul", "pt-list review");
+        rv.forEach(function (name, idx) {
+          var li = el("li", "pt-row");
+          var isOn = done.indexOf(idx) >= 0;
+          var b2 = btn("", "pt-review-item", { kid: doc.id, idx: String(idx) });
+          b2.className = "pt-check-row" + (isOn ? " on" : "");
+          b2.appendChild(el("span", "pt-tick", isOn ? "✓" : ""));
+          b2.appendChild(el("span", "pt-row-main", name));
+          li.appendChild(b2);
+          rl.appendChild(li);
+        });
+        wrap.appendChild(rl);
+      }
+    }
+
     return wrap;
   }
 
@@ -198,14 +254,27 @@
     }
 
     var sys = P.system();
-    var items = sys.items.filter(function (i) { return i.kind !== "note"; });
-    if (!items.length) { body.appendChild(el("p", "pt-empty", "مفيش أعمال في القايمة. زوّدها من نظام النقاط.")); }
-    P.CATEGORIES.forEach(function (cat) {
-      var group = items.filter(function (i) { return i.category === cat; });
-      if (!group.length) return;
-      body.appendChild(el("div", "pt-sec-title", cat));
+    var acts = P.actions();
+    if (!acts.length) { body.appendChild(el("p", "pt-empty", "مفيش أعمال في القايمة. زوّدها من نظام النقاط.")); }
+    var groups = [];
+    if (sys.mode === "stars") {
+      sys.stars.forEach(function (st) {
+        var g = acts.filter(function (i) { return i.star && i.star.id === st.id; });
+        if (g.length) groups.push({ title: st.name + " · " + num(st.points) + " نقطة", color: st.color, items: g });
+      });
+    } else {
+      P.CATEGORIES.forEach(function (cat) {
+        var g = acts.filter(function (i) { return i.category === cat; });
+        if (g.length) groups.push({ title: cat, items: g });
+      });
+    }
+    groups.forEach(function (grp) {
+      var title = el("div", "pt-sec-title");
+      if (grp.color) title.appendChild(starSvg(grp.color, "pt-star-svg sm"));
+      title.appendChild(document.createTextNode(" " + grp.title));
+      body.appendChild(title);
       var list = el("ul", "pt-list");
-      group.forEach(function (i) {
+      grp.items.forEach(function (i) {
         var li = el("li", "pt-row");
         var b2 = btn("", "pt-log-pick", { item: i.id });
         b2.className = "pt-pick";
@@ -219,16 +288,17 @@
       });
       body.appendChild(list);
     });
-    var notes = sys.items.filter(function (i) { return i.kind === "note"; });
+
+    var notes = P.notesList();
     if (notes.length) {
       body.appendChild(el("div", "pt-sec-title", "ملاحظة (مش نقاط)"));
       var nl = el("ul", "pt-list");
-      notes.forEach(function (i) {
+      notes.forEach(function (n) {
         var li = el("li", "pt-row");
-        var b3 = btn("", "pt-log-note", { item: i.id });
+        var b3 = btn("", "pt-note-pick", { note: n.name });
         b3.className = "pt-pick";
         var t2 = el("span", "pt-row-main");
-        t2.appendChild(el("b", null, i.name));
+        t2.appendChild(el("b", null, n.name));
         t2.appendChild(el("small", null, "بتتسجل للأب، مش بتنقص رصيد"));
         b3.appendChild(t2);
         li.appendChild(b3);
@@ -238,11 +308,7 @@
     }
   }
 
-  function itemById(id) {
-    var items = P.system().items;
-    for (var i = 0; i < items.length; i++) if (items[i].id === id) return items[i];
-    return null;
-  }
+  function itemById(id) { return P.actionById(id); }
   function rewardById(id) {
     var rs = P.system().rewards;
     for (var i = 0; i < rs.length; i++) if (rs[i].id === id) return rs[i];
@@ -289,7 +355,8 @@
 
   /* ---------- شاشة نظام النقاط (الإعدادات) ---------- */
   function openSystem() {
-    state.tab = "items";
+    state.tab = "stars";
+    state.starOpen = null;
     state.editItem = null;
     state.editReward = null;
     renderSystem();
@@ -302,8 +369,14 @@
     body.textContent = "";
     var sys = P.system();
 
+    var modeRow = el("div", "pt-mode");
+    modeRow.appendChild(el("span", "pt-mode-lbl", "النظام الفعّال"));
+    modeRow.appendChild(btn("النجوم", "pt-mode", { mode: "stars" }, sys.mode === "stars" ? "on" : ""));
+    modeRow.appendChild(btn("القوايم القديمة", "pt-mode", { mode: "lists" }, sys.mode === "lists" ? "on" : ""));
+    body.appendChild(modeRow);
+
     var tabs = el("div", "pt-tabs");
-    [["items", "الأعمال"], ["rewards", "المكافآت"]].forEach(function (t) {
+    [["stars", "النجوم"], ["rewards", "المكافآت"], ["items", "القوايم القديمة"], ["rules", "القواعد"]].forEach(function (t) {
       var b = btn(t[1], "pt-tab", { tab: t[0] }, state.tab === t[0] ? "on" : "");
       b.setAttribute("aria-pressed", state.tab === t[0] ? "true" : "false");
       tabs.appendChild(b);
@@ -313,7 +386,9 @@
     var hint = el("p", "pt-hint", "القاعدة الأساس: الأقوال ١ والأفعال ١٠ — يعني القرآن ١ لكل آية، والعمل ١٠. القيم اللي في القايمة زي ما هي، وتقدر تغيّر أي رقم من هنا، والتغيير بيسري من ساعته على اللي جاي بس، والنقاط اللي اتكسبت قبل كده ما بتتغيرش.");
     body.appendChild(hint);
 
-    if (state.tab === "items") body.appendChild(itemsPanel(sys));
+    if (state.tab === "stars") body.appendChild(starsPanel(sys));
+    else if (state.tab === "items") body.appendChild(itemsPanel(sys));
+    else if (state.tab === "rules") body.appendChild(rulesPanel());
     else body.appendChild(rewardsPanel(sys));
 
     /* إعدادات عامة */
@@ -344,6 +419,131 @@
     foot.appendChild(restore);
     foot.appendChild(el("p", "pt-hint", "بيرجّع الأعمال والمكافآت اللي في ملفك اللي ناقصة بس. أي حاجة انت ضفتها أو عدّلتها بتفضل زي ما هي."));
     body.appendChild(foot);
+  }
+
+  function starsPanel(sys) {
+    var wrap = el("div", "pt-panel");
+    wrap.appendChild(el("p", "pt-hint", "كل عمل تابع لنجمة، والنجمة هي اللي بتحدد قيمته. لو غيّرت قيمة نجمة، كل أعمالها بتتغير معاها — والقيم اللي اتسجلت قبل كده بتفضل زي ما هي."));
+    if (!sys.stars.length) {
+      wrap.appendChild(el("p", "pt-empty", "مفيش نجوم لسه. اضغط «رجّع القايمة الافتراضية» تحت."));
+      return wrap;
+    }
+    sys.stars.forEach(function (st) {
+      var open = state.starOpen === st.id;
+      var row = el("div", "pt-star-row" + (open ? " open" : ""));
+      var head = el("div", "pt-star-head");
+      var pick = btn("", "pt-star-toggle", { star: st.id });
+      pick.className = "pt-pick";
+      var txt = el("span", "pt-row-main");
+      var nm = el("b", null, "");
+      nm.appendChild(starSvg(st.color, "pt-star-svg sm"));
+      nm.appendChild(document.createTextNode(" " + st.name));
+      txt.appendChild(nm);
+      txt.appendChild(el("small", null, num(st.points) + " نقطة · " + num(P.starItemsOf(st.id).length) + " عمل"));
+      pick.appendChild(txt);
+      head.appendChild(pick);
+      row.appendChild(head);
+
+      if (open) {
+        var panel = el("div", "pt-star-panel");
+        var nameLbl = el("label", "pt-field");
+        nameLbl.appendChild(el("span", null, "اسم النجمة"));
+        var nameIn = document.createElement("input");
+        nameIn.type = "text";
+        nameIn.value = st.name;
+        nameIn.dataset.act = "pt-star-name";
+        nameIn.dataset.star = st.id;
+        nameIn.setAttribute("aria-label", "اسم النجمة");
+        nameLbl.appendChild(nameIn);
+        panel.appendChild(nameLbl);
+
+        var ptsLbl = el("label", "pt-field");
+        ptsLbl.appendChild(el("span", null, "قيمة النجمة بالنقاط"));
+        var ptsIn = document.createElement("input");
+        ptsIn.type = "number";
+        ptsIn.min = "0";
+        ptsIn.step = "1";
+        ptsIn.value = String(st.points);
+        ptsIn.dataset.act = "pt-star-points";
+        ptsIn.dataset.star = st.id;
+        ptsIn.setAttribute("aria-label", "قيمة النجمة");
+        ptsLbl.appendChild(ptsIn);
+        panel.appendChild(ptsLbl);
+        panel.appendChild(el("p", "pt-hint", "التغيير بيسري على اللي جاي بس؛ النقاط اللي اتسجلت قبل كده ما بتتغيرش."));
+
+        panel.appendChild(el("div", "pt-sec-title", "أعمال النجمة"));
+        var list = el("ul", "pt-list");
+        P.starItemsOf(st.id).forEach(function (i) {
+          var li = el("li", "pt-row");
+          var t2 = el("span", "pt-row-main");
+          t2.appendChild(el("b", null, i.name));
+          t2.appendChild(el("small", null, P.ruleLabel(i.rule) + " · " + num(st.points) + " نقطة"));
+          li.appendChild(t2);
+          var ops = el("span", "pt-row-ops");
+          ops.appendChild(btn("حذف", "pt-del-sitem", { item: i.id, star: st.id }));
+          li.appendChild(ops);
+          list.appendChild(li);
+        });
+        panel.appendChild(list);
+
+        var form = el("form", "pt-form");
+        form.id = "ptStarItemForm";
+        form.autocomplete = "off";
+        var inName = document.createElement("input");
+        inName.type = "text";
+        inName.id = "ptStarItemName";
+        inName.maxLength = 80;
+        inName.placeholder = "عمل جديد تحت " + st.name;
+        inName.setAttribute("aria-label", "عمل جديد");
+        form.appendChild(inName);
+        var inRule = document.createElement("select");
+        inRule.id = "ptStarItemRule";
+        inRule.setAttribute("aria-label", "القاعدة");
+        P.RULES.forEach(function (r) {
+          var o = document.createElement("option");
+          o.value = r.id; o.textContent = r.label;
+          inRule.appendChild(o);
+        });
+        form.appendChild(inRule);
+        var addB = document.createElement("button");
+        addB.type = "submit";
+        addB.className = "pt-btn ok wide";
+        addB.textContent = "أضف عمل";
+        addB.dataset.star = st.id;
+        form.appendChild(addB);
+        panel.appendChild(form);
+        row.appendChild(panel);
+      }
+      wrap.appendChild(row);
+    });
+    return wrap;
+  }
+
+  function rulesPanel() {
+    var wrap = el("div", "pt-panel");
+    var ST = window.RafiqStars || { RULES_TEXT: [], CONSEQUENCES: [] };
+    wrap.appendChild(el("p", "pt-hint", "للقراءة بس. مفيش أي خصم ولا عقاب بيدخل التطبيق، والنقاط بتزيد بس."));
+    wrap.appendChild(el("div", "pt-sec-title", "لائحة القواعد والقوانين"));
+    var ul = el("ul", "pt-list");
+    (ST.RULES_TEXT || []).forEach(function (t) {
+      var li = el("li", "pt-row");
+      var t2 = el("span", "pt-row-main");
+      t2.appendChild(el("b", null, t));
+      li.appendChild(t2);
+      ul.appendChild(li);
+    });
+    wrap.appendChild(ul);
+    wrap.appendChild(el("div", "pt-sec-title", "العواقب"));
+    var ul2 = el("ul", "pt-list");
+    (ST.CONSEQUENCES || []).forEach(function (t) {
+      var li = el("li", "pt-row");
+      var t2 = el("span", "pt-row-main");
+      t2.appendChild(el("b", null, t));
+      li.appendChild(t2);
+      ul2.appendChild(li);
+    });
+    wrap.appendChild(ul2);
+    return wrap;
   }
 
   function itemsPanel(sys) {
@@ -518,13 +718,53 @@
         renderLog();
         return;
       }
-      if (act === "pt-log-note") {
-        var nt = itemById(b.dataset.item);
-        if (!nt) return;
-        P.addEntry(state.kidId, nt.id, 1);
+      if (act === "pt-note-pick") {
+        var made0 = P.addNoteEntry(state.kidId, b.dataset.note);
         hideSheets();
-        toast("اتسجلت ملاحظة: " + nt.name + " — مش بتنقص رصيد");
+        if (made0) toast("اتسجلت ملاحظة: " + made0.name + " — مش بتنقص رصيد");
+        setTimeout(function () { refreshAll(); }, 60);
+        return;
+      }
+      if (act === "pt-mode") {
+        P.setMode(b.dataset.mode);
+        renderSystem();
         refreshAll();
+        toast(b.dataset.mode === "stars" ? "بقى النظام: النجوم" : "بقى النظام: القوايم القديمة");
+        return;
+      }
+      if (act === "pt-star-toggle") {
+        state.starOpen = state.starOpen === b.dataset.star ? null : b.dataset.star;
+        renderSystem();
+        return;
+      }
+      if (act === "pt-del-sitem") {
+        var gs = P.removeStarItem(b.dataset.item);
+        if (!gs) return;
+        renderSystem();
+        toast("اتشال: " + gs.item.name, "رجّعه", function () {
+          P.restoreStarItem(gs.item, gs.index);
+          renderSystem();
+        });
+        return;
+      }
+      if (act === "pt-review-toggle") {
+        state.reviewOpen = !state.reviewOpen;
+        refreshAll();
+        return;
+      }
+      if (act === "pt-review-item") {
+        P.toggleReview(b.dataset.kid, todayKey(), Number(b.dataset.idx));
+        /* بنعلّم في مكانه من غير ما نعيد رسم الشاشة كلها */
+        var nowOn = !b.classList.contains("on");
+        b.classList.toggle("on", nowOn);
+        var tick = b.querySelector(".pt-tick");
+        if (tick) tick.textContent = nowOn ? "✓" : "";
+        var cnt = document.querySelector(".pt-review-head .pt-sub");
+        if (cnt) {
+          var rvAll = P.reviewItems();
+          var dNow = P.reviewDay(b.dataset.kid, todayKey());
+          cnt.textContent = num(dNow.length) + " من " + num(rvAll.length) + " · من غير نقاط";
+        }
         return;
       }
       if (act === "pt-count-plus") { state.logCount = Math.min(200, state.logCount + 1); renderLog(); return; }
@@ -625,6 +865,16 @@
         renderSystem();
         return;
       }
+      if (e.target.id === "ptStarItemForm") {
+        e.preventDefault();
+        var starId = e.target.querySelector("button[type=submit]").dataset.star;
+        var nmv = $("ptStarItemName").value;
+        var made2 = P.addStarItem(starId, { name: nmv, rule: $("ptStarItemRule").value });
+        if (!made2) { toast("اكتب اسم العمل الأول."); return; }
+        renderSystem();
+        toast("اتضاف: " + made2.name);
+        return;
+      }
       if (e.target.id === "ptRewardForm") {
         e.preventDefault();
         var rv = { name: $("ptRewardName").value, cost: $("ptRewardCost").value };
@@ -637,6 +887,18 @@
     });
 
     document.addEventListener("change", function (e) {
+      if (e.target.dataset && e.target.dataset.act === "pt-star-points") {
+        var stp = P.setStarPoints(e.target.dataset.star, Number(e.target.value));
+        renderSystem();
+        if (stp) toast("قيمة " + stp.name + " بقت " + num(stp.points) + " نقطة — من دلوقتي");
+        return;
+      }
+      if (e.target.dataset && e.target.dataset.act === "pt-star-name") {
+        var stn = P.renameStar(e.target.dataset.star, e.target.value);
+        renderSystem();
+        if (stn) toast("الاسم اتغير: " + stn.name);
+        return;
+      }
       if (e.target.id === "ptRateOn") {
         P.setRate(e.target.checked, Number($("ptRateValue").value) || 400);
         renderSystem();
