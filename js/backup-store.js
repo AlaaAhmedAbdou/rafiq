@@ -34,7 +34,8 @@
     { id: "car", name: "العربية" },
     { id: "family", name: "الأهل وصلة الرحم" },
     { id: "reminders", name: "التنبيهات" },
-    { id: "voice", name: "التسجيلات الصوتية (الأسماء والمواعيد)" }
+    { id: "voice", name: "التسجيلات الصوتية (الأسماء والمواعيد)" },
+    { id: "scan", name: "صفحات السكانر (الأقسام والمواعيد)" }
   ];
 
   function kidList() {
@@ -75,6 +76,10 @@
       var vc = root.RafiqVoice || (typeof RafiqVoice !== "undefined" ? RafiqVoice : null);
       data.voice = vc && vc.payload ? vc.payload() : null;
     } catch (e) { data.voice = null; }
+    try {
+      var sc = root.RafiqScan || (typeof RafiqScan !== "undefined" ? RafiqScan : null);
+      data.scan = sc && sc.payload ? sc.payload() : null;
+    } catch (e) { data.scan = null; }
     return {
       app: APP,
       kind: "backup",
@@ -147,6 +152,10 @@
       var f = data.family && data.family.data ? data.family.data : {};
       var fp = (f.people || []).length, fl = (f.log || []).length;
       return { rows: [["قرايب", n(fp)], ["زيارات", n(fl)]], total: fp + fl };
+    }
+    if (id === "scan") {
+      var sp = data.scan && data.scan.data && Array.isArray(data.scan.data.pages) ? data.scan.data.pages.length : 0;
+      return { rows: [["صفحات", n(sp)]], total: sp };
     }
     if (id === "voice") {
       var vi = data.voice && data.voice.data && Array.isArray(data.voice.data.items) ? data.voice.data.items.length : 0;
@@ -278,6 +287,13 @@
       if (vr && vr.applyImport) {
         var vres = vr.applyImport(data.voice);
         if (vres && vres.added) out.done.push("التسجيلات الصوتية (" + n(vres.added) + ")");
+      }
+    }
+    if (want("scan") && data.scan) {
+      var scm = root.RafiqScan || (typeof RafiqScan !== "undefined" ? RafiqScan : null);
+      if (scm && scm.applyImport) {
+        var sres = scm.applyImport(data.scan);
+        if (sres && sres.added) out.done.push("صفحات السكانر (" + n(sres.added) + ")");
       }
     }
     if (!out.done.length) out.skipped.push("مفيش حاجة اتضافت");
