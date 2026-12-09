@@ -164,6 +164,12 @@
       if (lb) body.appendChild(lb);
     }
 
+    /* الملاحظات واليوميات */
+    if (window.RafiqNotesUI && window.RafiqNotesUI.kidBlock) {
+      var nb = window.RafiqNotesUI.kidBlock(doc);
+      if (nb) body.appendChild(nb);
+    }
+
     /* مهام النهاردة */
     body.appendChild(sectionTitle("مهام النهاردة", sum.daily ? num(sum.done) + " من " + num(sum.daily) : ""));
     var daily = doc.tasks.filter(function (t) { return t.type !== "weekly"; });
