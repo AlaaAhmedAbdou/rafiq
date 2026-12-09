@@ -946,6 +946,15 @@
   <input type="file" id="traitsFileInput" accept=".json,application/json" hidden>
 </section>
 
+<section class="sheet tall" id="sheetKidLog" hidden aria-labelledby="kidLogTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="kidLogTitle">السجل والتقرير</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="kidLogBody"></div>
+</section>
+
 <section class="sheet tall" id="sheetHabitsEdit" hidden aria-labelledby="hbEditTitle" role="dialog" aria-modal="true">
   <div class="sheet-grab"></div>
   <div class="sheet-head">
@@ -986,5 +995,7 @@
 <script src="js/traits.js"></script>
 <script src="js/habits-store.js"></script>
 <script src="js/habits.js"></script>
+<script src="js/log-store.js"></script>
+<script src="js/log.js"></script>
 </body>
-  </html>
+</html>
