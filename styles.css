@@ -699,3 +699,11 @@ main[hidden]{display:none}
 .rem-time-ar{font-size:11.5px;color:var(--muted,#8a8375);font-variant-numeric:tabular-nums;min-width:46px;text-align:center}
 .rem-hint{margin:2px 0 10px;font-size:11px}
 .rem-foot{margin-top:10px}
+
+/* ---------- النسخة الشاملة ---------- */
+.bk-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.bk-row{border:1.5px solid var(--hairline,#e6dfd0);border-radius:14px;padding:10px 12px;background:#fffdf8}
+.bk-row .check-row{margin:0;align-items:flex-start;gap:10px}
+.bk-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bk-info b{font-size:13px}
+.bk-info small{font-size:11px;color:var(--muted,#8a8375);font-variant-numeric:tabular-nums}
