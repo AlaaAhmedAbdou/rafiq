@@ -142,6 +142,54 @@
     <p class="hint">كل مساحة لوحدها: البيت، العربية، الأولاد، الأهل. مفيش رقم بيتنقل بينهم، ومفيش مقارنة بين ولد وولد.</p>
   </main>
 
+  <main id="viewMe" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>مساحتي</h2>
+        <span class="count">ليك إنت</span>
+      </div>
+      <div class="home-stats ov-tiles" id="meTiles"></div>
+      <p class="hint">ملاحظاتك وتاسكاتك ويومياتك وأهدافك في مكان واحد، ومعزولة تمامًا عن الأولاد: مفيش رقم بيتنقل بينك وبينهم، ومفيش حد تاني بيشوف حاجة هنا.</p>
+    </section>
+
+    <section class="card" id="meTasksCard">
+      <div class="card-head">
+        <h2>تاسكات النهاردة</h2>
+        <span class="count" id="meTaskCount">٠ من ٠</span>
+      </div>
+      <form class="add-row" id="meTaskForm" autocomplete="off">
+        <input id="meTaskInput" type="text" maxlength="140" placeholder="اكتب تاسك لنفسك واضغط إضافة" aria-label="تاسك جديد لنفسك" enterkeyhint="done">
+        <button type="submit" class="add-btn" aria-label="إضافة تاسك">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </form>
+      <ul class="task-list" id="meTaskList"></ul>
+      <p class="empty" id="meTaskEmpty">مفيش تاسكات النهاردة. ابدأ بواحدة صغيرة.</p>
+      <p class="hint">نفس تاسكات تبويب «اليومي» — أي حاجة تعلّم عليها هنا بتظهر هناك.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>آخر ملاحظاتي</h2>
+        <div class="head-actions">
+          <button class="link-btn" id="btnMeDiary" type="button">دفتر اليوم</button>
+          <button class="link-btn" id="btnMeNotes" type="button">كل الملاحظات</button>
+        </div>
+      </div>
+      <ul class="home-list ov-rows" id="meNotes"></ul>
+      <p class="empty" id="meNotesEmpty">لسه مفيش ملاحظات. أول ملاحظة بتتكتب من «كل الملاحظات».</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>أهدافي</h2>
+        <button class="link-btn" id="btnMeGoals" type="button">كل الأهداف</button>
+      </div>
+      <ul class="home-list ov-rows" id="meGoals"></ul>
+      <p class="empty" id="meGoalsEmpty">لسه مفيش أهداف. ضيف هدف وابدأ بخطوة واحدة.</p>
+    </section>
+  </main>
+
   <main id="viewCal" hidden>
     <section class="card">
       <div class="card-head">
@@ -298,6 +346,10 @@
   <button class="tab" id="tabOverview" type="button" role="tab" aria-selected="false" aria-controls="viewOverview">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="3.6" width="7.2" height="7.2" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.2" y="3.6" width="7.2" height="7.2" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.6" y="13.2" width="7.2" height="7.2" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.2" y="13.2" width="7.2" height="7.2" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
     <span>نظرة</span>
+  </button>
+  <button class="tab" id="tabMe" type="button" role="tab" aria-selected="false" aria-controls="viewMe">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.7-3.7 3.4-5.8 7-5.8s6.3 2.1 7 5.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <span>أنا</span>
   </button>
   <button class="tab" id="tabHome" type="button" role="tab" aria-selected="false" aria-controls="viewHome">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V19a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 19v-7.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.6 20.4v-6h4.8v6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
@@ -1098,5 +1150,6 @@
 <script src="js/a11y-store.js"></script>
 <script src="js/a11y.js"></script>
 <script src="js/overview.js"></script>
+<script src="js/me.js"></script>
 </body>
-  </html>
+</html>
