@@ -136,6 +136,11 @@
           <span>التسجيلات</span>
           <b id="recCount">٠</b>
         </button>
+        <button class="rec-list-btn" id="scanOpen" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5h3M20 8V5.5h-3M4 16v2.5h3M20 16v2.5h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 12h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>سكان</span>
+          <b id="scanCount">٠</b>
+        </button>
       </div>
       <button class="rec-cancel" id="recCancel" type="button" hidden>إلغاء التسجيل</button>
     </section>
@@ -1225,12 +1230,98 @@
   <p class="voice-count" id="voiceCount">—</p>
   <div id="voiceList"></div>
 </section>
+<section class="sheet" id="sheetScan" hidden aria-labelledby="scanTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="scanTitle">سكان الصفحات</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <p class="hint">صوّر صفحة من كراسة أو كتاب، والتطبيق يقصّها ويعدّل ميلها ويحسّن وضوحها. كل حاجة على جهازك.</p>
+
+  <div id="scanPick">
+    <button class="btn primary wide" id="scanPickBtn" type="button" hidden>اختار صورة</button>
+    <button class="scan-drop" id="scanPick" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5h3M20 8V5.5h-3M4 16v2.5h3M20 16v2.5h-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+      <span>صوّر صفحة</span>
+      <small>الكاميرا أو من صور الجهاز</small>
+    </button>
+    <input type="file" id="scanFile" accept="image/*" capture="environment" hidden>
+  </div>
+
+  <div id="scanStage" hidden>
+    <div class="scan-modes" id="scanModes" role="group" aria-label="وضع الصورة">
+      <button type="button" data-mode="color" class="on" aria-pressed="true">ملون</button>
+      <button type="button" data-mode="bw" aria-pressed="false">أبيض وأسود</button>
+      <button type="button" data-mode="enhanced" aria-pressed="false">محسّن</button>
+    </div>
+    <p class="scan-chip" id="scanMark" hidden>لقيت العلامة #</p>
+    <div class="scan-out-wrap" id="scanResultWrap">
+      <canvas id="scanOut" class="scan-out" aria-label="الصفحة بعد التصحيح"></canvas>
+    </div>
+    <p class="hint scan-status" id="scanStatus"></p>
+    <details class="scan-edit-box">
+      <summary>تعديل حدود الورقة</summary>
+      <p class="hint" id="scanAutoNote">اسحب الأركان على حدود الورقة.</p>
+      <div class="scan-edit-wrap" id="scanEditWrap">
+        <canvas id="scanEdit" class="scan-edit"></canvas>
+        <svg class="scan-quad-svg" aria-hidden="true"><polygon class="scan-quad" points=""></polygon></svg>
+        <span class="scan-handle" data-i="0" role="slider" aria-label="الركن الأول" tabindex="0"></span>
+        <span class="scan-handle" data-i="1" role="slider" aria-label="الركن الثاني" tabindex="0"></span>
+        <span class="scan-handle" data-i="2" role="slider" aria-label="الركن الثالث" tabindex="0"></span>
+        <span class="scan-handle" data-i="3" role="slider" aria-label="الركن الرابع" tabindex="0"></span>
+      </div>
+    </details>
+    <div class="sheet-block">
+      <h3>تحفظ في أي قسم؟</h3>
+      <div class="scan-secs" id="scanSections" role="group" aria-label="القسم"></div>
+    </div>
+    <div class="two">
+      <button class="btn primary" id="scanSave" type="button">احفظ الصفحة</button>
+      <button class="btn" id="scanAgain" type="button">صفحة تانية</button>
+    </div>
+  </div>
+
+  <div class="sheet-block">
+    <h3>الأرشيف <span class="count" id="scanArchiveCount">—</span></h3>
+    <div class="scan-filter" id="scanFilter" role="group" aria-label="فلتر القسم">
+      <button type="button" data-sec="all" class="on" aria-pressed="true">الكل</button>
+      <button type="button" data-sec="home" aria-pressed="false">البيت</button>
+      <button type="button" data-sec="car" aria-pressed="false">العربية</button>
+      <button type="button" data-sec="kids" aria-pressed="false">الأولاد</button>
+      <button type="button" data-sec="habits" aria-pressed="false">العادات</button>
+      <button type="button" data-sec="family" aria-pressed="false">الأهل</button>
+      <button type="button" data-sec="me" aria-pressed="false">مساحتي</button>
+      <button type="button" data-sec="goals" aria-pressed="false">الأهداف</button>
+      <button type="button" data-sec="cal" aria-pressed="false">التقويم</button>
+    </div>
+    <div id="scanArchive"></div>
+    <p class="hint" id="scanEmpty">الصفحات بتتحفظ على جهازك بس، وبتفضل موجودة بعد ما تقفل التطبيق.</p>
+  </div>
+</section>
+
+<section class="sheet" id="sheetScanView" hidden aria-labelledby="scanViewTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="scanViewTitle">صفحة</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <p class="hint" id="scanViewMeta"></p>
+  <img class="scan-view-img" id="scanViewImg" alt="صفحة ممسوحة">
+  <div class="two">
+    <button class="btn" id="scanNote" type="button">ضيفها لملاحظة</button>
+    <button class="btn danger" id="scanViewDel" type="button">احذف</button>
+  </div>
+</section>
+
+<script src="js/scan-store.js"></script>
+<script src="js/scan-core.js"></script>
 <script src="js/voice-store.js"></script>
 <script src="js/backup-store.js"></script>
 <script src="js/backup.js"></script>
 <script src="js/a11y-store.js"></script>
 <script src="js/a11y.js"></script>
 <script src="js/voice.js"></script>
+<script src="js/scan.js"></script>
 <script src="js/overview.js"></script>
 <script src="js/me.js"></script>
 </body>
