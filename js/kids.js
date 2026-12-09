@@ -20,7 +20,7 @@
 
   /* ---------- تبويبات ---------- */
   var TAB_KEY = "rafiq.tab.v1";
-  var VIEWS = { today: "viewToday", kids: "viewKids", cal: "viewCal", home: "viewHome" };
+  var VIEWS = { today: "viewToday", kids: "viewKids", cal: "viewCal", home: "viewHome", car: "viewCar" };
   function setTab(which) {
     if (!VIEWS[which]) which = "today";
     Object.keys(VIEWS).forEach(function (k) {
@@ -37,6 +37,7 @@
     if (which === "kids") refreshKids();
     if (which === "cal" && window.RafiqCalUI) window.RafiqCalUI.refresh();
     if (which === "home" && window.RafiqHomeUI) window.RafiqHomeUI.refresh();
+    if (which === "car" && window.RafiqCarUI) window.RafiqCarUI.refresh();
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
   }
 
