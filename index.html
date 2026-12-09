@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f1e4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17140f" media="(prefers-color-scheme: dark)">
+<meta name="description" content="رفيق — يومك في مكان واحد. بياناتك على تليفونك بس.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="رفيق">
+<title>رفيق</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="1" y="1" width="38" height="38" rx="12" fill="currentColor" opacity=".12"/>
+        <path d="M13 28V17.5c0-3.6 2.6-6 6-6 2.2 0 4 1 5 2.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="27.5" cy="27.5" r="2.2" fill="currentColor"/>
+      </svg>
+      <div>
+        <h1>رفيق</h1>
+        <p class="sub" id="greeting">أهلاً</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnSettings" type="button" aria-label="إعدادات المواقيت وبداية اليوم">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.7-1.2-1.9-3.3-2 .8a7.7 7.7 0 0 0-2.6-1.5L14.3 3H9.7l-.3 2.3a7.7 7.7 0 0 0-2.6 1.5l-2-.8L2.9 9.3l1.7 1.2a7.6 7.6 0 0 0 0 3l-1.7 1.2 1.9 3.3 2-.8a7.7 7.7 0 0 0 2.6 1.5l.3 2.3h4.6l.3-2.3a7.7 7.7 0 0 0 2.6-1.5l2 .8 1.9-3.3-1.7-1.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="icon-btn" id="btnData" type="button" aria-label="البيانات والنسخ الاحتياطية">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <p class="dateline"><span id="gregDate">—</span><span class="dot">·</span><span id="hijriDate">—</span></p>
+
+  <main>
+    <section class="card prayer" aria-labelledby="prayerTitle">
+      <div class="card-head">
+        <h2 id="prayerTitle">مواقيت الصلاة</h2>
+        <button class="link-btn" id="btnCity" type="button"><span id="cityName">القاهرة</span></button>
+      </div>
+      <div class="next-row">
+        <div class="next-main">
+          <span class="next-label">الجاية</span>
+          <strong id="nextName">—</strong>
+          <span id="nextTime" class="next-time">—</span>
+        </div>
+        <span id="countdown" class="countdown">—</span>
+      </div>
+      <ul class="strip" id="strip"></ul>
+      <p class="sunrise-line" id="sunriseLine"></p>
+    </section>
+
+    <section class="card score" aria-labelledby="scoreTitle">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 88 88" aria-hidden="true">
+          <circle class="ring-bg" cx="44" cy="44" r="36"></circle>
+          <circle class="ring-fg" id="ringFg" cx="44" cy="44" r="36"></circle>
+        </svg>
+        <div class="ring-num"><strong id="scoreNum">٠</strong><span>من ١٠٠</span></div>
+      </div>
+      <div class="score-body">
+        <h2 id="scoreTitle">سكور النهاردة</h2>
+        <p id="scoreLine" class="score-line">لسه مفيش حاجة. أول تاسك بيبدأ العد.</p>
+        <ul class="score-chips" id="scoreChips"></ul>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="tasksTitle">
+      <div class="card-head">
+        <h2 id="tasksTitle">تاسكات النهاردة</h2>
+        <span class="count" id="taskCount">٠ من ٠</span>
+      </div>
+      <form class="add-row" id="taskForm" autocomplete="off">
+        <input id="taskInput" type="text" maxlength="140" placeholder="اكتب تاسك واضغط إضافة" aria-label="تاسك جديد" enterkeyhint="done">
+        <button type="submit" class="add-btn" aria-label="إضافة تاسك">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </form>
+      <ul class="task-list" id="taskList"></ul>
+      <p class="empty" id="taskEmpty">مفيش تاسكات النهاردة. ابدأ بواحدة صغيرة.</p>
+    </section>
+
+    <section class="card" aria-labelledby="moodTitle">
+      <div class="card-head">
+        <h2 id="moodTitle">مزاجك النهاردة</h2>
+        <span class="count" id="moodNote"></span>
+      </div>
+      <div class="moods" id="moods" role="group" aria-label="اختر مزاجك"></div>
+    </section>
+
+    <section class="card backup">
+      <div class="card-head">
+        <h2>النسخة الاحتياطية</h2>
+        <button class="link-btn" id="btnParts" type="button">كل جزء لوحده</button>
+      </div>
+      <div class="two">
+        <button class="btn primary" id="btnSave" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          حفظ نسخة
+        </button>
+        <button class="btn" id="btnImport" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V8m0 0 4 4m-4-4L8 12M5 5h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          استيراد
+        </button>
+      </div>
+      <p class="hint">النسخة ملف على تليفونك. الاستيراد بيعرض اللي هيرجع قبل ما يتطبق، ومش بيمسح أي حاجة عندك.</p>
+      <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    </section>
+  </main>
+
+  <footer class="foot">بياناتك على تليفونك بس · مفيش سيرفر ولا حساب</footer>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+
+<section class="sheet" id="sheetData" hidden aria-labelledby="sheetDataTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="sheetDataTitle">البيانات</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <p class="hint">كل جزء لوحده. ينفع تنزّله أو تبعته من غير الباقي.</p>
+  <ul class="parts" id="partsList"></ul>
+  <div class="sheet-block">
+    <h3>نسخة كاملة</h3>
+    <div class="two">
+      <button class="btn primary" id="btnSave2" type="button">حفظ نسخة كاملة</button>
+      <button class="btn" id="btnImport2" type="button">استيراد ملف</button>
+    </div>
+  </div>
+  <div class="sheet-block" id="safetyBlock" hidden>
+    <h3>آخر نسخة أمان</h3>
+    <p class="hint" id="safetyNote">—</p>
+    <button class="btn small" id="btnSafety" type="button">تنزيلها</button>
+  </div>
+</section>
+
+<section class="sheet" id="sheetSettings" hidden aria-labelledby="sheetSettingsTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="sheetSettingsTitle">الإعدادات</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+
+  <label class="field">
+    <span>بداية اليوم</span>
+    <select id="setDayStart">
+      <option value="0">١٢ بالليل</option>
+      <option value="1">١ الصبح</option>
+      <option value="2">٢ الصبح</option>
+      <option value="3">٣ الصبح</option>
+      <option value="4">٤ الصبح</option>
+      <option value="5">٥ الصبح</option>
+    </select>
+  </label>
+  <p class="hint">اليوم بيتقفل الساعة اللي تختارها، زي الورد.</p>
+
+  <label class="field">
+    <span>المدينة</span>
+    <select id="setCity"></select>
+  </label>
+  <label class="field">
+    <span>طريقة الحساب</span>
+    <select id="setMethod">
+      <option value="egypt">الهيئة المصرية العامة للمساحة</option>
+      <option value="makkah">أم القرى — مكة</option>
+      <option value="mwl">رابطة العالم الإسلامي</option>
+      <option value="isna">ISNA — أمريكا</option>
+      <option value="karachi">جامعة العلوم الإسلامية — كراتشي</option>
+    </select>
+  </label>
+  <label class="field">
+    <span>وقت العصر</span>
+    <select id="setMadhab">
+      <option value="shafii">شافعي (المثل)</option>
+      <option value="hanafi">حنفي (المثلين)</option>
+    </select>
+  </label>
+
+  <details class="adv">
+    <summary>تعديل دقايق لكل صلاة</summary>
+    <div class="offsets" id="offsets"></div>
+  </details>
+
+  <label class="field">
+    <span>المظهر</span>
+    <select id="setTheme">
+      <option value="auto">زي التليفون</option>
+      <option value="light">فاتح</option>
+      <option value="dark">غامق</option>
+    </select>
+  </label>
+
+  <div class="mini-strip" id="prayerPreview"></div>
+  <p class="hint">المواقيت بتتحسب على تليفونك، من غير إنترنت ومن غير ما تتبعت لأي مكان.</p>
+  <button class="btn primary wide" type="button" data-close>تم</button>
+</section>
+
+<section class="sheet" id="sheetImport" hidden aria-labelledby="importTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="importTitle">مراجعة الاستيراد</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <p class="file-line" id="importFile">—</p>
+  <ul class="parts" id="importPreview"></ul>
+  <p class="hint" id="importNote">مش هيتم مسح أي حاجة عندك. الموجود بيفضل زي ما هو، والناقص بس هو اللي بيتضاف.</p>
+  <label class="check-row" id="importSettingsWrap" hidden>
+    <input type="checkbox" id="importSettings">
+    <span>استخدم إعدادات المواقيت اللي في الملف</span>
+  </label>
+  <div class="two">
+    <button class="btn primary" id="btnApplyImport" type="button">أضف البيانات</button>
+    <button class="btn" type="button" data-close>إلغاء</button>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <span id="toastText"></span>
+  <button type="button" id="toastAction" hidden></button>
+</div>
+
+<script src="js/prayer.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
