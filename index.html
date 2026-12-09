@@ -307,6 +307,7 @@
     <div id="famBody">
       <section class="card" id="famDue"></section>
       <section class="card" id="famOcc"></section>
+      <section class="card" id="famHist"></section>
       <section class="card" id="famList"></section>
     </div>
   </div>
@@ -1033,6 +1034,15 @@
     </label>
     <button class="btn primary wide" type="submit">سجّل</button>
   </form>
+</section>
+
+<section class="sheet tall" id="sheetFamHist" hidden aria-labelledby="famHistTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="famHistTitle">سجل التواصل</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="famHistBody"></div>
 </section>
 
 <section class="sheet tall" id="sheetFamSettings" hidden aria-labelledby="famSettingsTitle" role="dialog" aria-modal="true">
