@@ -33,7 +33,8 @@
     { id: "home", name: "البيت والميزانية" },
     { id: "car", name: "العربية" },
     { id: "family", name: "الأهل وصلة الرحم" },
-    { id: "reminders", name: "التنبيهات" }
+    { id: "reminders", name: "التنبيهات" },
+    { id: "voice", name: "التسجيلات الصوتية (الأسماء والمواعيد)" }
   ];
 
   function kidList() {
@@ -70,6 +71,10 @@
       var raw = localStorage.getItem("rafiq.reminders.v1");
       data.reminders = raw ? JSON.parse(raw) : null;
     } catch (e) { data.reminders = null; }
+    try {
+      var vc = root.RafiqVoice || (typeof RafiqVoice !== "undefined" ? RafiqVoice : null);
+      data.voice = vc && vc.payload ? vc.payload() : null;
+    } catch (e) { data.voice = null; }
     return {
       app: APP,
       kind: "backup",
@@ -142,6 +147,10 @@
       var f = data.family && data.family.data ? data.family.data : {};
       var fp = (f.people || []).length, fl = (f.log || []).length;
       return { rows: [["قرايب", n(fp)], ["زيارات", n(fl)]], total: fp + fl };
+    }
+    if (id === "voice") {
+      var vi = data.voice && data.voice.data && Array.isArray(data.voice.data.items) ? data.voice.data.items.length : 0;
+      return { rows: [["تسجيلات", n(vi)]], total: vi };
     }
     if (id === "reminders") {
       return { rows: [["التنبيهات", data.reminders ? "موجودة" : "مفيش"]], total: data.reminders ? 1 : 0 };
@@ -263,6 +272,13 @@
         localStorage.setItem("rafiq.reminders.v1", JSON.stringify(data.reminders));
         out.done.push("التنبيهات");
       } catch (e) { /* مش مشكلة */ }
+    }
+    if (want("voice") && data.voice) {
+      var vr = root.RafiqVoice || (typeof RafiqVoice !== "undefined" ? RafiqVoice : null);
+      if (vr && vr.applyImport) {
+        var vres = vr.applyImport(data.voice);
+        if (vres && vres.added) out.done.push("التسجيلات الصوتية (" + n(vres.added) + ")");
+      }
     }
     if (!out.done.length) out.skipped.push("مفيش حاجة اتضافت");
     return out;
