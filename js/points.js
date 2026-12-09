@@ -96,7 +96,7 @@
       wrap.appendChild(el("div", "pt-sec-title", "النجوم"));
       var strip = el("div", "pt-stars");
       sys.stars.forEach(function (st) {
-        var b = btn("", "pt-log", { kid: doc.id });
+        var b = btn("", "pt-log", { kid: doc.id, star: st.id });
         b.className = "pt-star";
         b.appendChild(starSvg(st.color));
         var txt = el("span", "pt-star-txt");
@@ -240,12 +240,14 @@
   }
 
   /* ---------- شاشة «سجّل عمل» ---------- */
-  function openLog(kidId) {
+  function openLog(kidId, starId) {
     state.kidId = kidId;
     state.logItem = null;
     state.logCount = 1;
+    state.logStar = starId || null;
     renderLog();
     openFresh("sheetLog");
+    if (state.logStar) setTimeout(scrollToStar, 430);
   }
 
   function renderLog() {
@@ -285,7 +287,7 @@
     if (sys.mode === "stars") {
       sys.stars.forEach(function (st) {
         var g = acts.filter(function (i) { return i.star && i.star.id === st.id; });
-        if (g.length) groups.push({ title: st.name + " · " + num(st.points) + " نقطة", color: st.color, items: g });
+        if (g.length) groups.push({ id: st.id, title: st.name + " · " + num(st.points) + " نقطة", color: st.color, items: g });
       });
     } else {
       P.CATEGORIES.forEach(function (cat) {
@@ -293,10 +295,13 @@
         if (g.length) groups.push({ title: cat, items: g });
       });
     }
+    var focusEl = null;
     groups.forEach(function (grp) {
       var title = el("div", "pt-sec-title");
+      if (grp.id) title.dataset.star = grp.id;
       if (grp.color) title.appendChild(starSvg(grp.color, "pt-star-svg sm"));
       title.appendChild(document.createTextNode(" " + grp.title));
+      if (grp.id && state.logStar === grp.id) focusEl = title;
       body.appendChild(title);
       var list = el("ul", "pt-list");
       grp.items.forEach(function (i) {
@@ -331,6 +336,21 @@
       });
       body.appendChild(nl);
     }
+  }
+
+  function scrollToStar() {
+    if (!state.logStar) return;
+    var body = $("logBody");
+    var sheet = $("sheetLog");
+    if (!body || !sheet) return;
+    var hit = body.querySelector('.pt-sec-title[data-star="' + state.logStar + '"]');
+    if (!hit) return;
+    try {
+      var delta = hit.getBoundingClientRect().top - sheet.getBoundingClientRect().top;
+      var target = sheet.scrollTop + delta - 10;
+      if (sheet.scrollTo) sheet.scrollTo({ top: target, behavior: "smooth" });
+      else sheet.scrollTop = target;
+    } catch (e) { /* مش مشكلة */ }
   }
 
   function itemById(id) { return P.actionById(id); }
@@ -918,7 +938,7 @@
       var act = b.dataset.act;
       if (act.indexOf("pt-") !== 0) return;
 
-      if (act === "pt-log") { openLog(b.dataset.kid); return; }
+      if (act === "pt-log") { openLog(b.dataset.kid, b.dataset.star || null); return; }
       if (act === "pt-claim") { openClaim(b.dataset.kid); return; }
       if (act === "pt-log-pick") {
         var it = itemById(b.dataset.item);
