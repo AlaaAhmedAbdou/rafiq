@@ -126,6 +126,13 @@
     if (!Array.isArray(sys.stars)) sys.stars = [];
     if (!Array.isArray(sys.starItems)) sys.starItems = [];
     if (!Array.isArray(sys.notes)) sys.notes = [];
+    if (!sys.money || typeof sys.money !== "object" || !Array.isArray(sys.money.jars)) {
+      sys.money = { unit: "جنيه", jars: [
+        { id: "spend", name: "أصرف", pct: 50 },
+        { id: "save", name: "أوفر", pct: 40 },
+        { id: "give", name: "أتصدق", pct: 10 }
+      ] };
+    }
     return sys;
   }
   function save(sys) {
@@ -546,6 +553,152 @@
     return null;
   }
 
+  /* ---------- المصروف وجرار التوفير ---------- */
+  function moneySys() { return system().money; }
+  function jars() { return moneySys().jars; }
+  function jarById(id) {
+    var js = jars();
+    for (var i = 0; i < js.length; i++) if (js[i].id === id) return js[i];
+    return null;
+  }
+  function setJar(id, patch) {
+    var sys = system();
+    for (var i = 0; i < sys.money.jars.length; i++) {
+      if (sys.money.jars[i].id !== id) continue;
+      var j = sys.money.jars[i];
+      if (patch.name != null) { var nm = clean(patch.name, 30); if (nm) j.name = nm; }
+      if (patch.pct != null) j.pct = Math.max(0, Math.min(100, Math.round(Number(patch.pct) || 0)));
+      save(sys);
+      return j;
+    }
+    return null;
+  }
+  function addJar(name, pct) {
+    var sys = system();
+    var nm = clean(name, 30);
+    if (!nm) return null;
+    var id = "j" + Date.now().toString(36).slice(-4);
+    var j = { id: id, name: nm, pct: Math.max(0, Math.min(100, Math.round(Number(pct) || 0))) };
+    sys.money.jars.push(j);
+    save(sys);
+    return j;
+  }
+  function removeJar(id) {
+    var sys = system();
+    var at = -1;
+    for (var i = 0; i < sys.money.jars.length; i++) if (sys.money.jars[i].id === id) { at = i; break; }
+    if (at < 0 || sys.money.jars.length <= 1) return null;
+    var j = sys.money.jars.splice(at, 1)[0];
+    save(sys);
+    return { jar: j, index: at };
+  }
+  function restoreJar(jar, at) {
+    var sys = system();
+    sys.money.jars.splice(Math.max(0, Math.min(at || 0, sys.money.jars.length)), 0, jar);
+    save(sys);
+  }
+
+  function moneyEntries(kidId) {
+    var doc = kidDoc(kidId);
+    if (!doc) return [];
+    if (!doc.money || typeof doc.money !== "object") doc.money = { entries: [] };
+    if (!Array.isArray(doc.money.entries)) doc.money.entries = [];
+    return doc.money.entries;
+  }
+  function saveMoney(kidId, entries) {
+    var doc = kidDoc(kidId);
+    if (!doc) return false;
+    if (!doc.money || typeof doc.money !== "object") doc.money = { entries: [] };
+    doc.money.entries = entries.slice(0, 500);
+    return K.saveKid(doc);
+  }
+  function moneyBalance(kidId) {
+    var out = {}, total = 0;
+    jars().forEach(function (j) { out[j.id] = 0; });
+    moneyEntries(kidId).forEach(function (e) {
+      if (!e || !e.jarId) return;
+      if (!(e.jarId in out)) out[e.jarId] = 0;
+      out[e.jarId] += (e.dir === "out" ? -1 : 1) * (Number(e.amount) || 0);
+      total += (e.dir === "out" ? -1 : 1) * (Number(e.amount) || 0);
+    });
+    return { jars: out, total: total, unit: moneySys().unit };
+  }
+
+  /* دخل: يا جرة واحدة، يا تقسيم على الجرار بنسبها */
+  function addIncome(kidId, o) {
+    var amount = Math.max(0, Number(o && o.amount) || 0);
+    if (!amount) return null;
+    var list = moneyEntries(kidId).slice();
+    var at = new Date().toISOString();
+    var kind = o.kind || "allowance";
+    if (o.split) {
+      var js = jars(), totalPct = js.reduce(function (a, j) { return a + (Number(j.pct) || 0); }, 0);
+      if (!totalPct) return null;
+      var left = amount;
+      js.forEach(function (j, idx) {
+        var share = idx === js.length - 1 ? left : Math.round((amount * (Number(j.pct) || 0) / totalPct) * 100) / 100;
+        share = Math.max(0, Math.min(left, share));
+        left = Math.round((left - share) * 100) / 100;
+        if (share > 0) list.unshift({ id: uid("m"), dir: "in", kind: kind, amount: share, jarId: j.id, note: clean(o.note, 60), at: at, split: true });
+      });
+    } else {
+      var jar = jarById(o.jarId) ? o.jarId : (jars()[0] || {}).id;
+      list.unshift({ id: uid("m"), dir: "in", kind: kind, amount: amount, jarId: jar, note: clean(o.note, 60), at: at });
+    }
+    saveMoney(kidId, list);
+    return list[0];
+  }
+  function addExpense(kidId, o) {
+    var amount = Math.max(0, Number(o && o.amount) || 0);
+    if (!amount) return null;
+    var jar = jarById(o.jarId) ? o.jarId : (jars()[0] || {}).id;
+    var bal = moneyBalance(kidId).jars[jar] || 0;
+    if (amount > bal) return { error: "اللي في الجرة " + num0(bal) + " بس." };
+    var list = moneyEntries(kidId).slice();
+    var entry = { id: uid("m"), dir: "out", kind: "spend", amount: amount, jarId: jar, note: clean(o.note, 60), at: new Date().toISOString() };
+    list.unshift(entry);
+    saveMoney(kidId, list);
+    return entry;
+  }
+  function removeMoneyEntry(kidId, entryId) {
+    var list = moneyEntries(kidId);
+    var at = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].id === entryId) { at = i; break; }
+    if (at < 0) return null;
+    var copy = list.slice();
+    var e = copy.splice(at, 1)[0];
+    saveMoney(kidId, copy);
+    return { entry: e, index: at };
+  }
+  function restoreMoneyEntry(kidId, entry, at) {
+    var list = moneyEntries(kidId).slice();
+    list.splice(Math.max(0, Math.min(at || 0, list.length)), 0, entry);
+    saveMoney(kidId, list);
+  }
+  function num0(v) { return String(Math.round(v * 100) / 100); }
+
+  /* استبدال نقاط بفلوس: بيتخصم من النقاط ويدخل الجرة اللي يختارها الأب */
+  function exchangePoints(kidId, o) {
+    var rate = system().rate;
+    var pts = Math.max(0, Math.round(Number(o && o.points) || 0));
+    if (!pts) return null;
+    if (pts > balance(kidId).points) return { error: "النقاط مش كفاية لسه." };
+    var per = Number(rate.pointsPerUnit) || 400;
+    var egp = Math.round((pts / per) * 100) / 100;
+    if (egp <= 0) return { error: "المبلغ صغير جدًا، محتاج " + per + " نقطة على الأقل للجنيه." };
+    var jar = jarById(o.jarId) ? o.jarId : (jars()[0] || {}).id;
+    var list = moneyEntries(kidId).slice();
+    var entry = { id: uid("m"), dir: "in", kind: "exchange", amount: egp, pointsSpent: pts, jarId: jar, note: "استبدال نقاط", at: new Date().toISOString() };
+    list.unshift(entry);
+    saveMoney(kidId, list);
+    return entry;
+  }
+  function exchangedPoints(kidId) {
+    return moneyEntries(kidId).reduce(function (a, e) {
+      return a + (e && e.kind === "exchange" ? (Number(e.pointsSpent) || 0) : 0);
+    }, 0);
+  }
+
   /* الرصيد: المعتمد بس، والمكافآت المعتمدة بتتخصم منه (استبدال مش عقاب) */
   function balance(id) {
     var pts = kidLog(id);
@@ -563,6 +716,7 @@
     /* نقاط المهام المعتمدة من قسم الأولاد بتتحسب في نفس الرصيد */
     var base = 0;
     try { base = K && K.points ? (Number(K.points(id).total) || 0) : 0; } catch (e) { base = 0; }
+    spent += exchangedPoints(id);
     var points = Math.max(0, base + earned - spent);
     return {
       base: base,
@@ -594,6 +748,9 @@
     addStarItem: addStarItem, updateStarItem: updateStarItem, removeStarItem: removeStarItem, restoreStarItem: restoreStarItem,
     setMode: setMode, actions: actions, notesList: notesList, actionById: actionById,
     reviewItems: reviewItems, reviewDay: reviewDay, toggleReview: toggleReview,
+    moneySys: moneySys, jars: jars, jarById: jarById, setJar: setJar, addJar: addJar, removeJar: removeJar, restoreJar: restoreJar,
+    moneyEntries: moneyEntries, moneyBalance: moneyBalance, addIncome: addIncome, addExpense: addExpense,
+    removeMoneyEntry: removeMoneyEntry, restoreMoneyEntry: restoreMoneyEntry, exchangePoints: exchangePoints, exchangedPoints: exchangedPoints,
     addClaim: addClaim, approveClaim: approveClaim, rejectClaim: rejectClaim,
     balance: balance, remaining: remaining
   };
