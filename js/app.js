@@ -546,6 +546,9 @@
     renderPrayer();
   }
 
+  /* ---------- جسر بسيط للأقسام التانية (الأولاد) ---------- */
+  window.RafiqUI = { showSheet: showSheet, hideSheets: hideSheets, toast: toast };
+
   applyTheme();
   renderAll();
   wire();
