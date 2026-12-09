@@ -91,6 +91,25 @@
   }
   function chip(text, cls) { return el("span", cls || "cal-chip", text); }
 
+  /* مناسبات الأقارب: بتتقرا من مساحة الأهل للعرض بس، ومش بتتخزن في التقويم ولا بتنزل مع ملفه */
+  function famOcc(key) {
+    var F = window.RafiqFamily;
+    if (!F || !F.occasionsOn) return [];
+    try { return F.occasionsOn(key) || []; } catch (e) { return []; }
+  }
+  function occasionRow(o) {
+    var li = el("li", "cal-row occasion");
+    li.appendChild(el("span", "cal-time allday", "مناسبة"));
+    var main = el("span", "cal-main");
+    main.appendChild(el("b", null, o.kind === "birthday" ? "عيد ميلاد " + o.personName : "ذكرى " + o.personName));
+    var bits = ["من الأقارب"];
+    if (o.age) bits.push(o.kind === "birthday" ? "يكمل " + num(o.age) + " سنة" : num(o.age) + " سنة");
+    if (o.relation) bits.push(o.relation);
+    main.appendChild(el("small", null, bits.join(" · ")));
+    li.appendChild(main);
+    return li;
+  }
+
   /* ---------- العنوان والفلاتر ---------- */
   function renderBar() {
     var title = "";
@@ -169,14 +188,17 @@
     var card = el("section", "card");
     var head = el("div", "card-head");
     head.appendChild(el("h2", null, "مواعيد " + (state.cursor === C.dateKey(new Date()) ? "النهاردة" : dayLabel(state.cursor))));
-    head.appendChild(el("span", "count", num(C.eventsOn(state.cursor, state.owner).length) + " موعد"));
+    var evs = C.eventsOn(state.cursor, state.owner);
+    var occ = famOcc(state.cursor);
+    head.appendChild(el("span", "count", num(evs.length + occ.length) + " موعد"));
     card.appendChild(head);
     var ul = el("ul", "cal-list");
-    var evs = C.eventsOn(state.cursor, state.owner);
-    if (!evs.length) card.appendChild(el("p", "empty", "مفيش مواعيد في اليوم ده."));
+    if (!evs.length && !occ.length) card.appendChild(el("p", "empty", "مفيش مواعيد في اليوم ده."));
     else {
       evs.forEach(function (ev) { ul.appendChild(eventRow(ev, state.owner === "all")); });
+      occ.forEach(function (o) { ul.appendChild(occasionRow(o)); });
       card.appendChild(ul);
+      if (occ.length) card.appendChild(el("p", "hint", "مناسبات الأقارب جاية من مساحة الأهل للعرض بس، ومش بتنزل مع ملف التقويم."));
     }
     var addBtn = btn("أضف موعد", "cal-add-event", { date: state.cursor }, "btn primary wide");
     card.appendChild(addBtn);
@@ -207,6 +229,7 @@
     for (var i = 0; i < 7; i++) {
       var key = C.dateKey(C.addDays(start, i));
       var evs = C.eventsOn(key, state.owner);
+      var occ = famOcc(key);
       var lessons = C.lessonsOn(key, state.owner === "family" ? "none" : state.owner);
       var card = el("section", "card cal-day-card" + (key === C.dateKey(new Date()) ? " today" : ""));
       var head = el("button", "cal-day-head");
@@ -214,13 +237,14 @@
       head.dataset.act = "cal-open-day";
       head.dataset.date = key;
       var hd = el("span", "cal-day-name", dayLabel(key));
-      var cnt = el("span", "count", num(evs.length) + " موعد · " + num(lessons.length) + " حصة");
+      var cnt = el("span", "count", num(evs.length + occ.length) + " موعد · " + num(lessons.length) + " حصة");
       head.appendChild(hd);
       head.appendChild(cnt);
       card.appendChild(head);
-      if (evs.length || lessons.length) {
+      if (evs.length || lessons.length || occ.length) {
         var ul = el("ul", "cal-list");
         evs.forEach(function (ev) { ul.appendChild(eventRow(ev, state.owner === "all")); });
+        occ.forEach(function (o) { ul.appendChild(occasionRow(o)); });
         lessons.forEach(function (l) { ul.appendChild(lessonRow(l, true)); });
         card.appendChild(ul);
       } else {
@@ -251,6 +275,7 @@
       var key = C.dateKey(C.addDays(start, i));
       var inMonth = C.parseKey(key).getMonth() === d.getMonth();
       var evs = C.eventsOn(key, state.owner);
+      var occ = famOcc(key);
       var lessons = C.lessonsOn(key, state.owner === "family" ? "none" : state.owner);
       var cell = el("button", "cal-cell" + (inMonth ? "" : " out") + (key === C.dateKey(new Date()) ? " today" : "") + (key === state.cursor ? " sel" : ""));
       cell.type = "button";
@@ -260,6 +285,7 @@
       var dots = el("span", "cal-dots");
       var total = Math.min(3, evs.length);
       for (var j = 0; j < total; j++) dots.appendChild(el("i", "cal-dot"));
+      if (occ.length) dots.appendChild(el("i", "cal-dot occ"));
       if (lessons.length) dots.appendChild(el("i", "cal-dot lesson"));
       cell.appendChild(dots);
       grid.appendChild(cell);
