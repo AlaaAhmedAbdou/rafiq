@@ -459,9 +459,407 @@
     return { inside: inside, spread: spread };
   }
 
+
+  /* ---------- كشف حدود الورقة: Canny + Hough + فلترة مستطيل + أكبر مساحة ورقية ---------- */
+  function histPercentile(hist, total, p) {
+    var target = total * p, acc = 0;
+    for (var i = 0; i < hist.length; i++) { acc += hist[i]; if (acc >= target) return i; }
+    return hist.length - 1;
+  }
+
+  /* حواف Canny بعتبة نسبية للمكان: بتشتغل مع الظل والإضاءة غير المستوية */
+  function cannyEdges(g8, w, h) {
+    var n = w * h, i, x, y, k;
+    var a = new Float32Array(n), b = new Float32Array(n);
+    for (i = 0; i < n; i++) a[i] = g8[i];
+    for (k = 0; k < 2; k++) {
+      for (y = 0; y < h; y++) {
+        var row = y * w;
+        for (x = 0; x < w; x++) {
+          var xm = x > 0 ? x - 1 : 0, xp = x < w - 1 ? x + 1 : w - 1;
+          b[row + x] = (a[row + xm] + a[row + x] + a[row + xp]) / 3;
+        }
+      }
+      for (x = 0; x < w; x++) {
+        for (y = 0; y < h; y++) {
+          var ym = y > 0 ? y - 1 : 0, yp = y < h - 1 ? y + 1 : h - 1;
+          a[y * w + x] = (b[ym * w + x] + b[y * w + x] + b[yp * w + x]) / 3;
+        }
+      }
+    }
+    var gx = new Float32Array(n), gy = new Float32Array(n), mag = new Float32Array(n);
+    var hist = new Float32Array(600);
+    for (y = 1; y < h - 1; y++) {
+      for (x = 1; x < w - 1; x++) {
+        i = y * w + x;
+        var dx = a[i + 1] - a[i - 1], dy = a[i + w] - a[i - w];
+        gx[i] = dx; gy[i] = dy;
+        var m = Math.sqrt(dx * dx + dy * dy);
+        mag[i] = m;
+        hist[m > 599 ? 599 : (m | 0)]++;
+      }
+    }
+    /* متوسط محلي ٣١×٣١ بمجاميع تراكمية */
+    var W1 = w + 1;
+    var sum = new Float64Array(W1 * (h + 1));
+    for (y = 0; y < h; y++) {
+      var rsum = 0, base = y * w;
+      for (x = 0; x < w; x++) {
+        rsum += mag[base + x];
+        sum[(y + 1) * W1 + (x + 1)] = sum[y * W1 + (x + 1)] + rsum;
+      }
+    }
+    function boxSum(x0, y0, x1, y1) {
+      if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0;
+      if (x1 > w) x1 = w; if (y1 > h) y1 = h;
+      return sum[y1 * W1 + x1] - sum[y0 * W1 + x1] - sum[y1 * W1 + x0] + sum[y0 * W1 + x0];
+    }
+    var hi = histPercentile(hist, n, 0.92);
+    if (hi < 6) hi = 6;
+    var lo = hi * 0.45;
+    var strong = new Uint8Array(n), weak = new Uint8Array(n);
+    var ang = new Float32Array(1);
+    for (y = 1; y < h - 1; y++) {
+      for (x = 1; x < w - 1; x++) {
+        i = y * w + x;
+        var mg = mag[i];
+        if (mg < lo) continue;
+        var ax = Math.abs(gx[i]), ay = Math.abs(gy[i]);
+        var q, r;
+        if (ax > ay * 2.414) { q = mag[i - 1]; r = mag[i + 1]; }
+        else if (ay > ax * 2.414) { q = mag[i - w]; r = mag[i + w]; }
+        else if ((gx[i] > 0) === (gy[i] > 0)) { q = mag[i - w - 1]; r = mag[i + w + 1]; }
+        else { q = mag[i - w + 1]; r = mag[i + w - 1]; }
+        if (mg < q || mg < r) continue;
+        if (mg > hi) { strong[i] = 1; }
+        else {
+          var area = boxSum(x - 15, y - 15, x + 16, y + 16);
+          var cnt = (Math.min(w, x + 16) - Math.max(0, x - 15)) * (Math.min(h, y + 16) - Math.max(0, y - 15));
+          if (mg > 1.6 * (area / cnt)) weak[i] = 1;
+        }
+      }
+    }
+    var out = new Uint8Array(strong), stack = new Int32Array(n), top = 0;
+    for (i = 0; i < n; i++) if (strong[i]) stack[top++] = i;
+    while (top) {
+      var p = stack[--top];
+      var px = p % w, py = (p - px) / w;
+      for (var dyy = -1; dyy <= 1; dyy++) {
+        var ny = py + dyy; if (ny < 1 || ny >= h - 1) continue;
+        for (var dxx = -1; dxx <= 1; dxx++) {
+          var nx = px + dxx; if (nx < 1 || nx >= w - 1) continue;
+          var q2 = ny * w + nx;
+          if (weak[q2] && !out[q2]) { out[q2] = 1; stack[top++] = q2; }
+        }
+      }
+    }
+    return out;
+  }
+
+  /* Hough: تجميع ناعم على rho + تصحيح كل خط بالمربعات الصغرى + أطول مقطع متصل */
+  function houghLines(edges, w, h) {
+    var n = w * h, i, x, y, k;
+    var xs = new Int16Array(16000), ys = new Int16Array(16000), np = 0, total = 0;
+    for (i = 0; i < n; i++) if (edges[i]) total++;
+    if (total < 60) return [];
+    var step = total > 14000 ? Math.ceil(total / 14000) : 1, seen = 0;
+    for (i = 0; i < n; i++) {
+      if (!edges[i]) continue;
+      if (seen++ % step) continue;
+      xs[np] = i % w; ys[np] = (i - xs[np]) / w; np++;
+      if (np >= 16000) break;
+    }
+    var NT = 180;
+    var diag = Math.ceil(Math.sqrt(w * w + h * h)) + 2, off = diag, W2 = 2 * diag + 1;
+    var ct = new Float32Array(NT), st = new Float32Array(NT);
+    for (i = 0; i < NT; i++) { ct[i] = Math.cos(i * Math.PI / NT); st[i] = Math.sin(i * Math.PI / NT); }
+    var acc = new Float32Array(NT * W2);
+    for (var ti = 0; ti < NT; ti++) {
+      var b0 = ti * W2, c = ct[ti], s = st[ti];
+      for (i = 0; i < np; i++) {
+        var rho = Math.round(xs[i] * c + ys[i] * s) + off;
+        if (rho >= 0 && rho < W2) acc[b0 + rho]++;
+      }
+    }
+    /* تنعيم على rho عشان الحواف الحقيقية مش مثالية */
+    var sm = new Float32Array(NT * W2), ker = [1, 2, 3, 2, 1];
+    for (ti = 0; ti < NT; ti++) {
+      var bb = ti * W2;
+      for (i = 0; i < W2; i++) {
+        var v = 0, wsum = 0;
+        for (k = 0; k < 5; k++) {
+          var j = i + k - 2;
+          if (j >= 0 && j < W2) { v += acc[bb + j] * ker[k]; wsum += ker[k]; }
+        }
+        sm[bb + i] = v / 3;
+      }
+    }
+    var maxv = 0;
+    for (i = 0; i < sm.length; i++) if (sm[i] > maxv) maxv = sm[i];
+    var thr = Math.max(18, maxv * 0.10);
+    var cand = [], k2;
+    for (i = 0; i < sm.length; i++) if (sm[i] >= thr) cand.push(i);
+    if (!cand.length) return [];
+    cand.sort(function (a, b) { return sm[b] - sm[a]; });
+    if (cand.length > 2500) cand.length = 2500;
+    var used = new Uint8Array(NT * W2), peaks = [];
+    for (k2 = 0; k2 < cand.length && peaks.length < 70; k2++) {
+      i = cand[k2];
+      if (used[i]) continue;
+      var ti2 = (i / W2) | 0, ri = i - ti2 * W2;
+      peaks.push([ti2, ri - off]);
+      for (var a2 = Math.max(0, ti2 - 4); a2 <= Math.min(NT - 1, ti2 + 4); a2++) {
+        for (var b2 = Math.max(0, ri - 10); b2 <= Math.min(W2 - 1, ri + 10); b2++) used[a2 * W2 + b2] = 1;
+      }
+    }
+    var lines = [], kk;
+    for (kk = 0; kk < peaks.length; kk++) {
+      var th = peaks[kk][0] * Math.PI / NT, rh = peaks[kk][1];
+      var nx = Math.cos(th), ny = Math.sin(th), it, ix, iy;
+      for (it = 0; it < 2; it++) {
+        var mxx = 0, myy = 0, cnt = 0;
+        for (i = 0; i < np; i++) {
+          if (Math.abs(xs[i] * nx + ys[i] * ny - rh) < 2.2) { mxx += xs[i]; myy += ys[i]; cnt++; }
+        }
+        if (cnt < 25) break;
+        mxx /= cnt; myy /= cnt;
+        var suu = 0, svv = 0, suv = 0;
+        for (i = 0; i < np; i++) {
+          if (Math.abs(xs[i] * nx + ys[i] * ny - rh) < 2.2) {
+            var ux = xs[i] - mxx, vy = ys[i] - myy;
+            suu += ux * ux; svv += vy * vy; suv += ux * vy;
+          }
+        }
+        var ang2 = 0.5 * Math.atan2(2 * suv, suu - svv);
+        var dvx = Math.cos(ang2), dvy = Math.sin(ang2);
+        if (dvx < 0) { dvx = -dvx; dvy = -dvy; }
+        th = Math.atan2(-dvx, dvy); th = ((th + Math.PI / 2) % Math.PI + Math.PI) % Math.PI - Math.PI / 2;
+        nx = Math.cos(th); ny = Math.sin(th); rh = mxx * nx + myy * ny;
+      }
+      var tx = -Math.sin(th), ty = Math.cos(th), ts = [], pxs = [], pys = [];
+      for (i = 0; i < np; i++) {
+        if (Math.abs(xs[i] * nx + ys[i] * ny - rh) < 2.2) {
+          ts.push(xs[i] * tx + ys[i] * ty); pxs.push(xs[i]); pys.push(ys[i]);
+        }
+      }
+      if (ts.length < 25) continue;
+      var idx = ts.map(function (v, j) { return j; });
+      idx.sort(function (a, b) { return ts[a] - ts[b]; });
+      var bi = 0, bj = idx.length - 1, best = -1, i0 = 0;
+      while (i0 < idx.length) {
+        var j0 = i0;
+        while (j0 + 1 < idx.length && ts[idx[j0 + 1]] - ts[idx[j0]] <= 14) j0++;
+        if (ts[idx[j0]] - ts[idx[i0]] > best) { best = ts[idx[j0]] - ts[idx[i0]]; bi = i0; bj = j0; }
+        i0 = j0 + 1;
+      }
+      if (best < 12) continue;
+      lines.push({ th: th, rho: rh, votes: bj - bi + 1,
+        p0: [pxs[idx[bi]], pys[idx[bi]]], p1: [pxs[idx[bj]], pys[idx[bj]]], len: best });
+    }
+    lines.sort(function (a, b) { return b.votes - a.votes; });
+    var kept = [];
+    for (i = 0; i < lines.length; i++) {
+      var dup = false;
+      for (var j3 = 0; j3 < kept.length; j3++) {
+        var dt = Math.abs((lines[i].th - kept[j3].th + Math.PI / 2) % Math.PI - Math.PI / 2);
+        if (dt < 4 * Math.PI / 180 && Math.abs(lines[i].rho - kept[j3].rho) < 8) { dup = true; break; }
+      }
+      if (!dup) kept.push(lines[i]);
+    }
+    return kept;
+  }
+
+  function isFrameLine(l, w, h) {
+    function on(side) {
+      var f = { l: function (p) { return p[0] <= 3; }, r: function (p) { return p[0] >= w - 4; },
+                t: function (p) { return p[1] <= 3; }, b: function (p) { return p[1] >= h - 4; } }[side];
+      return f(l.p0) && f(l.p1);
+    }
+    return on("l") || on("r") || on("t") || on("b");
+  }
+
+  function isect(L1, L2) {
+    var a1 = Math.cos(L1.th), b1 = Math.sin(L1.th), a2 = Math.cos(L2.th), b2 = Math.sin(L2.th);
+    var det = a1 * b2 - a2 * b1;
+    if (Math.abs(det) < 1e-6) return null;
+    return { x: (L1.rho * b2 - L2.rho * b1) / det, y: (a1 * L2.rho - a2 * L1.rho) / det };
+  }
+
+  function orderQuad(pts) {
+    var cx = 0, cy = 0, i;
+    for (i = 0; i < 4; i++) { cx += pts[i].x / 4; cy += pts[i].y / 4; }
+    var q = pts.slice().sort(function (a, b) {
+      return Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx);
+    });
+    var start = 0, bestSum = Infinity;
+    for (i = 0; i < 4; i++) { var s = q[i].x + q[i].y; if (s < bestSum) { bestSum = s; start = i; } }
+    var out = [];
+    for (i = 0; i < 4; i++) out.push(q[(start + i) % 4]);
+    function cross(a, b, c) { return (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x); }
+    if (cross(out[0], out[1], out[2]) < 0) out = [out[0], out[3], out[2], out[1]];
+    return out;
+  }
+
+  function quadArea(q) {
+    var s = 0;
+    for (var i = 0; i < 4; i++) {
+      var a = q[i], b = q[(i + 1) % 4];
+      s += a.x * b.y - b.x * a.y;
+    }
+    return Math.abs(s) / 2;
+  }
+
+  function quadOk(q, w, h) {
+    var i, a, b, c;
+    for (i = 0; i < 4; i++) {
+      if (q[i].x < 1 || q[i].y < 1 || q[i].x > w - 2 || q[i].y > h - 2) return false;
+    }
+    var area = quadArea(q);
+    if (area < 0.15 * w * h || area > 0.995 * w * h) return false;
+    for (i = 0; i < 4; i++) {
+      a = q[(i + 3) % 4]; b = q[i]; c = q[(i + 1) % 4];
+      var v1x = a.x - b.x, v1y = a.y - b.y, v2x = c.x - b.x, v2y = c.y - b.y;
+      var angd = Math.atan2(Math.abs(v1x * v2y - v1y * v2x), v1x * v2x + v1y * v2y) * 180 / Math.PI;
+      if (angd < 58 || angd > 122) return false;
+      if (Math.hypot(c.x - b.x, c.y - b.y) < 0.10 * Math.min(w, h)) return false;
+    }
+    return true;
+  }
+
+  function quadSamples(q, n, inset) {
+    var out = [];
+    for (var iv = 0; iv < n; iv++) {
+      var v = inset + (1 - 2 * inset) * (iv + 0.5) / n;
+      for (var iu = 0; iu < n; iu++) {
+        var u = inset + (1 - 2 * inset) * (iu + 0.5) / n;
+        var tx = q[0].x + (q[1].x - q[0].x) * u, ty = q[0].y + (q[1].y - q[0].y) * u;
+        var bx = q[3].x + (q[2].x - q[3].x) * u, by = q[3].y + (q[2].y - q[3].y) * u;
+        out.push([tx + (bx - tx) * v, ty + (by - ty) * v]);
+      }
+    }
+    return out;
+  }
+
+  function sideSupport(q, ed, w, h) {
+    var tot = 0, wsum = 0, n = 40;
+    for (var i = 0; i < 4; i++) {
+      var a = q[i], b = q[(i + 1) % 4];
+      var L = Math.hypot(b.x - a.x, b.y - a.y), hit = 0;
+      for (var j = 0; j < n; j++) {
+        var t = (j + 0.5) / n;
+        var x = Math.round(a.x + (b.x - a.x) * t), y = Math.round(a.y + (b.y - a.y) * t);
+        if (x < 0) x = 0; if (y < 0) y = 0; if (x >= w) x = w - 1; if (y >= h) y = h - 1;
+        if (ed[y * w + x]) hit++;
+      }
+      tot += (hit / n) * L; wsum += L;
+    }
+    return wsum ? tot / wsum : 0;
+  }
+
+  function houghQuad(img, maxW) {
+    if (!img || !img.data) return null;
+    var small = downscale(img, maxW || 480);
+    var w = small.width, h = small.height, i, x, y;
+    if (w < 60 || h < 60) return null;
+    var g8 = toGray(small);
+    var sat = new Float32Array(w * h), d = small.data;
+    for (i = 0; i < w * h; i++) {
+      var r0 = d[i * 4], g0 = d[i * 4 + 1], b0 = d[i * 4 + 2];
+      var mx = Math.max(r0, g0, b0), mn = Math.min(r0, g0, b0);
+      sat[i] = mx <= 0 ? 0 : (mx - mn) / mx;
+    }
+    var edges = cannyEdges(g8, w, h);
+    var ed = new Uint8Array(edges), tmp;
+    for (var pass = 0; pass < 2; pass++) {
+      tmp = new Uint8Array(ed);
+      for (y = 0; y < h; y++) {
+        for (x = 0; x < w; x++) {
+          i = y * w + x;
+          if (!ed[i]) continue;
+          if (x > 0) tmp[i - 1] = 1; if (x < w - 1) tmp[i + 1] = 1;
+          if (y > 0) tmp[i - w] = 1; if (y < h - 1) tmp[i + w] = 1;
+        }
+      }
+      ed = tmp;
+    }
+    var ot = otsu(g8), pt = Math.max(ot * 0.82, 40);
+    var paper = new Uint8Array(w * h);
+    for (i = 0; i < w * h; i++) paper[i] = (g8[i] > pt && sat[i] < 0.42) ? 1 : 0;
+    var lines = houghLines(edges, w, h);
+    var vert = [], horiz = [], minLen = 0.20 * Math.min(w, h);
+    for (i = 0; i < lines.length; i++) {
+      var l = lines[i];
+      if (l.len < minLen || isFrameLine(l, w, h)) continue;
+      var thd = ((l.th * 180 / Math.PI) % 180 + 180) % 180;
+      if (thd < 34 || thd > 146) vert.push(l);
+      else if (thd > 56 && thd < 124) horiz.push(l);
+    }
+    function rank(a, b) { return (b.len * 0.5 + b.votes) - (a.len * 0.5 + a.votes); }
+    vert.sort(rank); horiz.sort(rank);
+    vert = vert.slice(0, 10); horiz = horiz.slice(0, 10);
+    if (vert.length < 2 || horiz.length < 2) return null;
+    var quads = [], a, b, c2, d2;
+    for (a = 0; a < vert.length; a++) {
+      for (b = a + 1; b < vert.length; b++) {
+        for (c2 = 0; c2 < horiz.length; c2++) {
+          for (d2 = c2 + 1; d2 < horiz.length; d2++) {
+            var p1 = isect(vert[a], horiz[c2]), p2 = isect(vert[b], horiz[c2]);
+            var p3 = isect(vert[b], horiz[d2]), p4 = isect(vert[a], horiz[d2]);
+            if (!p1 || !p2 || !p3 || !p4) continue;
+            var q = orderQuad([p1, p2, p3, p4]);
+            if (!quadOk(q, w, h)) continue;
+            var area = quadArea(q) / (w * h);
+            var pts = quadSamples(q, 5, 0.06), pf = 0, j;
+            for (j = 0; j < pts.length; j++) {
+              var sx = Math.min(w - 1, Math.max(0, Math.round(pts[j][0])));
+              var sy = Math.min(h - 1, Math.max(0, Math.round(pts[j][1])));
+              pf += paper[sy * w + sx];
+            }
+            pf /= pts.length;
+            quads.push([pf, area, q]);
+          }
+        }
+      }
+    }
+    if (!quads.length) return null;
+    quads.sort(function (m, n2) {
+      var sa = Math.pow(m[0], 3) * Math.min(1, m[1] / 0.45);
+      var sb = Math.pow(n2[0], 3) * Math.min(1, n2[1] / 0.45);
+      return sb - sa;
+    });
+    var top = quads.slice(0, 90), scored = [];
+    for (i = 0; i < top.length; i++) {
+      var qq = top[i][2], pts7 = quadSamples(qq, 7, 0.06), pf7 = 0;
+      for (var j2 = 0; j2 < pts7.length; j2++) {
+        var sx2 = Math.min(w - 1, Math.max(0, Math.round(pts7[j2][0])));
+        var sy2 = Math.min(h - 1, Math.max(0, Math.round(pts7[j2][1])));
+        pf7 += paper[sy2 * w + sx2];
+      }
+      pf7 /= pts7.length;
+      scored.push([pf7, top[i][1], sideSupport(qq, ed, w, h), qq]);
+    }
+    var ok = scored.filter(function (s) { return s[0] >= 0.88 && s[2] >= 0.50; });
+    var pick;
+    if (ok.length) {
+      ok.sort(function (m, n2) { return (n2[1] + 0.05 * n2[0] + 0.05 * n2[2]) - (m[1] + 0.05 * m[0] + 0.05 * m[2]); });
+      pick = ok[0];
+    } else {
+      scored.sort(function (m, n2) { return (2.4 * n2[0] + 2.0 * n2[1] + 0.35 * n2[2]) - (2.4 * m[0] + 2.0 * m[1] + 0.35 * m[2]); });
+      pick = scored[0];
+    }
+    var sx3 = img.width / w, sy3 = img.height / h, res = [];
+    for (i = 0; i < 4; i++) {
+      res.push({
+        x: Math.min(img.width - 1, Math.max(0, pick[3][i].x * sx3)),
+        y: Math.min(img.height - 1, Math.max(0, pick[3][i].y * sy3))
+      });
+    }
+    return res;
+  }
+
   var api = {
     toGray: toGray, otsu: otsu, largestBrightQuad: largestBrightQuad,
-    solveH: solveH, warp: warp, enhance: enhance, hashSignal: hashSignal, edgeQuad: edgeQuad
+    solveH: solveH, warp: warp, enhance: enhance, hashSignal: hashSignal, edgeQuad: edgeQuad, houghQuad: houghQuad
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.RafiqScanCore = api;
