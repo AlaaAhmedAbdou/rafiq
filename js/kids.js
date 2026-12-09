@@ -34,6 +34,7 @@
       b.classList.toggle("on", k === which);
     });
     try { localStorage.setItem(TAB_KEY, which); } catch (e) { /* مش مشكلة */ }
+    centerTab(which);
     if (which === "overview" && window.RafiqOverviewUI) window.RafiqOverviewUI.refresh();
     if (which === "me" && window.RafiqMeUI) window.RafiqMeUI.refresh();
     if (which === "kids") refreshKids();
@@ -44,6 +45,21 @@
     if (which === "traits" && window.RafiqTraitsUI) window.RafiqTraitsUI.refresh();
     if (which === "habits" && window.RafiqHabitsUI) window.RafiqHabitsUI.refresh();
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+  }
+
+  /* لو شريط التبويبات بيتسحب (شاشة ضيقة أو خط مكبّر): خلّي التبويب النشط في النص */
+  function centerTab(which) {
+    var bar = document.querySelector(".tabs");
+    var btn = $("tab" + which.charAt(0).toUpperCase() + which.slice(1));
+    if (!bar || !btn) return;
+    if (bar.scrollWidth <= bar.clientWidth + 1) return;
+    try {
+      var br = bar.getBoundingClientRect(), tr = btn.getBoundingClientRect();
+      var delta = (tr.left - br.left) - (bar.clientWidth - tr.width) / 2;
+      var target = bar.scrollLeft + delta;
+      if (bar.scrollTo) bar.scrollTo({ left: target, behavior: "smooth" });
+      else bar.scrollLeft = target;
+    } catch (e) { /* مش مشكلة */ }
   }
 
   /* ---------- قائمة الأولاد ---------- */
