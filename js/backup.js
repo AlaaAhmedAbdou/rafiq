@@ -22,10 +22,118 @@
     return e;
   }
 
+  function markBackup() {
+    if (window.RafiqLock && window.RafiqLock.markBackup) window.RafiqLock.markBackup();
+  }
+
   function download() {
     var p = B.build();
     S.download(p, B.fileName());
+    markBackup();
     toast("نزلت النسخة الشاملة — فيها كل حاجة.");
+  }
+
+  /* ---------- نسخة مشفرة بكلمة سر ---------- */
+  function b64(buf) {
+    var bytes = new Uint8Array(buf), s2 = "";
+    for (var i = 0; i < bytes.length; i++) s2 += String.fromCharCode(bytes[i]);
+    return btoa(s2);
+  }
+  function fromB64(str) {
+    var bin = atob(str), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function subtle() { return (window.crypto && window.crypto.subtle) ? window.crypto.subtle : null; }
+
+  function deriveKey(pass, salt, iter) {
+    var enc = new TextEncoder();
+    return subtle().importKey("raw", enc.encode(pass), { name: "PBKDF2" }, false, ["deriveKey"]).then(function (base) {
+      return subtle().deriveKey({ name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    });
+  }
+
+  function encryptPayload(payload, pass) {
+    var sm = subtle();
+    if (!sm) return Promise.reject(new Error("المتصفح ده مش بيدعم التشفير."));
+    var salt = window.crypto.getRandomValues(new Uint8Array(16));
+    var iv = window.crypto.getRandomValues(new Uint8Array(12));
+    var iter = 120000;
+    return deriveKey(pass, salt, iter).then(function (key) {
+      var text = JSON.stringify(payload);
+      return sm.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(text));
+    }).then(function (ct) {
+      return {
+        app: "rafiq",
+        part: "backup-enc",
+        enc: "aes-gcm",
+        v: 1,
+        iter: iter,
+        salt: b64(salt),
+        iv: b64(iv),
+        data: b64(ct),
+        exportedAt: new Date().toISOString()
+      };
+    });
+  }
+
+  function decryptPayload(env, pass) {
+    var sm = subtle();
+    if (!sm) return Promise.reject(new Error("المتصفح ده مش بيدعم التشفير."));
+    return deriveKey(pass, fromB64(env.salt), Number(env.iter) || 120000).then(function (key) {
+      return sm.decrypt({ name: "AES-GCM", iv: fromB64(env.iv) }, key, fromB64(env.data));
+    }).then(function (buf) {
+      return JSON.parse(new TextDecoder().decode(buf));
+    });
+  }
+
+  /* شاشة كلمة السر */
+  var passJob = null;
+  function askPass(opts) {
+    var title = $("sheetPassTitle"), hint = $("passHint"), err = $("passErr");
+    if (title) title.textContent = opts.title;
+    if (hint) hint.textContent = opts.hint;
+    if (err) { err.hidden = true; err.textContent = ""; }
+    var a = $("passInput"), b = $("passConfirm"), wrap = $("passConfirmWrap");
+    if (a) a.value = "";
+    if (b) b.value = "";
+    if (wrap) wrap.hidden = !opts.confirm;
+    passJob = opts.onOk;
+    showSheet("sheetPass");
+    setTimeout(function () { try { if (a) a.focus(); } catch (e) { /* مش مشكلة */ } }, 260);
+  }
+
+  function wirePass() {
+    var ok = $("passOk"), cancel = $("passCancel");
+    if (ok) ok.addEventListener("click", function () {
+      var a = $("passInput"), b = $("passConfirm"), err = $("passErr");
+      var v = a ? String(a.value || "") : "";
+      var v2 = b ? String(b.value || "") : "";
+      if (v.length < 6) { if (err) { err.hidden = false; err.textContent = "كلمة السر ٦ حروف على الأقل."; } return; }
+      if (!$("passConfirmWrap").hidden && v !== v2) { if (err) { err.hidden = false; err.textContent = "الكلمتين مش زي بعض."; } return; }
+      var job = passJob;
+      if (job) job(v);
+    });
+    if (cancel) cancel.addEventListener("click", function () { passJob = null; hideSheets(); });
+
+    var enc = $("btnBackupEnc");
+    if (enc) enc.addEventListener("click", function () {
+      if (!subtle()) { toast("المتصفح ده مش بيدعم التشفير."); return; }
+      askPass({
+        title: "نسخة مشفرة",
+        hint: "اختار كلمة سر للنسخة. هتحتاجها لما ترجّع الملف، ومفيش استرجاع لو ضاعت.",
+        confirm: true,
+        onOk: function (pass) {
+          encryptPayload(B.build(), pass).then(function (env) {
+            S.download(env, B.fileName().replace(/\.json$/, "") + "-مشفرة.json");
+            markBackup();
+            passJob = null;
+            hideSheets();
+            toast("نزلت النسخة المشفرة.");
+          }).catch(function () { toast("مش قادر أعمل النسخة المشفرة."); });
+        }
+      });
+    });
   }
   function share() {
     var p = B.build();
@@ -38,7 +146,36 @@
     if (!file) return;
     var reader = new FileReader();
     reader.onload = function () {
-      var parsed = B.parse(String(reader.result || ""));
+      var text = String(reader.result || "");
+      var maybeEnc = null;
+      try {
+        var obj = JSON.parse(text);
+        if (obj && obj.enc === "aes-gcm" && obj.data) maybeEnc = obj;
+      } catch (e) { maybeEnc = null; }
+      if (maybeEnc) {
+        askPass({
+          title: "النسخة مقفولة",
+          hint: "اكتب كلمة السر اللي عملت بيها النسخة دي.",
+          confirm: false,
+          onOk: function (pass) {
+            decryptPayload(maybeEnc, pass).then(function (inner) {
+              passJob = null;
+              hideSheets();
+              var parsed = B.parse(JSON.stringify(inner));
+              if (!parsed.ok) { toast(parsed.error); return; }
+              pending = parsed.payload;
+              picked = {};
+              renderPreview(file.name, parsed.payload);
+              showSheet("sheetBackup");
+            }).catch(function () {
+              var err = $("passErr");
+              if (err) { err.hidden = false; err.textContent = "كلمة السر مش صح، أو الملف بايظ."; }
+            });
+          }
+        });
+        return;
+      }
+      var parsed = B.parse(text);
       if (!parsed.ok) { toast(parsed.error); return; }
       pending = parsed.payload;
       picked = {};
@@ -143,6 +280,12 @@
     }
   }
 
-  wire();
+  function boot() {
+    wire();
+    wirePass();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+
   window.RafiqBackupUI = { download: download, share: share, openRestore: function () { if ($("backupFileInput")) $("backupFileInput").click(); } };
 })();
