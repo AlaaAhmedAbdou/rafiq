@@ -31,6 +31,9 @@
       </div>
     </div>
     <div class="top-actions">
+      <button class="icon-btn" id="btnSearch" type="button" aria-label="دوّر في كل حاجة">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.8 15.8 20.4 20.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
       <button class="icon-btn" id="btnSettings" type="button" aria-label="إعدادات المواقيت وبداية اليوم">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.7-1.2-1.9-3.3-2 .8a7.7 7.7 0 0 0-2.6-1.5L14.3 3H9.7l-.3 2.3a7.7 7.7 0 0 0-2.6 1.5l-2-.8L2.9 9.3l1.7 1.2a7.6 7.6 0 0 0 0 3l-1.7 1.2 1.9 3.3 2-.8a7.7 7.7 0 0 0 2.6 1.5l.3 2.3h4.6l.3-2.3a7.7 7.7 0 0 0 2.6-1.5l2 .8 1.9-3.3-1.7-1.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
       </button>
@@ -482,6 +485,21 @@
     <p class="hint" id="safetyNote">—</p>
     <button class="btn small" id="btnSafety" type="button">تنزيلها</button>
   </div>
+</section>
+
+<section class="sheet tall" id="sheetSearch" hidden aria-labelledby="sheetSearchTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="sheetSearchTitle">دوّر في كل حاجة</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <label class="field">
+    <span>بتدوّر على إيه؟</span>
+    <input id="searchInput" type="search" maxlength="60" placeholder="اسم، مهمة، ملاحظة، فاتورة…" aria-label="كلمة البحث" enterkeyhint="search">
+  </label>
+  <div id="searchResults"></div>
+  <p class="empty" id="searchEmpty">اكتب حرفين على الأقل.</p>
+  <p class="hint">البحث بيشوف مهامك ومصاريفك وأولادك وأهلك وسماتك وملاحظاتك، من اللي على الجهاز بس.</p>
 </section>
 
 <section class="sheet" id="sheetLock" hidden aria-labelledby="sheetLockTitle" role="dialog" aria-modal="true">
@@ -1351,6 +1369,7 @@
 <script src="js/home-store.js"></script>
 <script src="js/debts-store.js"></script>
   <script src="js/lock-store.js"></script>
+  <script src="js/search.js"></script>
 <script src="js/home.js"></script>
 <script src="js/car-store.js"></script>
 <script src="js/car.js"></script>
