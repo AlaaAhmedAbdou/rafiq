@@ -19,6 +19,7 @@
   function Car() { return root.RafiqCar; }
   function F() { return root.RafiqFamily; }
   function Deb() { return root.RafiqDebts; }
+  function Wk() { return root.RafiqWork; }
   function Rem() { return root.RafiqReminders; }
   function PT() { return root.RafiqTasks; }
 
@@ -33,6 +34,7 @@
     { id: "goals", name: "الأهداف" },
     { id: "home", name: "البيت والميزانية" },
     { id: "debts", name: "الأقساط والديون" },
+    { id: "work", name: "العمل (مهام ومتابعات)" },
     { id: "car", name: "العربية" },
     { id: "family", name: "الأهل وصلة الرحم" },
     { id: "reminders", name: "التنبيهات" },
@@ -73,6 +75,7 @@
     if (PT() && PT().payload) data.ptasks = PT().payload();
     if (Home() && Home().payload) data.home = Home().payload();
     if (Deb() && Deb().payload) data.debts = Deb().payload();
+    if (Wk() && Wk().payload) data.work = Wk().payload();
     if (Car() && Car().payload) data.car = Car().payload();
     if (F() && F().payload) data.family = F().payload();
     try {
@@ -164,6 +167,12 @@
       var db = data.debts && data.debts.data ? data.debts.data : {};
       var dd = (db.debts || []).length, dp = (db.payments || []).length;
       return { rows: [["أقساط", n(dd)], ["مدفوعات", n(dp)]], total: dd + dp };
+    }
+    if (id === "work") {
+      var wk = data.work && data.work.data ? data.work.data : {};
+      var wl = (wk.items || []);
+      var wo = wl.filter(function (x) { return x.status !== "done"; }).length;
+      return { rows: [["بنود", n(wl.length)], ["مفتوحة", n(wo)]], total: wl.length };
     }
     if (id === "family") {
       var f = data.family && data.family.data ? data.family.data : {};
@@ -292,6 +301,10 @@
     if (want("debts")) {
       var dbm = Deb();
       if (dbm && dbm.applyImport && data.debts) { dbm.applyImport(data.debts.data); out.done.push("الأقساط"); }
+    }
+    if (want("work")) {
+      var wkm = Wk();
+      if (wkm && wkm.applyImport && data.work) { wkm.applyImport(data.work.data); out.done.push("العمل"); }
     }
     if (want("family")) {
       var fm = F();
