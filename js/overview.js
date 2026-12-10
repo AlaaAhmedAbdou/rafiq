@@ -568,6 +568,7 @@
     try { renderTiles(now); } catch (e) { /* مش مشكلة */ }
     try { renderAreas(now); } catch (e) { /* مش مشكلة */ }
     try { renderDay(now); } catch (e) { /* مش مشكلة */ }
+    try { if (window.RafiqHeatUI) window.RafiqHeatUI.refresh(); } catch (e) { /* مش مشكلة */ }
     try { renderRoutine(now); } catch (e) { /* مش مشكلة */ }
     try { renderPending(now); } catch (e) { /* مش مشكلة */ }
   }
