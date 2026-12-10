@@ -176,8 +176,86 @@
     });
   }
 
+  /* ---------- عاداتي (منفصلة عن الأولاد) ---------- */
+  var ME = "me";
+  function HB() { return window.RafiqHabits || null; }
+  function dayKeyH() {
+    var h = HB();
+    return h && h.dateKey ? h.dateKey(new Date()) : todayKey();
+  }
+  function personalCat() {
+    var h = HB();
+    if (!h) return null;
+    var cats = h.categories("me") || [];
+    for (var i = 0; i < cats.length; i++) if (cats[i].name === "شخصي") return cats[i].id;
+    var made = h.addCategory("شخصي");
+    return made ? made.id : (cats[0] && cats[0].id) || null;
+  }
+
+  function renderHabits() {
+    var h = HB();
+    var wrap = $("meHabitList");
+    if (!h || !wrap) return;
+    var day = dayKeyH();
+    wrap.textContent = "";
+
+    var all = h.habits("me") || [];
+    var doneToday = 0;
+    all.forEach(function (x) { if (h.isDone(ME, day, x.habit.id)) doneToday++; });
+    $("meHabitsCount").textContent = n(doneToday) + " من " + n(all.length);
+    if ($("meHabitEmpty")) $("meHabitEmpty").hidden = all.length > 0;
+
+    var week = { pct: 0, days: 0 };
+    var best = 0;
+    try {
+      week = h.weekScore(ME, new Date());
+      all.forEach(function (x) {
+        var st = h.streak(ME, x.habit.id, new Date());
+        if (st > best) best = st;
+      });
+    } catch (e) { /* مش مشكلة */ }
+
+    var tiles = $("meHabitTiles");
+    if (tiles) {
+      tiles.textContent = "";
+      tiles.appendChild(tile("سكور النهاردة", n(doneToday) + " من " + n(all.length), null));
+      tiles.appendChild(tile("سكور الأسبوع", n(week.pct || 0) + "٪", null));
+      tiles.appendChild(tile("أطول ستريك", n(best) + " يوم", null));
+    }
+
+    var lastCat = null;
+    var ul = null;
+    all.forEach(function (x) {
+      if (x.cat !== lastCat) {
+        lastCat = x.cat;
+        var head = el("p", "hint me-habit-cat", x.catName);
+        wrap.appendChild(head);
+        ul = el("ul", "task-list");
+        wrap.appendChild(ul);
+      }
+      var done = h.isDone(ME, day, x.habit.id);
+      var li = el("li", "task" + (done ? " done" : ""));
+      var b = el("button", "check");
+      b.type = "button";
+      b.setAttribute("aria-pressed", done ? "true" : "false");
+      b.setAttribute("aria-label", (done ? "شيل علامة " : "علّم على ") + x.habit.name);
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      b.addEventListener("click", function () {
+        try { h.toggle(ME, day, x.habit.id); } catch (e) { /* مش مشكلة */ }
+        renderHabits();
+      });
+      li.appendChild(b);
+      li.appendChild(el("span", "task-text", x.habit.name));
+      var st = 0;
+      try { st = h.streak(ME, x.habit.id, new Date()); } catch (e) { st = 0; }
+      if (st > 1) li.appendChild(el("span", "kid-points", n(st)));
+      ul.appendChild(li);
+    });
+  }
+
   function refresh() {
     try { renderTiles(); } catch (e) { /* مش مشكلة */ }
+    try { renderHabits(); } catch (e) { /* مش مشكلة */ }
     try { renderTasks(); } catch (e) { /* مش مشكلة */ }
     try { renderTasks2(); } catch (e) { /* مش مشكلة */ }
     try { renderNotes(); } catch (e) { /* مش مشكلة */ }
@@ -207,6 +285,23 @@
     if (b3) b3.addEventListener("click", openGoals);
     var b4 = $("btnMeTasks2");
     if (b4) b4.addEventListener("click", openTasks);
+    var hf = $("meHabitForm");
+    if (hf) {
+      hf.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var h = HB();
+        var inp = $("meHabitInput");
+        var v = inp ? String(inp.value || "").trim() : "";
+        if (!h || !v) return;
+        var cat = personalCat();
+        if (!cat) return;
+        var made = h.addHabit(cat, v, 20, "me");
+        if (!made) { if (UI().toast) UI().toast("مش قادر أضيف العادة."); return; }
+        if (inp) inp.value = "";
+        renderHabits();
+        if (UI().toast) UI().toast("اتضافت عادة لنفسك.");
+      });
+    }
     refresh();
   }
 
