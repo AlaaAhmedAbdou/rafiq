@@ -3,13 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f1e4">
 <title>رفيق — من مشاركة</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css">
+<style>
+  :root{
+    --paper:#f6f1e4; --card:#fffcf5; --ink:#33302a; --ink-soft:#6f6a5e;
+    --line:#c9bfa8; --line-soft:#e2d9c5; --green:#5C8A6B; --green-dark:#4a7259; --green-soft:#e8efe6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background-color:var(--paper);
+    background-image:radial-gradient(rgba(51,48,42,.055) 1px, transparent 1px);
+    background-size:14px 14px;
+    color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Arabic","Cairo",Tahoma,sans-serif;
+    font-size:16px; line-height:1.7;
+    min-height:100vh;
+    padding:18px 14px 40px;
+  }
+  .wrap{max-width:520px;margin:0 auto}
+  .top{display:flex;align-items:center;gap:12px;margin:0 4px 16px}
+  .mark{width:44px;height:44px;flex:0 0 44px;color:var(--green)}
+  .top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.2px}
+  .top .sub{margin:0;font-size:13px;color:var(--ink-soft)}
+  .card{
+    background:var(--card);
+    border:1.5px solid var(--line);
+    border-radius:22px;
+    padding:18px 16px;
+    box-shadow:0 2px 0 rgba(51,48,42,.04),0 10px 24px -18px rgba(51,48,42,.5);
+  }
+  .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .card-head h2{margin:0;font-size:18px;font-weight:800}
+  .count{
+    font-size:12px;color:var(--ink-soft);background:var(--green-soft);
+    border:1px solid var(--line-soft);border-radius:999px;padding:3px 10px;max-width:50%;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  label.field{display:block}
+  label.field span{display:block;font-size:13px;color:var(--ink-soft);margin-bottom:6px}
+  textarea{
+    width:100%;min-height:118px;resize:vertical;
+    font:inherit;font-size:16px;line-height:1.8;color:var(--ink);
+    background:var(--paper);
+    border:1.5px solid var(--line);border-radius:16px;
+    padding:12px 14px;
+    box-shadow:inset 0 1px 2px rgba(51,48,42,.05);
+  }
+  textarea:focus{outline:none;border-color:var(--green);background:#fffdf8}
+  .hint{font-size:13px;color:var(--ink-soft);margin:10px 2px 0;line-height:1.6}
+  #shareUrlLine{margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--green-soft);border:1px solid var(--line-soft)}
+  #shareUrlLine span{display:block;font-size:12px;color:var(--ink-soft)}
+  .divider{height:0;border:0;border-top:1.5px dashed var(--line-soft);margin:16px 0}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .btn{
+    display:flex;align-items:center;justify-content:center;
+    font:inherit;font-size:15px;font-weight:700;
+    min-height:50px;padding:12px 16px;
+    border-radius:16px;border:1.5px solid var(--line);
+    background:var(--card);color:var(--ink);
+    text-decoration:none;cursor:pointer;
+    box-shadow:0 2px 0 rgba(51,48,42,.05);
+  }
+  .btn:active{transform:translateY(1px);box-shadow:none}
+  .btn.primary{background:var(--green);border-color:var(--green-dark);color:#fff;box-shadow:0 3px 0 var(--green-dark)}
+  .btn.wide{width:100%;margin-top:16px}
+  .done{
+    margin-top:12px;padding:10px 12px;border-radius:14px;
+    background:var(--green-soft);border:1.5px solid #cfe0cd;
+    font-size:14px;font-weight:700;color:var(--green-dark);text-align:center;
+  }
+  @media (min-width:560px){ body{padding-top:34px} .card{padding:22px 22px} }
+  @media (min-width:900px){
+    body{padding-top:56px}
+    .wrap{max-width:560px}
+    .top h1{font-size:24px}
+  }
+</style>
 </head>
 <body>
-<header class="top">
-  <div class="brand">
+<div class="wrap">
+  <header class="top">
     <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
       <rect x="1" y="1" width="38" height="38" rx="12" fill="currentColor" opacity=".12"/>
       <path d="M13 28V17.5c0-3.6 2.6-6 6-6 2.2 0 4 1 5 2.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
@@ -19,29 +95,30 @@
       <h1>رفيق</h1>
       <p class="sub">من مشاركة</p>
     </div>
-  </div>
-</header>
+  </header>
 
-<main id="appMain">
-  <section class="card">
-    <div class="card-head">
-      <h2>اللي جالك من بره</h2>
-      <span class="count" id="shareFrom">—</span>
-    </div>
-    <label class="field">
-      <span>النص</span>
-      <textarea id="shareText" rows="4" maxlength="2000" aria-label="النص المشارك"></textarea>
-    </label>
-    <p class="hint" id="shareUrlLine" hidden></p>
-    <div class="two">
-      <button class="btn primary" id="shareTask" type="button">حوّلها لمهمة</button>
-      <button class="btn" id="shareNote" type="button">حوّلها لملاحظة</button>
-    </div>
-    <p class="hint">المهمة بتروح «مهامي» والملاحظة بتروح «ملاحظاتي». كله على الجهاز ومفيش حاجة بتطلع لأي مكان.</p>
-    <p class="hint" id="shareDone" hidden></p>
-    <a class="btn wide" href="index.html">افتح رفيق</a>
-  </section>
-</main>
+  <main id="appMain">
+    <section class="card">
+      <div class="card-head">
+        <h2>اللي جالك من بره</h2>
+        <span class="count" id="shareFrom">—</span>
+      </div>
+      <label class="field">
+        <span>النص</span>
+        <textarea id="shareText" rows="4" maxlength="2000" aria-label="النص المشارك"></textarea>
+      </label>
+      <p class="hint" id="shareUrlLine" hidden></p>
+      <div class="two">
+        <button class="btn primary" id="shareTask" type="button">حوّلها لمهمة</button>
+        <button class="btn" id="shareNote" type="button">حوّلها لملاحظة</button>
+      </div>
+      <hr class="divider">
+      <p class="hint">المهمة بتروح «مهامي» والملاحظة بتروح «ملاحظاتي». كله على الجهاز ومفيش حاجة بتطلع لأي مكان.</p>
+      <p class="done" id="shareDone" hidden></p>
+      <a class="btn wide" href="index.html">افتح رفيق</a>
+    </section>
+  </main>
+</div>
 
 <script src="js/tasks2-store.js"></script>
 <script src="js/notes-store.js"></script>
@@ -60,31 +137,48 @@
   if (url) {
     var line = $("shareUrlLine");
     line.hidden = false;
-    line.textContent = "الرابط: " + url.slice(0, 120);
+    line.textContent = "";
+    var lab = document.createElement("span");
+    lab.textContent = "الرابط";
+    line.appendChild(lab);
+    var val = document.createElement("bdi");
+    val.dir = "ltr";
+    val.textContent = url.slice(0, 120);
+    val.style.display = "block";
+    val.style.wordBreak = "break-all";
+    val.style.color = "var(--ink)";
+    line.appendChild(val);
   }
 
-  function done(msg) {
+  function say(msg, ok) {
     var d = $("shareDone");
     d.hidden = false;
     d.textContent = msg;
+    d.style.background = ok ? "" : "#f6ece4";
+    d.style.borderColor = ok ? "" : "#e0cdbd";
+    d.style.color = ok ? "" : "#8a6a52";
+  }
+
+  function done(msg) {
+    say(msg, true);
     setTimeout(function () { location.href = "index.html"; }, 1400);
   }
 
   $("shareTask").addEventListener("click", function () {
     var T = window.RafiqTasks;
     var v = String($("shareText").value || "").trim();
-    if (!v) { $("shareDone").hidden = false; $("shareDone").textContent = "اكتب حاجة الأول."; return; }
+    if (!v) { say("اكتب حاجة الأول.", false); return; }
     var made = T && T.add ? T.add(v, { listId: "inbox" }) : null;
-    if (!made) { $("shareDone").hidden = false; $("shareDone").textContent = "مش قادر أحفظ المهمة."; return; }
+    if (!made) { say("مش قادر أحفظ المهمة.", false); return; }
     done("اتضافت مهمة في مهامي.");
   });
 
   $("shareNote").addEventListener("click", function () {
     var N = window.RafiqNotes;
     var v = String($("shareText").value || "").trim();
-    if (!v) { $("shareDone").hidden = false; $("shareDone").textContent = "اكتب حاجة الأول."; return; }
+    if (!v) { say("اكتب حاجة الأول.", false); return; }
     var made = N && N.addNote ? N.addNote("me", v) : null;
-    if (!made) { $("shareDone").hidden = false; $("shareDone").textContent = "مش قادر أحفظ الملاحظة."; return; }
+    if (!made) { say("مش قادر أحفظ الملاحظة.", false); return; }
     done("اتضافت ملاحظة في ملاحظاتي.");
   });
 })();
