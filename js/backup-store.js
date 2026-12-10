@@ -18,6 +18,7 @@
   function Home() { return root.RafiqHome; }
   function Car() { return root.RafiqCar; }
   function F() { return root.RafiqFamily; }
+  function Deb() { return root.RafiqDebts; }
   function Rem() { return root.RafiqReminders; }
   function PT() { return root.RafiqTasks; }
 
@@ -31,6 +32,7 @@
     { id: "notes", name: "الملاحظات ودفتر اليوم" },
     { id: "goals", name: "الأهداف" },
     { id: "home", name: "البيت والميزانية" },
+    { id: "debts", name: "الأقساط والديون" },
     { id: "car", name: "العربية" },
     { id: "family", name: "الأهل وصلة الرحم" },
     { id: "reminders", name: "التنبيهات" },
@@ -66,6 +68,7 @@
     }
     if (PT() && PT().payload) data.ptasks = PT().payload();
     if (Home() && Home().payload) data.home = Home().payload();
+    if (Deb() && Deb().payload) data.debts = Deb().payload();
     if (Car() && Car().payload) data.car = Car().payload();
     if (F() && F().payload) data.family = F().payload();
     try {
@@ -147,6 +150,11 @@
       var c = data.car && data.car.data ? data.car.data : {};
       var cd = (c.dues || []).length, ce = (c.expenses || []).length;
       return { rows: [["مواعيد", n(cd)], ["مصاريف", n(ce)]], total: cd + ce };
+    }
+    if (id === "debts") {
+      var db = data.debts && data.debts.data ? data.debts.data : {};
+      var dd = (db.debts || []).length, dp = (db.payments || []).length;
+      return { rows: [["أقساط", n(dd)], ["مدفوعات", n(dp)]], total: dd + dp };
     }
     if (id === "family") {
       var f = data.family && data.family.data ? data.family.data : {};
@@ -271,6 +279,10 @@
     if (want("car")) {
       var cr = Car();
       if (cr && cr.applyImport && data.car) { cr.applyImport(data.car.data); out.done.push("العربية"); }
+    }
+    if (want("debts")) {
+      var dbm = Deb();
+      if (dbm && dbm.applyImport && data.debts) { dbm.applyImport(data.debts.data); out.done.push("الأقساط"); }
     }
     if (want("family")) {
       var fm = F();
