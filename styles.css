@@ -1068,3 +1068,10 @@ body{zoom:var(--a11y-zoom,1)}
 #meReport .ov-kv{align-items:flex-start;flex-wrap:wrap}
 #meReport .ov-k{flex:0 0 auto}
 #meReport .ov-v{flex:1 1 auto;min-width:0;text-align:end;white-space:normal;overflow-wrap:anywhere}
+/* تنبيه هادي للنسخة الاحتياطية */
+.ov-note{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-top:10px;padding:9px 11px;border-radius:12px;background:var(--paper-deep);
+  border:1.5px dashed var(--hairline-strong);font-size:12px;color:var(--ink-2)}
+.ov-note[hidden]{display:none}
+.err{color:#a4483f;font-size:12px;margin:4px 0 8px}
+.err[hidden]{display:none}
