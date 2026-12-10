@@ -1075,3 +1075,6 @@ body{zoom:var(--a11y-zoom,1)}
 .ov-note[hidden]{display:none}
 .err{color:#a4483f;font-size:12px;margin:4px 0 8px}
 .err[hidden]{display:none}
+/* ---------- البحث الشامل ---------- */
+.sr-group{margin:12px 0 2px;font-weight:700;color:var(--brand-deep)}
+#searchResults .home-row-main b{font-weight:700}
