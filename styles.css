@@ -1120,3 +1120,6 @@ body{zoom:var(--a11y-zoom,1)}
 .heat-cell.today{box-shadow:inset 0 0 0 2px var(--brand-deep)}
 .heat-legend{display:flex;align-items:center;gap:5px;margin-top:12px;font-size:11.5px;color:var(--muted)}
 .heat-legend i{display:block;width:13px;height:13px;border-radius:4px;flex:0 0 13px}
+.heat-cell.pad{background:transparent;box-shadow:none;pointer-events:none}
+.heat-range.now{color:var(--brand-deep);font-weight:700}
+.heat-grid{justify-content:start}
