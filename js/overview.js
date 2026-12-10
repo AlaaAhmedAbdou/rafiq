@@ -160,7 +160,8 @@
     goals: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
     habits: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 3.6v3M16 3.6v3M8 12.2l2.2 2.2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     traits: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h9M4.5 12h13M4.5 17h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18.2" cy="6.8" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.6" cy="17.2" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
-    cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+    cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    work: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.4" y="7.6" width="17.2" height="11.6" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 7.6V6.2c0-.9.7-1.6 1.6-1.6h2.8c.9 0 1.6.7 1.6 1.6v1.4M3.4 12.4h17.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
   };
 
   function renderAreas(now) {
@@ -301,6 +302,20 @@
       }
     } catch (e) { /* مش مشكلة */ }
     wrap.appendChild(areaTile("التقويم", "cal", calLine, ICONS.cal));
+    made++;
+
+    /* العمل — مساحة مستقلة عن البيت */
+    var wkLine = "لسه مفيش بنود شغل";
+    try {
+      var WK = window.RafiqWork;
+      if (WK && WK.summary) {
+        var ws = WK.summary(now);
+        if (ws.total) {
+          wkLine = "مفتوح " + num0(ws.open) + (ws.waiting ? " · مستني رد " + num0(ws.waiting) : "") + (ws.soon ? " · " + num0(ws.soon) + " قريب" : "");
+        }
+      }
+    } catch (e) { /* مش مشكلة */ }
+    wrap.appendChild(areaTile("العمل", "work", wkLine, ICONS.work));
     made++;
 
     var cnt = $("ovAreasCount");
