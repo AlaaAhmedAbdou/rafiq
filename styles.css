@@ -1052,3 +1052,14 @@ body{zoom:var(--a11y-zoom,1)}
 .view-back{display:flex;justify-content:flex-start;margin:2px 0 -2px}
 .view-back .link-btn{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;
   border:1.5px solid var(--hairline-strong);background:var(--card);font-size:12px;font-weight:700;color:var(--brand-deep)}
+
+/* ---------- عاداتي في «أنا» ---------- */
+.me-habit-cat{margin:12px 0 2px;font-weight:700;color:var(--brand-deep);font-size:12px}
+.me-habit-cat:first-child{margin-top:4px}
+#meHabitTiles{grid-template-columns:repeat(3,1fr);gap:6px}
+#meHabitTiles .home-stat{padding:8px 6px}
+#meHabitTiles .home-stat-label{font-size:10px}
+#meHabitTiles .home-stat-val{font-size:14px}
+#meHabitList .task{padding:8px 2px}
+#meHabitList .task-text{font-size:13.5px}
+#meHabitList .task .kid-points{flex:0 0 auto;font-size:11px}
