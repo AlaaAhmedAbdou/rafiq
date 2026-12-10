@@ -346,6 +346,15 @@
     if (m) {
       box.appendChild(kvRow("الفلوس", "مصروف " + n(Math.round(m.out)) + " ج · دخل " + n(Math.round(m.inn)) + " ج · فاضل " + n(Math.round(m.left)) + " ج"));
     }
+    try {
+      var WK = window.RafiqWork;
+      if (WK && WK.summary) {
+        var ws = WK.summary(new Date());
+        if (ws.total) {
+          box.appendChild(kvRow("العمل", "خلصت " + n(ws.doneWeek) + " في ٧ أيام · مفتوح " + n(ws.open) + (ws.waiting ? " · مستني رد " + n(ws.waiting) : "")));
+        }
+      }
+    } catch (e) { /* مش مشكلة */ }
     box.appendChild(kvRow("أيام فيها نشاط", n(activeDays) + " من " + n(days.length)));
 
     var wb = $("meRepWeek"), mb = $("meRepMonth");
