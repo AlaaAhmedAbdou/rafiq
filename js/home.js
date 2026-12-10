@@ -4,6 +4,7 @@
 
   var S = window.RafiqStore;
   var H = window.RafiqHome;
+  var D = window.RafiqDebts;
   var UI = window.RafiqUI || {};
   var $ = function (id) { return document.getElementById(id); };
 
@@ -30,7 +31,7 @@
     return "يوم";
   }
 
-  var state = { month: H.monthKey(new Date()), entryKind: "out", editBill: null, importPayload: null };
+  var state = { month: H.monthKey(new Date()), entryKind: "out", editBill: null, importPayload: null, editDebt: null, payDebt: null };
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -53,6 +54,7 @@
     if (!$("homeBody")) return;
     renderHead();
     renderSummary();
+    renderDebts();
     renderBills();
     renderBudgets();
     renderEntries();
@@ -629,6 +631,169 @@
     reader.readAsText(file);
   }
 
+  /* ---------- الأقساط والديون ---------- */
+  var DEBT_STATE = { late: "مستحق", today: "النهاردة", soon: "قريب", ok: "ميعاده بعدين", none: "من غير ميعاد", closed: "خلص" };
+
+  function debtChip(st) {
+    if (st.closed) return el("span", "home-chip", "خلص");
+    if (st.state === "none") return el("span", "home-chip", "من غير ميعاد");
+    if (st.state === "late") return el("span", "home-chip", "مستحق");
+    if (st.state === "today") return el("span", "home-chip", "النهاردة");
+    if (st.state === "soon") return el("span", "home-chip", "بعد " + num(st.days) + " " + dayWord(st.days));
+    return el("span", "home-chip", "بعد " + num(st.days) + " " + dayWord(st.days));
+  }
+
+  function renderDebts() {
+    var card = $("homeDebts");
+    if (!card) return;
+    card.textContent = "";
+    var sum = D.summary(new Date());
+    var head = el("div", "card-head");
+    head.appendChild(el("h2", null, "أقساط وديون"));
+    head.appendChild(el("span", "count", sum.open ? num(sum.open) + " مفتوح" : "مفيش"));
+    card.appendChild(head);
+
+    var stats = el("div", "home-stats");
+    stats.appendChild(statBox("إجمالي اللي عليه", num(sum.remaining)));
+    stats.appendChild(statBox("الشهر الجاي", num(sum.nextMonth)));
+    stats.appendChild(statBox("مستحق قريب", num(sum.soon)));
+    card.appendChild(stats);
+    card.appendChild(el("p", "hint", sum.open
+      ? "الأقساط منفصلة عن مصروف الشهر: مش بتتحسب في المصروف غير لما تسجل الدفع كحركة."
+      : "سجّل أي قسط أو دين: القيمة والمدفوع والقسط الشهري والميعاد، ورفيق يفكّرك قبل الميعاد بهدوء."));
+
+    var rows = D.ordered(new Date());
+    if (rows.length) {
+      var ul = el("ul", "home-list");
+      rows.forEach(function (r) {
+        var d = r.debt, st = r.status;
+        var li = el("li", "home-row");
+        var main = el("span", "home-row-main");
+        var top = el("span", "home-row-top");
+        top.appendChild(el("b", null, d.name));
+        top.appendChild(debtChip(st));
+        main.appendChild(top);
+        var bits = [];
+        bits.push("متبقي " + money(r.remaining));
+        if (d.monthly) bits.push("القسط " + money(d.monthly));
+        if (d.installments) bits.push("باقي " + num(d.installments) + " قسط");
+        if (d.dueDate) bits.push("ميعاده " + dayLabel(d.dueDate));
+        main.appendChild(el("small", null, bits.join(" · ")));
+        if (d.note) main.appendChild(el("small", "fam-note", d.note));
+        li.appendChild(main);
+        var ops = el("span", "home-row-ops");
+        if (!st.closed) ops.appendChild(btn("دفعت قسط", "debt-pay", { debt: d.id }, "mini"));
+        ops.appendChild(btn("تعديل", "debt-edit", { debt: d.id }, "mini"));
+        li.appendChild(ops);
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+    }
+    card.appendChild(btn("أضف قسط أو دين", "debt-add", null, "btn wide"));
+  }
+
+  function openDebt(id) {
+    var d = id ? D.byId(id) : null;
+    state.editDebt = d;
+    $("debtTitle").textContent = d ? "تعديل " + d.name : "قسط جديد";
+    $("debtName").value = d ? d.name : "";
+    $("debtTotal").value = d && d.total ? num(d.total) : "";
+    $("debtPaid").value = d && d.paid ? num(d.paid) : "";
+    $("debtMonthly").value = d && d.monthly ? num(d.monthly) : "";
+    $("debtCount").value = d && d.installments ? num(d.installments) : "";
+    $("debtDue").value = d && d.dueDate ? d.dueDate : "";
+    $("debtNote").value = d ? d.note : "";
+    $("debtDelete").hidden = !d;
+    updateDebtLeft();
+    showSheet("sheetDebt");
+    setTimeout(function () { try { $("debtName").focus(); } catch (e) { /* مش مشكلة */ } }, 260);
+  }
+
+  function parseAmount(v) {
+    var txt = String(v == null ? "" : v).replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); })
+      .replace(/[,\s٬]/g, "").replace(/[^0-9.]/g, "");
+    var x = Number(txt);
+    return Number.isFinite(x) && x > 0 ? Math.round(x * 100) / 100 : 0;
+  }
+
+  function updateDebtLeft() {
+    var line = $("debtLeftLine");
+    if (!line) return;
+    var total = parseAmount($("debtTotal").value);
+    var paid = parseAmount($("debtPaid").value);
+    var left = Math.max(0, total - paid);
+    line.textContent = total
+      ? "المتبقي " + money(left) + " من " + money(total)
+      : "المتبقي بيتحسب لوحده من القيمة الكلية ناقص المدفوع.";
+  }
+
+  function saveDebt() {
+    var data = {
+      name: $("debtName").value,
+      total: parseAmount($("debtTotal").value),
+      paid: parseAmount($("debtPaid").value),
+      monthly: parseAmount($("debtMonthly").value),
+      installments: parseAmount($("debtCount").value),
+      dueDate: $("debtDue").value,
+      note: $("debtNote").value
+    };
+    if (!String(data.name).trim()) { toast("اكتب اسم القسط."); return; }
+    if (!data.total) { toast("اكتب القيمة الكلية."); return; }
+    var made = state.editDebt ? D.update(state.editDebt.id, data) : D.add(data);
+    if (!made) { toast("ما اتسجلش. راجع البيانات."); return; }
+    state.editDebt = null;
+    hideSheets();
+    refresh();
+    toast("اتحفظ: " + made.name);
+  }
+
+  function openDebtPay(id) {
+    var d = D.byId(id);
+    if (!d) return;
+    state.payDebt = d;
+    $("debtPayTitle").textContent = "دفعت قسط " + d.name;
+    $("dpAmount").value = d.monthly ? num(d.monthly) : num(D.remainingOf(d));
+    $("dpDate").value = D.dateKey(new Date());
+    $("dpNote").value = "";
+    $("dpAsEntry").checked = false;
+    showSheet("sheetDebtPay");
+  }
+
+  function saveDebtPay() {
+    var d = state.payDebt;
+    if (!d) return;
+    var amount = parseAmount($("dpAmount").value);
+    if (!amount) { toast("اكتب المبلغ."); return; }
+    var date = $("dpDate").value;
+    if (!D.isKey(date)) { toast("اختار التاريخ."); return; }
+    var asEntry = !!$("dpAsEntry").checked;
+    var res = D.pay(d.id, { amount: amount, date: date, note: $("dpNote").value });
+    if (!res) { toast("ما اتسجلش."); return; }
+    var name = d.name;
+    state.payDebt = null;
+    hideSheets();
+    if (asEntry) {
+      var cat = debtCategory();
+      H.addEntry({ kind: "out", amount: res.payment.amount, category: cat, date: date, note: "قسط " + name });
+      state.month = H.monthOf(date);
+    }
+    refresh();
+    toast("اتسجل دفع " + money(res.payment.amount) + (asEntry ? " واتحسب حركة في البيت" : " في الأقساط"), "تراجع", function () {
+      D.removePayment(res.payment.id);
+      refresh();
+    });
+  }
+
+  /* بيدوّر على تصنيف اسمه أقساط، ولو مفيش بيستخدم «أخرى» */
+  function debtCategory() {
+    var cats = H.categories() || [];
+    for (var i = 0; i < cats.length; i++) {
+      if (/قسط|ديون|دين/.test(cats[i].name)) return cats[i].id;
+    }
+    for (var j = 0; j < cats.length; j++) if (cats[j].id === "c-other") return "c-other";
+    return cats.length ? cats[0].id : "c-other";
+  }
+
   /* ---------- الأحداث ---------- */
   function wire() {
     if ($("tabHome")) $("tabHome").addEventListener("click", function () {
@@ -639,12 +804,33 @@
     if ($("homePrev")) $("homePrev").addEventListener("click", function () { shiftMonth(-1); });
     if ($("homeNext")) $("homeNext").addEventListener("click", function () { shiftMonth(1); });
     if ($("homeMonthNow")) $("homeMonthNow").addEventListener("click", function () { state.month = H.monthKey(new Date()); refresh(); });
+    if ($("debtForm")) $("debtForm").addEventListener("submit", function (e) { e.preventDefault(); saveDebt(); });
+    if ($("debtForm")) $("debtForm").addEventListener("input", function (e) {
+      if (e.target && (e.target.id === "debtTotal" || e.target.id === "debtPaid")) updateDebtLeft();
+    });
+    if ($("debtPayForm")) $("debtPayForm").addEventListener("submit", function (e) { e.preventDefault(); saveDebtPay(); });
+    if ($("debtDelete")) {
+      $("debtDelete").addEventListener("click", function () {
+        if (!state.editDebt) return;
+        var removed = D.remove(state.editDebt.id);
+        state.editDebt = null;
+        hideSheets();
+        refresh();
+        if (removed) toast("اتشال " + removed.debt.name, "رجّعه", function () {
+          D.restore(removed);
+          refresh();
+        });
+      });
+    }
 
     if ($("homeBody")) {
       $("homeBody").addEventListener("click", function (e) {
         var b = e.target.closest("[data-act]");
         if (!b) return;
         var act = b.dataset.act;
+        if (act === "debt-add") { openDebt(null); return; }
+        if (act === "debt-edit") { openDebt(b.dataset.debt); return; }
+        if (act === "debt-pay") { openDebtPay(b.dataset.debt); return; }
         if (act === "home-add-bill") { openBill(null); return; }
         if (act === "home-edit-bill") { openBill(b.dataset.bill); return; }
         if (act === "home-add-out") { openEntry("out"); return; }
