@@ -27,11 +27,14 @@
       var el = $(VIEWS[k]);
       if (el) el.hidden = k !== which;
     });
+    /* القسم اللي جوه «نظرة» بينوّر تاب «نظرة» عشان يبان إنت فين */
+    var lit = which;
+    if (which !== "today" && which !== "overview" && which !== "me") lit = "overview";
     Object.keys(VIEWS).forEach(function (k) {
       var b = $("tab" + k.charAt(0).toUpperCase() + k.slice(1));
       if (!b) return;
-      b.setAttribute("aria-selected", k === which ? "true" : "false");
-      b.classList.toggle("on", k === which);
+      b.setAttribute("aria-selected", k === lit ? "true" : "false");
+      b.classList.toggle("on", k === lit);
     });
     try { localStorage.setItem(TAB_KEY, which); } catch (e) { /* مش مشكلة */ }
     centerTab(which);
@@ -650,8 +653,13 @@
     $("tabToday").addEventListener("click", function () { setTab("today"); });
     if ($("tabOverview")) $("tabOverview").addEventListener("click", function () { setTab("overview"); });
     if ($("tabMe")) $("tabMe").addEventListener("click", function () { setTab("me"); });
-    $("tabKids").addEventListener("click", function () { setTab("kids"); });
+    /* التابات تحت ٣ بس: اليومي، نظرة، أنا. باقي الأقسام بتتفتح من كروت «نظرة» */
+    if ($("tabKids")) $("tabKids").addEventListener("click", function () { setTab("kids"); });
     if ($("tabCal")) $("tabCal").addEventListener("click", function () { setTab("cal"); });
+    document.addEventListener("click", function (e) {
+      var back = e.target && e.target.closest ? e.target.closest("[data-back]") : null;
+      if (back) setTab(back.dataset.back || "overview");
+    });
 
     $("btnAddKid").addEventListener("click", function () {
       $("kidNameInput").value = "";
@@ -759,6 +767,8 @@
   wire();
   var saved = null;
   try { saved = localStorage.getItem(TAB_KEY); } catch (e) { saved = null; }
+  /* لو آخر شاشة كانت قسم من الأقسام، نفتح «نظرة» بدل تاب مش موجود */
+  if (saved !== "today" && saved !== "overview" && saved !== "me") saved = "overview";
   setTab(VIEWS[saved] ? saved : "today");
   refreshKids();
 
