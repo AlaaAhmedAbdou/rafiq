@@ -197,6 +197,23 @@
       <p class="hint">ملاحظاتك وتاسكاتك ويومياتك وأهدافك في مكان واحد، ومعزولة تمامًا عن الأولاد: مفيش رقم بيتنقل بينك وبينهم، ومفيش حد تاني بيشوف حاجة هنا.</p>
     </section>
 
+    <section class="card" id="meHabitsCard">
+      <div class="card-head">
+        <h2>عاداتي</h2>
+        <span class="count" id="meHabitsCount">٠ من ٠</span>
+      </div>
+      <div class="home-stats ov-tiles" id="meHabitTiles"></div>
+      <form class="add-row" id="meHabitForm" autocomplete="off">
+        <input id="meHabitInput" type="text" maxlength="40" placeholder="عادة جديدة لنفسك… واضغط إضافة" aria-label="عادة جديدة لنفسك" enterkeyhint="done">
+        <button type="submit" class="add-btn" aria-label="إضافة عادة">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </form>
+      <div id="meHabitList"></div>
+      <p class="empty" id="meHabitEmpty" hidden>لسه مفيش عادات. اكتب عادة فوق واضغط إضافة.</p>
+      <p class="hint">عاداتك إنت لوحدك، منفصلة تمامًا عن عادات الأولاد: مفيش عادة ولا رقم بيتنقل بينك وبينهم.</p>
+    </section>
+
     <section class="card" id="meTasksCard">
       <div class="card-head">
         <h2>تاسكات النهاردة</h2>
