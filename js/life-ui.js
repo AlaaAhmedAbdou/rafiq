@@ -1,0 +1,415 @@
+/* رفيق — واجهة ميزات v2: ميقاتي (تشيك الصلوات والأذكار)، الوعود، الصحة وتقرير الدكتور،
+   التعلّم اليومي، الوارد والفرز، تصدير Obsidian Markdown، دليل تثبيت PWA، ونظام التحفيز الشخصي (هادئ / حازم). */
+(function (root) {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var AR = new Intl.NumberFormat("ar-EG");
+  function num(v) { return AR.format(v); }
+  function L() { return root.RafiqLife || null; }
+  function toast(t, a, fn, ms) { if (root.RafiqUI && root.RafiqUI.toast) root.RafiqUI.toast(t, a, fn, ms); }
+  function showSheet(id) { if (root.RafiqUI && root.RafiqUI.showSheet) root.RafiqUI.showSheet(id); }
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+
+  /* ================== 1. ميقاتي: أزرار تشيك سريعة للصلوات والأذكار ================== */
+  function renderWorship() {
+    var wrap = $("worshipStrip");
+    var life = L();
+    if (!wrap || !life) return;
+    var day = life.todayKey();
+    var done = life.worshipOf(day);
+    wrap.textContent = "";
+    life.WORSHIP_ITEMS.forEach(function (w) {
+      var on = done.indexOf(w.id) >= 0;
+      var b = el("button", "miq-chip" + (on ? " on" : ""), (on ? "✓ " : "") + w.label);
+      b.type = "button";
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.addEventListener("click", function () {
+        var r = life.toggleWorship(w.id, day);
+        renderWorship();
+        renderGame();
+        if (r && r.on) toast("تقبّل الله · " + w.label);
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  /* ================== 2. نظام التحفيز الشخصي والوضع الحازم (لك أنت أولًا) ================== */
+  function motivationMsg(m) {
+    if (m.mode === "strict") {
+      if (m.urgent) return "⚠️ باقي وقت قليل قبل قفل اليوم — أنقذ سلسلتك وقفّل اللي فاضل دلوقتي!";
+      if (m.workLate > 0) return "عندك " + num(m.workLate) + " بند شغل متأخر — ابدأ بأصعب واحد وخلصه.";
+      if (m.grade === "A+" || m.grade === "A") return "انضباط ممتاز (" + m.grade + ") — حافظ على نفس الرتم ولا تتهاون.";
+      return "تقييمك الأسبوعي الحالي " + m.grade + " — كل مهمة أو صلاة بترفع طاقتك فورًا.";
+    }
+    if (m.todayPrayers === 5 && m.todayAdhkar === 2) return "ما شاء الله! قفّلت صلواتك وأذكارك النهاردة بالكامل.";
+    if (m.tasksDoneToday >= 3) return "إنجاز جميل النهاردة (" + num(m.tasksDoneToday) + " تاسكات) — كمّل بخطوة هادية.";
+    if (m.learningStreak >= 3) return "سلسلة تعلّمك وصلت " + num(m.learningStreak) + " أيام ورا بعض!";
+    return "خطوة صغيرة النهاردة بتفرق في مستواك الشخصي وحديقة عاداتك.";
+  }
+
+  function renderGame() {
+    var card = $("personalGameCard");
+    var body = $("personalGameBody");
+    var life = L();
+    if (!card || !body || !life) return;
+    var g = life.gameDoc();
+    var m = life.personalMetrics();
+
+    /* تحديث أزرار الوضع */
+    ["quiet", "calm", "strict"].forEach(function (mode) {
+      var btn = $("gameMode_" + mode);
+      if (btn) {
+        btn.classList.toggle("on", g.mode === mode);
+        btn.setAttribute("aria-pressed", g.mode === mode ? "true" : "false");
+      }
+    });
+
+    card.classList.toggle("is-urgent", g.mode === "strict" && m.urgent);
+    body.textContent = "";
+
+    if (g.mode === "quiet") {
+      body.appendChild(el("p", "hint", "الوضع الصامت مفعّل — التحفيز والشارات مخفية بهدوء. تقدر ترجّع «هادئ» أو «حازم» في أي وقت."));
+      return;
+    }
+
+    /* المستوى والـ XP الشخصي */
+    var top = el("div", "gm-top");
+    top.appendChild(el("b", "gm-lvl", "المستوى " + num(m.level) + " · " + m.title));
+    top.appendChild(el("span", "gm-xp", num(m.xp) + " XP"));
+    body.appendChild(top);
+
+    var bar = el("div", "home-bar");
+    var fill = el("i", "home-bar-fill");
+    fill.style.width = Math.max(4, m.levelPct) + "%";
+    bar.appendChild(fill);
+    body.appendChild(bar);
+
+    body.appendChild(el("p", "gm-msg", motivationMsg(m)));
+
+    var meta = el("div", "gm-stats");
+    meta.appendChild(el("span", "gm-pill", m.gardenStage));
+    meta.appendChild(el("span", "gm-pill", "🔥 الفجر: " + num(m.fajrStreak) + " يوم"));
+    meta.appendChild(el("span", "gm-pill", "📚 التعلّم: " + num(m.learningStreak) + " يوم"));
+    body.appendChild(meta);
+
+    if (m.badges.length) {
+      var bWrap = el("div", "gm-badges");
+      m.badges.forEach(function (b) { bWrap.appendChild(el("span", "gm-badge", b)); });
+      body.appendChild(bWrap);
+    }
+
+    /* طبقة الوضع الحازم (للكبار فقط) */
+    if (g.mode === "strict") {
+      var stBox = el("div", "gm-strict");
+      var hpRow = el("div", "gm-top");
+      hpRow.appendChild(el("b", null, "⚡ طاقة وانضباط اليوم (HP)"));
+      hpRow.appendChild(el("span", "gm-grade", "التقييم الأسبوعي: " + m.grade + " (" + num(m.hp) + "٪)"));
+      stBox.appendChild(hpRow);
+
+      var hpBar = el("div", "home-bar");
+      var hpFill = el("i", "home-bar-fill gm-hp-fill");
+      hpFill.style.width = m.hp + "%";
+      hpBar.appendChild(hpFill);
+      stBox.appendChild(hpBar);
+
+      /* غرامة الصدقة التلقائية */
+      var sdRow = el("div", "gm-sadaqah");
+      sdRow.appendChild(el("span", null, "صدقة الالتزام المستحقة: " + num(m.unpaidSadaqah) + " ج"));
+      var sdBtn = el("button", "mini", "+ سجّل صدقة التزام (" + num(g.sadaqahAmount || 50) + " ج)");
+      sdBtn.type = "button";
+      sdBtn.addEventListener("click", function () {
+        life.addSadaqahPledge("تقصير في التزام يومي", g.sadaqahAmount || 50);
+        renderGame();
+        toast("اتسجلت صدقة التزام — ربنا يتقبل ويقوّيك.");
+      });
+      sdRow.appendChild(sdBtn);
+      stBox.appendChild(sdRow);
+
+      var unpaid = g.sadaqahLog.filter(function (x) { return !x.paid; }).slice(0, 3);
+      unpaid.forEach(function (u) {
+        var r = el("div", "gm-sadaqah-item");
+        r.appendChild(el("small", null, u.reason + " · " + num(u.amount) + " ج (" + u.date + ")"));
+        var pay = el("button", "mini", "تصدّقت ✓");
+        pay.type = "button";
+        pay.addEventListener("click", function () {
+          life.toggleSadaqahPaid(u.id);
+          renderGame();
+          toast("تقبّل الله صدقتك!");
+        });
+        r.appendChild(pay);
+        stBox.appendChild(r);
+      });
+
+      body.appendChild(stBox);
+    }
+  }
+
+  /* ================== 3. الوعود والمتابعات (Two-Way CRM) ================== */
+  function renderPromises() {
+    var wrap = $("lifePromisesList");
+    var cnt = $("lifePromisesCount");
+    var life = L();
+    if (!wrap || !life) return;
+    var list = life.promisesList();
+    var open = list.filter(function (p) { return !p.done; });
+    if (cnt) cnt.textContent = num(open.length) + " مفتوح";
+    wrap.textContent = "";
+    if (!list.length) {
+      wrap.appendChild(el("p", "empty", "مفيش وعود مسجلة لسه. سجّل بالصوت «وعدت أحمد...» أو أضف تحت."));
+      return;
+    }
+    list.slice(0, 12).forEach(function (p) {
+      var li = el("li", "task" + (p.done ? " done" : ""));
+      var chk = el("button", "check");
+      chk.type = "button";
+      chk.setAttribute("aria-pressed", p.done ? "true" : "false");
+      chk.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      chk.addEventListener("click", function () { life.togglePromise(p.id); renderPromises(); renderGame(); });
+      var txt = el("div", "task-text");
+      txt.appendChild(el("b", null, (p.dir === "i_promised" ? "➡️ وعدتُ " : "⬅️ وعدني ") + p.person + ": "));
+      txt.appendChild(document.createTextNode(p.text + (p.due ? " · " + p.due : "")));
+      var wa = el("a", "mini", "واتساب");
+      wa.href = life.waShareUrl((p.dir === "i_promised" ? "وعدتُ " : "متابعة مع ") + p.person + ": " + p.text);
+      wa.target = "_blank"; wa.rel = "noopener";
+      var del = el("button", "task-del", "✕");
+      del.type = "button";
+      del.addEventListener("click", function () { life.removePromise(p.id); renderPromises(); });
+      li.appendChild(chk); li.appendChild(txt); li.appendChild(wa); li.appendChild(del);
+      wrap.appendChild(li);
+    });
+  }
+
+  /* ================== 4. الصحة + تقرير الدكتور بضغطة ================== */
+  function renderHealth() {
+    var wrap = $("lifeHealthList");
+    var life = L();
+    if (!wrap || !life) return;
+    var list = life.healthList();
+    wrap.textContent = "";
+    if (!list.length) {
+      wrap.appendChild(el("p", "empty", "لسه مفيش سجلات صحية. سجّل ساعات النوم أو أي عرض هنا أو بالصوت."));
+      return;
+    }
+    list.slice(0, 6).forEach(function (x) {
+      var li = el("li", "task");
+      var txt = el("span", "task-text", x.date + (x.sleep != null ? " · نوم " + num(x.sleep) + " س" : "") + (x.symptom ? " · " + x.symptom : "") + (x.note ? " — " + x.note : ""));
+      var del = el("button", "task-del", "✕");
+      del.type = "button";
+      del.addEventListener("click", function () { life.removeHealth(x.id); renderHealth(); });
+      li.appendChild(txt); li.appendChild(del);
+      wrap.appendChild(li);
+    });
+  }
+
+  /* ================== 5. التعلّم اليومي والكورسات (Spec ميقاتي) ================== */
+  function renderLearning() {
+    var wrap = $("lifeLearnBody");
+    var life = L();
+    if (!wrap || !life) return;
+    var doc = life.learningDoc();
+    var today = life.todayKey();
+    var learnedToday = !!(doc.days[today] && doc.days[today].done);
+    var streak = life.learningStreak();
+    wrap.textContent = "";
+
+    var top = el("div", "gm-sadaqah");
+    top.appendChild(el("span", null, "سلسلة التعلّم: " + num(streak) + " يوم" + (learnedToday ? " · ✅ اتعلمت النهاردة" : "")));
+    var btn = el("button", learnedToday ? "mini" : "btn primary small", learnedToday ? "إلغاء اليوم" : "✓ اتعلمت النهاردة");
+    btn.type = "button";
+    btn.addEventListener("click", function () {
+      if (learnedToday) life.unmarkLearnedToday(today);
+      else life.markLearnedToday("تعلّم يومي", today);
+      renderLearning(); renderGame();
+      if (!learnedToday) toast("عاش! سلسلة التعلّم زادت.");
+    });
+    top.appendChild(btn);
+    wrap.appendChild(top);
+
+    if (doc.courses.length) {
+      var ul = el("ul", "home-list");
+      doc.courses.forEach(function (c) {
+        var pct = Math.round((c.done / Math.max(1, c.total)) * 100);
+        var li = el("li", "home-row");
+        var main = el("span", "home-row-main");
+        main.appendChild(el("b", null, c.title));
+        main.appendChild(el("small", null, num(c.done) + " من " + num(c.total) + " " + c.unit + " (" + num(pct) + "٪) · متبقي " + num(Math.max(0, Number((c.total - c.done).toFixed(1)))) + " " + c.unit));
+        var ops = el("span", "home-row-ops");
+        var plus = el("button", "mini", "+١");
+        plus.type = "button";
+        plus.addEventListener("click", function () { life.stepCourse(c.id, 1); renderLearning(); renderGame(); });
+        var del = el("button", "task-del", "✕");
+        del.type = "button";
+        del.addEventListener("click", function () { life.removeCourse(c.id); renderLearning(); });
+        ops.appendChild(plus); ops.appendChild(del);
+        li.appendChild(main); li.appendChild(ops);
+        ul.appendChild(li);
+      });
+      wrap.appendChild(ul);
+    }
+  }
+
+  /* ================== 6. الوارد والفرز السريع (Inbox Triage) ================== */
+  function renderInbox() {
+    var wrap = $("lifeInboxList");
+    var cnt = $("lifeInboxCount");
+    var life = L();
+    if (!wrap || !life) return;
+    var items = life.inboxList();
+    if (cnt) cnt.textContent = num(items.length);
+    wrap.textContent = "";
+    if (!items.length) {
+      wrap.appendChild(el("p", "empty", "صندوق الوارد فاضي — ممتاز!"));
+      return;
+    }
+    items.slice(0, 15).forEach(function (it) {
+      var row = el("div", "ai-card");
+      row.appendChild(el("p", "task-text", it.text));
+      var acts = el("div", "gm-badges");
+      [
+        ["تاسك", "task"], ["شغل", "work"], ["وعد", "promise"], ["ملاحظة", "journal"], ["أرشفة", "archive"]
+      ].forEach(function (pair) {
+        var b = el("button", "mini", pair[0]);
+        b.type = "button";
+        b.addEventListener("click", function () {
+          if (pair[1] !== "archive" && root.RafiqAI && root.RafiqAI.commitActions) {
+            root.RafiqAI.commitActions([{ type: pair[1], title: it.text }]);
+          }
+          life.removeInbox(it.id);
+          renderInbox();
+          toast("تم الفرز: " + pair[0]);
+        });
+        acts.appendChild(b);
+      });
+      row.appendChild(acts);
+      wrap.appendChild(row);
+    });
+  }
+
+  /* ================== 7. تذكير النسخة الاحتياطية (7 أيام) ================== */
+  function renderBackupReminder() {
+    var box = $("lifeBackupRemind");
+    var life = L();
+    if (!box || !life) return;
+    var days = life.backupDaysSince();
+    if (days !== null && days < 7) { box.hidden = true; return; }
+    box.hidden = false;
+    box.textContent = days === null
+      ? "💡 تذكير أمان: لسه ما أخدتش نسخة احتياطية — احفظ نسخة JSON مشفرة على تليفونك."
+      : "💡 عدّى " + num(days) + " يوم على آخر نسخة احتياطية — يفضل تاخد نسخة النهاردة.";
+  }
+
+  function refresh() {
+    try { renderWorship(); } catch (e) {}
+    try { renderGame(); } catch (e) {}
+    try { renderPromises(); } catch (e) {}
+    try { renderHealth(); } catch (e) {}
+    try { renderLearning(); } catch (e) {}
+    try { renderInbox(); } catch (e) {}
+    try { renderBackupReminder(); } catch (e) {}
+  }
+
+  function wire() {
+    var life = L();
+    if (!life) return;
+
+    /* أزرار وضع التحفيز (صامت / هادئ / حازم) */
+    ["quiet", "calm", "strict"].forEach(function (mode) {
+      var b = $("gameMode_" + mode);
+      if (b) b.addEventListener("click", function () {
+        life.saveGame({ mode: mode });
+        renderGame();
+        toast(mode === "strict" ? "الوضع الحازم شغّال — مفيش أعذار!" : mode === "calm" ? "الوضع الهادئ شغّال." : "الوضع الصامت شغّال.");
+      });
+    });
+
+    /* فورم الوعود */
+    var pf = $("lifePromiseForm");
+    if (pf) {
+      pf.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var dir = $("lifePromiseDir") ? $("lifePromiseDir").value : "i_promised";
+        var per = $("lifePromisePerson") ? $("lifePromisePerson").value : "";
+        var txt = $("lifePromiseText") ? $("lifePromiseText").value : "";
+        if (!txt.trim()) return;
+        life.addPromise({ dir: dir, person: per, text: txt });
+        if ($("lifePromiseText")) $("lifePromiseText").value = "";
+        renderPromises(); renderGame();
+        toast("اتسجل الوعد.");
+      });
+    }
+
+    /* فورم الصحة + تقرير الدكتور */
+    var hf = $("lifeHealthForm");
+    if (hf) {
+      hf.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var sl = $("lifeHealthSleep") ? $("lifeHealthSleep").value : "";
+        var sy = $("lifeHealthSym") ? $("lifeHealthSym").value : "";
+        var nt = $("lifeHealthNote") ? $("lifeHealthNote").value : "";
+        if (!sl && !sy.trim() && !nt.trim()) return;
+        life.addHealth({ sleep: sl, symptom: sy, note: nt });
+        if ($("lifeHealthSleep")) $("lifeHealthSleep").value = "";
+        if ($("lifeHealthSym")) $("lifeHealthSym").value = "";
+        if ($("lifeHealthNote")) $("lifeHealthNote").value = "";
+        renderHealth();
+        toast("اتسجل في المتابعة الصحية.");
+      });
+    }
+    var docBtn = $("lifeDoctorReport");
+    if (docBtn) {
+      docBtn.addEventListener("click", function () {
+        life.downloadText("rafiq-تقرير-طبي-" + life.todayKey() + ".html", life.doctorReportHtml(), "text/html;charset=utf-8");
+        toast("نزل تقرير الدكتور جاهز للطباعة أو المشاركة.");
+      });
+    }
+
+    /* فورم إضافة كورس */
+    var cf = $("lifeCourseForm");
+    if (cf) {
+      cf.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var t = $("lifeCourseTitle") ? $("lifeCourseTitle").value : "";
+        var tot = $("lifeCourseTotal") ? $("lifeCourseTotal").value : 10;
+        if (!t.trim()) return;
+        life.addCourse({ title: t, total: tot });
+        if ($("lifeCourseTitle")) $("lifeCourseTitle").value = "";
+        renderLearning();
+        toast("اتضاف الكورس.");
+      });
+    }
+
+    /* تصدير Obsidian Markdown */
+    var mdBtn = $("btnExportObsidian");
+    if (mdBtn) {
+      mdBtn.addEventListener("click", function () {
+        life.downloadText("Rafiq-" + life.todayKey() + ".md", life.exportObsidianMd(), "text/markdown;charset=utf-8");
+        toast("نزل ملف Markdown جاهز للـ Obsidian Vault.");
+      });
+    }
+
+    /* دليل تثبيت PWA */
+    var instBtn = $("btnInstallGuide");
+    if (instBtn) instBtn.addEventListener("click", function () { showSheet("sheetInstallPWA"); });
+
+    /* تسجيل تاريخ النسخة الاحتياطية عند أي ضغط على أزرار الحفظ */
+    ["btnSave", "btnSave2", "btnBackupAll", "btnBackupEnc"].forEach(function (id) {
+      var b = $(id);
+      if (b) b.addEventListener("click", function () {
+        life.markBackupDone();
+        renderBackupReminder();
+      });
+    });
+
+    refresh();
+  }
+
+  root.RafiqLifeUI = { refresh: refresh };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
+  else wire();
+})(typeof globalThis !== "undefined" ? globalThis : this);

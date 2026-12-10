@@ -1,0 +1,503 @@
+/* رفيق — المخزن الموحّد لميزات v2: الوارد، ميقاتي (الصلوات والأذكار)، الوعود، الصحة، التعلّم،
+   ونظام التحفيز الشخصي والوضع الحازم. جميع المفاتيح معزولة ببادئة rafiq.* فقط. */
+(function (root) {
+  "use strict";
+
+  var KEYS = {
+    inbox: "rafiq.inbox.v1",
+    worship: "rafiq.worship.v1",
+    promises: "rafiq.promises.v1",
+    health: "rafiq.health.v1",
+    learning: "rafiq.learning.v1",
+    game: "rafiq.game.v1",
+    backupMeta: "rafiq.backup.meta.v1"
+  };
+
+  function uid(p) { return (p || "x") + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function clean(v, max) { return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max || 200); }
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  function todayKey(d) {
+    var x = d instanceof Date ? d : new Date();
+    return x.getFullYear() + "-" + pad2(x.getMonth() + 1) + "-" + pad2(x.getDate());
+  }
+  function read(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var v = JSON.parse(raw);
+      return v != null ? v : fallback;
+    } catch (e) { return fallback; }
+  }
+  function write(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+    catch (e) { return false; }
+  }
+
+  /* ================== 1. الوارد والفرز (Inbox) ================== */
+  function inboxList() {
+    var doc = read(KEYS.inbox, { items: [] });
+    return Array.isArray(doc.items) ? doc.items : [];
+  }
+  function addInbox(text, source) {
+    var t = clean(text, 400);
+    if (!t) return null;
+    var items = inboxList();
+    var item = { id: uid("in"), text: t, source: source || "quick", at: new Date().toISOString() };
+    items.unshift(item);
+    write(KEYS.inbox, { items: items.slice(0, 200) });
+    return item;
+  }
+  function removeInbox(id) {
+    var items = inboxList().filter(function (x) { return x.id !== id; });
+    write(KEYS.inbox, { items: items });
+    return true;
+  }
+
+  /* ================== 2. ميقاتي (الصلوات والأذكار اليومية) ================== */
+  var WORSHIP_ITEMS = [
+    { id: "fajr", label: "الفجر", kind: "prayer" },
+    { id: "dhuhr", label: "الظهر", kind: "prayer" },
+    { id: "asr", label: "العصر", kind: "prayer" },
+    { id: "maghrib", label: "المغرب", kind: "prayer" },
+    { id: "isha", label: "العشاء", kind: "prayer" },
+    { id: "adhkar_am", label: "أذكار الصباح", kind: "adhkar" },
+    { id: "adhkar_pm", label: "أذكار المساء", kind: "adhkar" }
+  ];
+  function worshipDoc() {
+    var d = read(KEYS.worship, { days: {} });
+    if (!d || typeof d.days !== "object") d = { days: {} };
+    return d;
+  }
+  function worshipOf(day) {
+    var k = day || todayKey();
+    var d = worshipDoc();
+    return Array.isArray(d.days[k]) ? d.days[k].slice() : [];
+  }
+  function toggleWorship(id, day, forceVal) {
+    if (!WORSHIP_ITEMS.some(function (w) { return w.id === id; })) return null;
+    var k = day || todayKey();
+    var d = worshipDoc();
+    var list = Array.isArray(d.days[k]) ? d.days[k].slice() : [];
+    var idx = list.indexOf(id);
+    var on;
+    if (forceVal === true) { if (idx < 0) list.push(id); on = true; }
+    else if (forceVal === false) { if (idx >= 0) list.splice(idx, 1); on = false; }
+    else if (idx >= 0) { list.splice(idx, 1); on = false; }
+    else { list.push(id); on = true; }
+    d.days[k] = list;
+    write(KEYS.worship, d);
+    return { id: id, on: on, list: list };
+  }
+  function worshipStats(day) {
+    var list = worshipOf(day);
+    var prayers = list.filter(function (id) { return id !== "adhkar_am" && id !== "adhkar_pm"; }).length;
+    var adhkar = list.filter(function (id) { return id === "adhkar_am" || id === "adhkar_pm"; }).length;
+    return { prayers: prayers, adhkar: adhkar, total: list.length, max: WORSHIP_ITEMS.length };
+  }
+  function fajrStreak() {
+    var d = worshipDoc().days || {};
+    var streak = 0;
+    var now = new Date();
+    for (var i = 0; i < 365; i++) {
+      var dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      var k = todayKey(dt);
+      var arr = d[k] || [];
+      if (arr.indexOf("fajr") >= 0) streak++;
+      else if (i > 0) break;
+    }
+    return streak;
+  }
+
+  /* ================== 3. الوعود والمتابعات (Two-Way Personal CRM) ================== */
+  function promisesList() {
+    var doc = read(KEYS.promises, { items: [] });
+    return Array.isArray(doc.items) ? doc.items : [];
+  }
+  function addPromise(o) {
+    var text = clean(o && o.text, 220);
+    if (!text) return null;
+    var dir = o && o.dir === "promised_me" ? "promised_me" : "i_promised";
+    var item = {
+      id: uid("pr"),
+      dir: dir,
+      person: clean(o && o.person, 60) || "شخص",
+      text: text,
+      due: clean(o && o.due, 20),
+      done: false,
+      at: new Date().toISOString()
+    };
+    var list = promisesList();
+    list.unshift(item);
+    write(KEYS.promises, { items: list.slice(0, 300) });
+    return item;
+  }
+  function togglePromise(id) {
+    var list = promisesList();
+    var hit = null;
+    list.forEach(function (x) {
+      if (x.id === id) { x.done = !x.done; x.doneAt = x.done ? new Date().toISOString() : null; hit = x; }
+    });
+    write(KEYS.promises, { items: list });
+    return hit;
+  }
+  function removePromise(id) {
+    var list = promisesList().filter(function (x) { return x.id !== id; });
+    write(KEYS.promises, { items: list });
+    return true;
+  }
+
+  /* ================== 4. الصحة + تقرير الدكتور ================== */
+  function healthList() {
+    var doc = read(KEYS.health, { items: [] });
+    return Array.isArray(doc.items) ? doc.items : [];
+  }
+  function addHealth(o) {
+    var note = clean(o && o.note, 300);
+    var sleep = o && o.sleep !== "" && o.sleep != null ? Math.max(0, Math.min(24, Number(o.sleep) || 0)) : null;
+    var symptom = clean(o && o.symptom, 120);
+    if (!note && sleep == null && !symptom) return null;
+    var item = {
+      id: uid("hl"),
+      date: clean(o && o.date, 20) || todayKey(),
+      sleep: sleep,
+      symptom: symptom,
+      note: note,
+      at: new Date().toISOString()
+    };
+    var list = healthList();
+    list.unshift(item);
+    write(KEYS.health, { items: list.slice(0, 400) });
+    return item;
+  }
+  function removeHealth(id) {
+    write(KEYS.health, { items: healthList().filter(function (x) { return x.id !== id; }) });
+    return true;
+  }
+  function doctorReportHtml() {
+    var items = healthList().slice(0, 60);
+    var sleepVals = items.filter(function (x) { return x.sleep != null; }).map(function (x) { return x.sleep; });
+    var avgSleep = sleepVals.length ? (sleepVals.reduce(function (a, b) { return a + b; }, 0) / sleepVals.length).toFixed(1) : "—";
+    var rows = items.map(function (x) {
+      return "<tr><td>" + esc(x.date) + "</td><td>" + (x.sleep != null ? esc(x.sleep + " س") : "—") +
+        "</td><td>" + esc(x.symptom || "—") + "</td><td>" + esc(x.note || "—") + "</td></tr>";
+    }).join("");
+    return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير صحي — رفيق</title>' +
+      '<style>body{font-family:Segoe UI,Tahoma,Arial,sans-serif;max-width:780px;margin:24px auto;padding:16px;color:#2c2822;background:#faf7f0}' +
+      'h1{margin:0 0 6px;color:#426b52}p.meta{color:#6e665a;margin:0 0 16px}table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}' +
+      'th,td{padding:10px;border-bottom:1px solid #e5decb;text-align:right;font-size:14px}th{background:#e4eee6;color:#2c4a38}</style></head><body>' +
+      '<h1>تقرير المتابعة الصحية</h1><p class="meta">تاريخ الإصدار: ' + esc(todayKey()) + ' · عدد السجلات: ' + items.length + ' · متوسط النوم: ' + esc(avgSleep) + ' ساعة</p>' +
+      '<table><thead><tr><th>التاريخ</th><th>النوم</th><th>الأعراض</th><th>ملاحظات / أدوية</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="4">لا توجد سجلات صحية بعد.</td></tr>') + '</tbody></table></body></html>';
+  }
+
+  /* ================== 5. التعلّم اليومي والكورسات (Spec ميقاتي) ================== */
+  function learningDoc() {
+    var d = read(KEYS.learning, { days: {}, courses: [] });
+    if (!d || typeof d !== "object") d = { days: {}, courses: [] };
+    if (!d.days || typeof d.days !== "object") d.days = {};
+    if (!Array.isArray(d.courses)) d.courses = [];
+    return d;
+  }
+  function markLearnedToday(note, day) {
+    var k = day || todayKey();
+    var d = learningDoc();
+    d.days[k] = { done: true, note: clean(note, 200), at: new Date().toISOString() };
+    write(KEYS.learning, d);
+    return d.days[k];
+  }
+  function unmarkLearnedToday(day) {
+    var k = day || todayKey();
+    var d = learningDoc();
+    delete d.days[k];
+    write(KEYS.learning, d);
+  }
+  function learningStreak() {
+    var d = learningDoc().days || {};
+    var s = 0, now = new Date();
+    for (var i = 0; i < 365; i++) {
+      var dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      var k = todayKey(dt);
+      if (d[k] && d[k].done) s++;
+      else if (i > 0) break;
+    }
+    return s;
+  }
+  function addCourse(o) {
+    var title = clean(o && o.title, 100);
+    if (!title) return null;
+    var total = Math.max(1, Number(o && o.total) || 10);
+    var done = Math.max(0, Math.min(total, Number(o && o.done) || 0));
+    var d = learningDoc();
+    var c = { id: uid("cr"), title: title, url: clean(o && o.url, 220), total: total, done: done, unit: clean(o && o.unit, 20) || "ساعة", at: new Date().toISOString() };
+    d.courses.unshift(c);
+    write(KEYS.learning, d);
+    return c;
+  }
+  function stepCourse(id, delta) {
+    var d = learningDoc();
+    var hit = null;
+    d.courses.forEach(function (c) {
+      if (c.id === id) {
+        c.done = Math.max(0, Math.min(c.total, Number((c.done + (delta || 1)).toFixed(1))));
+        hit = c;
+      }
+    });
+    write(KEYS.learning, d);
+    if (hit && delta > 0) markLearnedToday("تقدم في: " + hit.title);
+    return hit;
+  }
+  function removeCourse(id) {
+    var d = learningDoc();
+    d.courses = d.courses.filter(function (c) { return c.id !== id; });
+    write(KEYS.learning, d);
+  }
+
+  /* ================== 6. نظام التحفيز والـ Gamification الشخصي + الوضع الحازم ================== */
+  function gameDoc() {
+    var d = read(KEYS.game, null);
+    if (!d || typeof d !== "object") {
+      d = {
+        mode: "calm", /* quiet | calm | strict */
+        sadaqahAmount: 50,
+        sadaqahLog: [],
+        hardcoreHabits: [],
+        kidModePin: false
+      };
+    }
+    if (!Array.isArray(d.sadaqahLog)) d.sadaqahLog = [];
+    if (!Array.isArray(d.hardcoreHabits)) d.hardcoreHabits = [];
+    return d;
+  }
+  function saveGame(patch) {
+    var d = Object.assign({}, gameDoc(), patch || {});
+    write(KEYS.game, d);
+    return d;
+  }
+  function addSadaqahPledge(reason, amount) {
+    var d = gameDoc();
+    var amt = Math.max(5, Number(amount) || Number(d.sadaqahAmount) || 50);
+    var item = { id: uid("sd"), reason: clean(reason, 140) || "صدقة التزام", amount: amt, paid: false, date: todayKey(), at: new Date().toISOString() };
+    d.sadaqahLog.unshift(item);
+    write(KEYS.game, d);
+    return item;
+  }
+  function toggleSadaqahPaid(id) {
+    var d = gameDoc();
+    d.sadaqahLog.forEach(function (x) { if (x.id === id) x.paid = !x.paid; });
+    write(KEYS.game, d);
+    return d;
+  }
+
+  /* حساب XP ومستواك الشخصي + شريط طاقة اليوم + التقييم الأسبوعي الصريح (لك أنت فقط، منفصل عن الأولاد) */
+  function personalMetrics() {
+    var st = root.RafiqStore;
+    var hb = root.RafiqHabits;
+    var wk = root.RafiqWork;
+    var day = st && st.dayKey ? st.dayKey(new Date()) : todayKey();
+    var xp = 0;
+
+    /* 1. مهامك اليومية آخر 30 يوم */
+    var tasksDoneTotal = 0, tasksOpenToday = 0, tasksDoneToday = 0;
+    try {
+      var now = new Date();
+      for (var i = 0; i < 30; i++) {
+        var dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        var k = todayKey(dt);
+        var list = st && st.getTasks ? (st.getTasks(k) || []) : [];
+        list.forEach(function (t) {
+          if (t.done) { tasksDoneTotal++; xp += 15; if (i === 0) tasksDoneToday++; }
+          else if (i === 0) tasksOpenToday++;
+        });
+      }
+    } catch (e) { /* مش مشكلة */ }
+
+    /* 2. صلواتك وأذكارك */
+    var wDoc = worshipDoc().days || {};
+    var totalWorshipMarks = 0;
+    Object.keys(wDoc).forEach(function (k) { totalWorshipMarks += (wDoc[k] || []).length; });
+    xp += totalWorshipMarks * 10;
+    var todayW = worshipStats(day);
+
+    /* 3. عاداتك الشخصية (me) */
+    var myHabitsDoneToday = 0, myHabitsTotal = 0, myBestStreak = 0;
+    try {
+      if (hb && hb.habits) {
+        var myH = hb.habits("me") || [];
+        myHabitsTotal = myH.length;
+        myH.forEach(function (x) {
+          if (hb.isDone("me", day, x.habit.id)) { myHabitsDoneToday++; xp += 12; }
+          var s = hb.streak("me", x.habit.id, new Date());
+          if (s > myBestStreak) myBestStreak = s;
+          xp += s * 5;
+        });
+      }
+    } catch (e) { /* مش مشكلة */ }
+
+    /* 4. الشغل والوعود والتعلّم */
+    var workDoneWeek = 0, workLate = 0;
+    try {
+      if (wk && wk.summary) {
+        var ws = wk.summary(new Date());
+        workDoneWeek = ws.doneWeek || 0;
+        workLate = ws.late || 0;
+        xp += (ws.done || 0) * 20;
+      }
+    } catch (e) { /* مش مشكلة */ }
+
+    var promises = promisesList();
+    var promisesDone = promises.filter(function (p) { return p.done; }).length;
+    var promisesOpen = promises.filter(function (p) { return !p.done; }).length;
+    xp += promisesDone * 25;
+
+    var lStreak = learningStreak();
+    var lDaysCount = Object.keys(learningDoc().days || {}).length;
+    xp += lDaysCount * 20;
+
+    /* المستويات */
+    var level = Math.floor(xp / 150) + 1;
+    var levelXp = xp % 150;
+    var levelPct = Math.round((levelXp / 150) * 100);
+    var titles = ["بداية الطريق", "مثابر", "منضبط", "قائد يومه", "متقن", "قدوة في الانضباط", "أستاذ العادات"];
+    var title = titles[Math.min(titles.length - 1, Math.floor((level - 1) / 2))];
+
+    /* حديقة العادات (بذرة -> نبتة -> شجرة مثمرة) */
+    var gardenStage = myBestStreak >= 90 ? "🌳 شجرة مثمرة (٩٠+ يوم)" : myBestStreak >= 30 ? "🌿 شجرة قوية (٣٠+ يوم)" : myBestStreak >= 7 ? "🌱 نبتة نامية (٧+ أيام)" : "🌰 بذرة في البداية";
+
+    /* شريط طاقة/انضباط اليوم (HP: 0..100) */
+    var hp = 50 + (todayW.prayers * 7) + (todayW.adhkar * 4) + (tasksDoneToday * 8) + (myHabitsDoneToday * 6) - (workLate * 10);
+    hp = Math.max(10, Math.min(100, hp));
+
+    /* التقييم الأسبوعي الصريح (A+ .. F) */
+    var scoreWeek = Math.min(100, Math.round((hp * 0.45) + (Math.min(10, workDoneWeek) * 3) + (Math.min(7, fajrStreak()) * 4) + (Math.min(7, lStreak) * 3) - (workLate * 6)));
+    var grade = scoreWeek >= 92 ? "A+" : scoreWeek >= 85 ? "A" : scoreWeek >= 76 ? "B+" : scoreWeek >= 68 ? "B" : scoreWeek >= 58 ? "C+" : scoreWeek >= 45 ? "C" : "D";
+
+    /* الشارات الشخصية */
+    var badges = [];
+    if (fajrStreak() >= 7) badges.push("🌅 أسبوع الفجر");
+    if (tasksDoneTotal >= 10) badges.push("✅ منجز المهام");
+    if (workDoneWeek >= 5) badges.push("💼 انضباط الشغل");
+    if (promisesDone >= 3) badges.push("🤝 وفيّ بالوعود");
+    if (lStreak >= 3) badges.push("📚 طالب علم");
+    if (myBestStreak >= 7) badges.push("🌱 صاحب عادة");
+
+    /* حالة إنذار آخر اليوم (بعد الساعة 9 مساءً في الوضع الحازم) */
+    var hour = new Date().getHours();
+    var urgent = hour >= 21 && (tasksOpenToday > 0 || todayW.prayers < 5);
+
+    var g = gameDoc();
+    var unpaidSadaqah = g.sadaqahLog.filter(function (x) { return !x.paid; }).reduce(function (s, x) { return s + (Number(x.amount) || 0); }, 0);
+
+    return {
+      xp: xp, level: level, levelXp: levelXp, levelPct: levelPct, title: title,
+      hp: hp, grade: grade, scoreWeek: scoreWeek, gardenStage: gardenStage,
+      badges: badges, urgent: urgent,
+      todayPrayers: todayW.prayers, todayAdhkar: todayW.adhkar,
+      tasksDoneToday: tasksDoneToday, tasksOpenToday: tasksOpenToday,
+      workDoneWeek: workDoneWeek, workLate: workLate,
+      promisesOpen: promisesOpen, promisesDone: promisesDone,
+      learningStreak: lStreak, fajrStreak: fajrStreak(),
+      unpaidSadaqah: unpaidSadaqah, mode: g.mode
+    };
+  }
+
+  /* ================== 7. تذكير النسخة الاحتياطية + تصدير Obsidian Markdown ================== */
+  function markBackupDone() {
+    write(KEYS.backupMeta, { lastAt: new Date().toISOString() });
+  }
+  function backupDaysSince() {
+    var m = read(KEYS.backupMeta, null);
+    if (!m || !m.lastAt) return null;
+    var diff = Math.floor((Date.now() - new Date(m.lastAt).getTime()) / 86400000);
+    return isFinite(diff) ? Math.max(0, diff) : null;
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function exportObsidianMd() {
+    var d = todayKey();
+    var lines = [
+      "---",
+      'title: "Rafiq Daily Export ' + d + '"',
+      "type: daily-export",
+      "source: rafiq",
+      "created: " + d,
+      "tags: [rafiq, second-brain]",
+      "---",
+      "",
+      "# ملخص رفيق — " + d,
+      ""
+    ];
+    try {
+      var st = root.RafiqStore;
+      var tasks = st && st.getTasks ? (st.getTasks(d) || []) : [];
+      if (tasks.length) {
+        lines.push("## مهام اليوم");
+        tasks.forEach(function (t) { lines.push("- [" + (t.done ? "x" : " ") + "] " + t.text); });
+        lines.push("");
+      }
+    } catch (e) { /* مش مشكلة */ }
+    var prs = promisesList().filter(function (p) { return !p.done; });
+    if (prs.length) {
+      lines.push("## الوعود المفتوحة");
+      prs.forEach(function (p) {
+        lines.push("- " + (p.dir === "i_promised" ? "➡️ وعدتُ " : "⬅️ وعدني ") + "**" + p.person + "**: " + p.text + (p.due ? " (حتى " + p.due + ")" : ""));
+      });
+      lines.push("");
+    }
+    try {
+      var N = root.RafiqNotes;
+      var notes = N && N.notes ? (N.notes("me") || []) : [];
+      if (notes.length) {
+        lines.push("## ملاحظاتي");
+        notes.slice(0, 30).forEach(function (x) { lines.push("- " + x.text + (x.tag ? " #" + x.tag : "")); });
+        lines.push("");
+      }
+      var diary = N && N.diary ? (N.diary("me", 14) || []) : [];
+      if (diary.length) {
+        lines.push("## اليوميات");
+        diary.forEach(function (x) { lines.push("### " + x.date + "\n" + x.text + "\n"); });
+      }
+    } catch (e) { /* مش مشكلة */ }
+    var hl = healthList().slice(0, 14);
+    if (hl.length) {
+      lines.push("## المتابعة الصحية");
+      hl.forEach(function (x) {
+        lines.push("- **" + x.date + "**: " + (x.sleep != null ? "نوم " + x.sleep + " س · " : "") + (x.symptom ? x.symptom + " · " : "") + (x.note || ""));
+      });
+      lines.push("");
+    }
+    return lines.join("\n");
+  }
+
+  function waShareUrl(text) {
+    return "https://wa.me/?text=" + encodeURIComponent(String(text || ""));
+  }
+
+  function downloadText(filename, content, mime) {
+    var blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 300);
+  }
+
+  var api = {
+    KEYS: KEYS, WORSHIP_ITEMS: WORSHIP_ITEMS, todayKey: todayKey,
+    inboxList: inboxList, addInbox: addInbox, removeInbox: removeInbox,
+    worshipOf: worshipOf, toggleWorship: toggleWorship, worshipStats: worshipStats, fajrStreak: fajrStreak,
+    promisesList: promisesList, addPromise: addPromise, togglePromise: togglePromise, removePromise: removePromise,
+    healthList: healthList, addHealth: addHealth, removeHealth: removeHealth, doctorReportHtml: doctorReportHtml,
+    learningDoc: learningDoc, markLearnedToday: markLearnedToday, unmarkLearnedToday: unmarkLearnedToday,
+    learningStreak: learningStreak, addCourse: addCourse, stepCourse: stepCourse, removeCourse: removeCourse,
+    gameDoc: gameDoc, saveGame: saveGame, addSadaqahPledge: addSadaqahPledge, toggleSadaqahPaid: toggleSadaqahPaid,
+    personalMetrics: personalMetrics,
+    markBackupDone: markBackupDone, backupDaysSince: backupDaysSince,
+    exportObsidianMd: exportObsidianMd, waShareUrl: waShareUrl, downloadText: downloadText
+  };
+
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  root.RafiqLife = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);

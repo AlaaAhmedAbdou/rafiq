@@ -249,6 +249,7 @@
     state.kidId = kidId;
     state.day = H.dateKey(new Date());
     refresh();
+    hideSheets();
     if (window.RafiqKidsUI && window.RafiqKidsUI.setTab) window.RafiqKidsUI.setTab("habits");
     else showSheet("sheetHabits");
   }

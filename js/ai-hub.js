@@ -1,0 +1,796 @@
+/* رفيق — صندوق الإدخال الواحد (صوت / كتابة) + محرك التوزيع الذكي الهجين (الطريقة 1 + الطريقة 3)
+   + بطاقات التأكيد (Confirmation Cards) + ملخص «لخّص يومي».
+   مفتاح الـ API يتحفظ في rafiq.ai.v1 على الجهاز فقط ولا يدخل في النسخة الاحتياطية غير المشفرة. */
+(function (root) {
+  "use strict";
+
+  var AI_KEY = "rafiq.ai.v1";
+  var $ = function (id) { return document.getElementById(id); };
+  var AR = new Intl.NumberFormat("ar-EG");
+  function num(v) { return AR.format(v); }
+  function toast(t, a, fn, ms) { if (root.RafiqUI && root.RafiqUI.toast) root.RafiqUI.toast(t, a, fn, ms); }
+  function showSheet(id) { if (root.RafiqUI && root.RafiqUI.showSheet) root.RafiqUI.showSheet(id); }
+  function hideSheets() { if (root.RafiqUI && root.RafiqUI.hideSheets) root.RafiqUI.hideSheets(); }
+
+  /* ---------- إعدادات الذكاء (محلية فقط) ---------- */
+  function getConfig() {
+    var def = {
+      mode: "hybrid", /* hybrid | local | manual */
+      provider: "gemini", /* gemini | custom */
+      geminiKey: "",
+      geminiModel: "gemini-2.5-flash",
+      customUrl: "",
+      customKey: "",
+      customModel: "gpt-4o-mini"
+    };
+    try {
+      var raw = localStorage.getItem(AI_KEY);
+      if (raw) return Object.assign(def, JSON.parse(raw) || {});
+    } catch (e) { /* مش مشكلة */ }
+    return def;
+  }
+  function saveConfig(patch) {
+    var cfg = Object.assign(getConfig(), patch || {});
+    try { localStorage.setItem(AI_KEY, JSON.stringify(cfg)); } catch (e) { /* مش مشكلة */ }
+    return cfg;
+  }
+  function hasCloudKey(cfg) {
+    cfg = cfg || getConfig();
+    if (cfg.provider === "gemini") return !!String(cfg.geminiKey || "").trim();
+    return !!(String(cfg.customUrl || "").trim() && String(cfg.customKey || "").trim());
+  }
+
+  /* ---------- سياق خفيف بدون تسريب بيانات حساسة ---------- */
+  function buildContextHint() {
+    var kids = [];
+    try { if (root.RafiqKids) kids = (root.RafiqKids.listKids() || []).map(function (k) { return k.name; }); } catch (e) { /* ok */ }
+    var bills = [];
+    try { if (root.RafiqHome) bills = (root.RafiqHome.bills() || []).map(function (b) { return b.name; }); } catch (e) { /* ok */ }
+    return {
+      today: root.RafiqLife ? root.RafiqLife.todayKey() : new Date().toISOString().slice(0, 10),
+      kids: kids,
+      bills: bills
+    };
+  }
+
+  var TYPE_META = {
+    task: { label: "تاسك يومي", cls: "ai-t-task" },
+    work: { label: "العمل", cls: "ai-t-work" },
+    home_expense: { label: "مصروف بيت", cls: "ai-t-home" },
+    car_expense: { label: "العربية", cls: "ai-t-car" },
+    car_odometer: { label: "عداد العربية", cls: "ai-t-car" },
+    prayer_adhkar: { label: "ميقاتي (صلاة/أذكار)", cls: "ai-t-prayer" },
+    promise: { label: "وعد / متابعة", cls: "ai-t-promise" },
+    calendar_event: { label: "موعد بالتقويم", cls: "ai-t-cal" },
+    kid_habit: { label: "الأولاد / العادات", cls: "ai-t-kid" },
+    health_log: { label: "الصحة", cls: "ai-t-health" },
+    learning_log: { label: "التعلّم", cls: "ai-t-learn" },
+    journal: { label: "يومية / ملاحظة", cls: "ai-t-note" },
+    sadaqah: { label: "صدقة التزام", cls: "ai-t-sadaqah" },
+    inbox: { label: "الوارد للفرز", cls: "ai-t-inbox" }
+  };
+
+  /* ---------- أرقام عربية -> إنجليزية ---------- */
+  function normalizeDigits(str) {
+    return String(str || "").replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); });
+  }
+  function extractNumber(str) {
+    var s = normalizeDigits(str);
+    var m = s.match(/(\d+(?:\.\d+)?)/);
+    return m ? Number(m[1]) : 0;
+  }
+
+  /* ================== الطريقة 3: المحلل المحلي الذكي للعامية المصرية (مجاني + أوفلاين) ================== */
+  function parseLocal(rawText) {
+    var text = String(rawText || "").trim();
+    if (!text) return { actions: [], question: "" };
+    if (/لخّ?ص\s*يومي|ملخص\s*اليوم|إيه\s*ورايا|ايه\s*ورايا/i.test(text)) {
+      return { actions: [], briefRequested: true, question: "" };
+    }
+
+    var ctx = buildContextHint();
+    var parts = text
+      .split(/\n+|[،,؛;]+|\s+و(?=(?:صرفت|دفعت|فوّ?لت|صليت|وعدت|وعدني|عندي|فكرني|فكّرني|نمت|اتعلمت|ذاكرت|العداد|يوسف|سلمى))/)
+      .map(function (p) { return p.trim(); })
+      .filter(function (p) { return p.length >= 2; });
+    if (!parts.length) parts = [text];
+
+    var actions = [];
+    var question = "";
+
+    parts.forEach(function (seg) {
+      var s = normalizeDigits(seg);
+      var amt = extractNumber(s);
+
+      /* 1. صلوات وأذكار */
+      var worshipHits = [];
+      if (/الفجر|فجر/.test(s) && /صليت|صلى|تم/.test(s)) worshipHits.push("fajr");
+      if (/الظهر|الضهر|ضهر|ظهر/.test(s) && /صليت|تم/.test(s)) worshipHits.push("dhuhr");
+      if (/العصر|عصر/.test(s) && /صليت|تم/.test(s)) worshipHits.push("asr");
+      if (/المغرب|مغرب/.test(s) && /صليت|تم/.test(s)) worshipHits.push("maghrib");
+      if (/العشاء|العشا|عشا/.test(s) && /صليت|تم/.test(s)) worshipHits.push("isha");
+      if (/أذكار الصباح|اذكار الصباح|ورد الصبح/.test(s)) worshipHits.push("adhkar_am");
+      if (/أذكار المساء|اذكار المساء|ورد المساء/.test(s)) worshipHits.push("adhkar_pm");
+
+      /* هل الجملة تخص طفل؟ */
+      var matchedKid = null;
+      ctx.kids.forEach(function (kn) {
+        if (kn && s.indexOf(kn) >= 0) matchedKid = kn;
+      });
+      if (matchedKid) {
+        actions.push({ type: "kid_habit", title: seg, kidName: matchedKid, amount: 0, person: matchedKid });
+        return;
+      }
+
+      if (worshipHits.length) {
+        worshipHits.forEach(function (wid) {
+          var wObj = root.RafiqLife ? root.RafiqLife.WORSHIP_ITEMS.filter(function (w) { return w.id === wid; })[0] : null;
+          actions.push({ type: "prayer_adhkar", title: wObj ? wObj.label : wid, worshipId: wid });
+        });
+        return;
+      }
+
+      /* 2. عداد العربية */
+      if (/عداد|كيلو|كم/.test(s) && /عربية|السيارة|عداد/.test(s) && amt >= 100) {
+        actions.push({ type: "car_odometer", title: "تحديث عداد العربية", amount: Math.round(amt) });
+        return;
+      }
+
+      /* 3. مصروف عربية */
+      if (/بنزين|تفويل|فوّ?لت|زيت|صيانة|كاوتش|غسيل عربية|عربية|رخصة/.test(s) && amt > 0) {
+        actions.push({ type: "car_expense", title: seg, amount: amt });
+        return;
+      }
+
+      /* 4. صدقة التزام */
+      if (/صدقة|اتصدق|تبرع/.test(s) && amt > 0) {
+        actions.push({ type: "sadaqah", title: seg, amount: amt });
+        return;
+      }
+
+      /* 5. مصروف بيت أو فاتورة */
+      if (/صرفت|دفعت|فاتورة|كهربا|مايه|ميه|غاز|نت|انترنت|تليفون|خضار|سوبر ماركت|أكل|فطار|غدا|عشا|جنيه|ج\b/.test(s) && amt > 0) {
+        actions.push({ type: "home_expense", title: seg, amount: amt });
+        if (!/فاتورة|كهربا|مايه|ميه|غاز|نت|خضار|أكل|فطار|غدا|سوبر|بيت/.test(s)) {
+          question = "هل مبلغ " + num(amt) + " ج يخص مصروف البيت أم العربية؟ (تقدر تعدّل القسم من البطاقة)";
+        }
+        return;
+      }
+
+      /* 6. وعود ومتابعات */
+      if (/وعدت|وعدني|هرد على|أبعتل|ابعتل|مستني رد/.test(s)) {
+        var dir = /وعدني|مستني رد/.test(s) ? "promised_me" : "i_promised";
+        var pm = seg.match(/(?:وعدت|وعدني|مع|لـ)\s+([^\s،,]+)/);
+        actions.push({ type: "promise", title: seg, dir: dir, person: pm ? pm[1] : "شخص" });
+        return;
+      }
+
+      /* 7. صحة */
+      if (/نمت|صداع|دواء|علاج|ضغط|سكر|حرارة|تعبان|أعراض|دكتور/.test(s) && !/ميعاد|موعد|بكرة|الساعة/.test(s)) {
+        var sl = /نمت/.test(s) ? amt : null;
+        actions.push({ type: "health_log", title: seg, sleep: sl });
+        return;
+      }
+
+      /* 8. تعلّم */
+      if (/اتعلمت|تعلمت|كورس|فيديو|ذاكرت|قرأت|قريت|يوتيوب/.test(s)) {
+        actions.push({ type: "learning_log", title: seg });
+        return;
+      }
+
+      /* 9. مواعيد وتقويم */
+      if (/ميعاد|موعد|اجتماع|بكرة|الساعة|يوم السبت|يوم الأحد|يوم الاثنين|يوم الثلاثاء|يوم الأربعاء|يوم الخميس|يوم الجمعة/.test(s)) {
+        var tm = s.match(/(\d{1,2}):(\d{2})/);
+        actions.push({ type: "calendar_event", title: seg, time: tm ? tm[0] : "", date: /بكرة/.test(s) ? tomorrowKey() : ctx.today });
+        return;
+      }
+
+      /* 10. شغل */
+      if (/شغل|عميل|تقرير|عرض|مشروع|مصنع|جودة|ايميل|إيميل/.test(s)) {
+        actions.push({ type: "work", title: seg });
+        return;
+      }
+
+      /* 11. يومية طويلة */
+      if (seg.length > 90) {
+        actions.push({ type: "journal", title: seg });
+        return;
+      }
+
+      /* 12. الافتراضي: تاسك يومي */
+      actions.push({ type: "task", title: seg.replace(/^(?:فكرني|فكّرني|ضيف مهمة|تاسك|مهمة)\s+/i, "") || seg });
+    });
+
+    return { actions: actions, question: question, engine: "local" };
+  }
+
+  function tomorrowKey() {
+    var d = new Date(Date.now() + 86400000);
+    return root.RafiqLife ? root.RafiqLife.todayKey(d) : d.toISOString().slice(0, 10);
+  }
+
+  /* ================== الطريقة 1: الذكاء السحابي (Gemini Audio/Text أو Custom OpenAI-Compatible) ================== */
+  function buildSystemPrompt(ctx) {
+    return [
+      "You are Rafiq's Egyptian-Arabic Life OS router. Parse the user's natural Egyptian Arabic speech or text into structured JSON actions.",
+      "Today's date: " + ctx.today + ". Kids names: " + (ctx.kids.join(", ") || "none") + ". Home bills: " + (ctx.bills.join(", ") || "none") + ".",
+      "Return ONLY valid JSON with shape:",
+      '{"transcript":"optional Arabic text if audio","briefRequested":false,"question":"optional single short Egyptian Arabic clarifying question if ambiguous, else empty string","actions":[{"type":"task|work|home_expense|car_expense|car_odometer|prayer_adhkar|promise|calendar_event|kid_habit|health_log|learning_log|journal|sadaqah|inbox","title":"short clean Arabic title","amount":0,"person":"","dir":"i_promised|promised_me","date":"YYYY-MM-DD","time":"HH:MM","worshipId":"fajr|dhuhr|asr|maghrib|isha|adhkar_am|adhkar_pm","kidName":"","sleep":null}]}',
+      "Rules: Split compound sentences into multiple actions. Keep titles natural Arabic. Never invent fake numbers. If user asks to summarize their day ('لخص يومي'), set briefRequested:true."
+    ].join("\n");
+  }
+
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () {
+        var s = String(r.result || "");
+        var idx = s.indexOf(",");
+        resolve(idx >= 0 ? s.slice(idx + 1) : s);
+      };
+      r.onerror = function () { reject(new Error("read failed")); };
+      r.readAsDataURL(blob);
+    });
+  }
+
+  function extractJsonBlock(text) {
+    var s = String(text || "").trim();
+    s = s.replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
+    var first = s.indexOf("{"), last = s.lastIndexOf("}");
+    if (first >= 0 && last > first) s = s.slice(first, last + 1);
+    return JSON.parse(s);
+  }
+
+  function callGemini(cfg, text, audioBlob) {
+    var ctx = buildContextHint();
+    var model = cfg.geminiModel || "gemini-2.5-flash";
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(cfg.geminiKey.trim());
+
+    var p = audioBlob ? blobToBase64(audioBlob) : Promise.resolve(null);
+    return p.then(function (b64) {
+      var parts = [{ text: buildSystemPrompt(ctx) }];
+      if (text) parts.push({ text: "User input:\n" + text });
+      if (b64 && audioBlob) {
+        parts.push({ inline_data: { mime_type: (audioBlob.type || "audio/webm").split(";")[0], data: b64 } });
+      }
+      return fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: parts }],
+          generationConfig: { temperature: 0.15, responseMimeType: "application/json" }
+        })
+      });
+    }).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function (data) {
+      var outText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+      var parsed = extractJsonBlock(outText || "{}");
+      parsed.engine = "gemini";
+      if (!Array.isArray(parsed.actions)) parsed.actions = [];
+      return parsed;
+    });
+  }
+
+  function callCustomOpenAI(cfg, text) {
+    var ctx = buildContextHint();
+    var base = String(cfg.customUrl || "").trim().replace(/\/+$/, "");
+    var endpoint = /\/chat\/completions$/i.test(base) ? base : base + "/chat/completions";
+    return fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + String(cfg.customKey || "").trim()
+      },
+      body: JSON.stringify({
+        model: cfg.customModel || "gpt-4o-mini",
+        temperature: 0.15,
+        messages: [
+          { role: "system", content: buildSystemPrompt(ctx) },
+          { role: "user", content: text }
+        ]
+      })
+    }).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function (data) {
+      var outText = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      var parsed = extractJsonBlock(outText || "{}");
+      parsed.engine = "custom";
+      if (!Array.isArray(parsed.actions)) parsed.actions = [];
+      return parsed;
+    });
+  }
+
+  /* الموجه الهجين الرئيسي (Option 1 -> Fallback Option 3) */
+  function analyzeInput(text, audioBlob) {
+    var cfg = getConfig();
+    var online = typeof navigator === "undefined" || navigator.onLine !== false;
+    if (cfg.mode === "hybrid" && online && hasCloudKey(cfg)) {
+      var cloudPromise = cfg.provider === "gemini"
+        ? callGemini(cfg, text, audioBlob)
+        : (text ? callCustomOpenAI(cfg, text) : Promise.reject(new Error("no text for custom endpoint")));
+      return cloudPromise.catch(function () {
+        if (text) {
+          var loc = parseLocal(text);
+          loc.fallbackUsed = true;
+          return loc;
+        }
+        throw new Error("تعذّر الاتصال بالذكاء السحابي — جرّب الكتابة أو فعّل الوضع المحلي.");
+      });
+    }
+    if (text) return Promise.resolve(parseLocal(text));
+    return Promise.reject(new Error("للصوت المباشر بدون نص، أضف Gemini API Key أو استخدم متصفح يدعم الإملاء الصوتي."));
+  }
+
+  /* ================== تنفيذ الإجراءات بعد تأكيد المستخدم فقط ================== */
+  function commitActions(actions) {
+    var st = root.RafiqStore;
+    var day = st && st.dayKey ? st.dayKey(new Date(), st.getSettings().dayStart) : (root.RafiqLife ? root.RafiqLife.todayKey() : new Date().toISOString().slice(0, 10));
+    var count = 0;
+
+    (actions || []).forEach(function (a) {
+      if (!a || !a.type) return;
+      var title = String(a.title || "").trim();
+      var amt = Number(a.amount) || 0;
+      try {
+        if (a.type === "task" && st && st.addTask && title) {
+          st.addTask(day, title); count++;
+        } else if (a.type === "work" && root.RafiqWork && title) {
+          root.RafiqWork.add({ text: title, who: a.person || "", due: a.date || "" }); count++;
+        } else if (a.type === "home_expense" && root.RafiqHome && amt > 0) {
+          root.RafiqHome.addEntry({ kind: "out", amount: amt, category: "c-other", date: a.date || day, note: title || "مصروف" }); count++;
+        } else if (a.type === "car_expense" && root.RafiqCar && amt > 0) {
+          root.RafiqCar.addExpense({ kind: /بنزين|تفويل/.test(title) ? "k-fuel" : "k-other", amount: amt, date: a.date || day, note: title }); count++;
+        } else if (a.type === "car_odometer" && root.RafiqCar && amt > 0) {
+          root.RafiqCar.updateCar({ odo: Math.round(amt) }); count++;
+        } else if (a.type === "prayer_adhkar" && root.RafiqLife && a.worshipId) {
+          root.RafiqLife.toggleWorship(a.worshipId, day, true); count++;
+        } else if (a.type === "promise" && root.RafiqLife && title) {
+          root.RafiqLife.addPromise({ text: title, person: a.person || "شخص", dir: a.dir === "promised_me" ? "promised_me" : "i_promised", due: a.date || "" }); count++;
+        } else if (a.type === "calendar_event" && root.RafiqCal && title) {
+          if (root.RafiqCal.addFamilyEvent) {
+            root.RafiqCal.addFamilyEvent({ title: title, date: a.date || day, time: a.time || "12:00" }); count++;
+          } else if (root.RafiqLife) {
+            root.RafiqLife.addInbox("موعد: " + title, "ai"); count++;
+          }
+        } else if (a.type === "kid_habit" && root.RafiqKids && title) {
+          var kids = root.RafiqKids.listKids() || [];
+          var kid = kids.filter(function (k) { return k.name === a.kidName || title.indexOf(k.name) >= 0; })[0] || kids[0];
+          if (kid && root.RafiqNotes && root.RafiqNotes.addNote) {
+            root.RafiqNotes.addNote(kid.id, title, "متابعة"); count++;
+          } else if (root.RafiqLife) {
+            root.RafiqLife.addInbox(title, "ai"); count++;
+          }
+        } else if (a.type === "health_log" && root.RafiqLife) {
+          root.RafiqLife.addHealth({ note: title, sleep: a.sleep, date: a.date || day }); count++;
+        } else if (a.type === "learning_log" && root.RafiqLife) {
+          root.RafiqLife.markLearnedToday(title, day); count++;
+        } else if (a.type === "journal" && root.RafiqNotes && title) {
+          root.RafiqNotes.addNote("me", title, "يومية"); count++;
+        } else if (a.type === "sadaqah" && root.RafiqLife) {
+          root.RafiqLife.addSadaqahPledge(title, amt || undefined); count++;
+        } else if (root.RafiqLife && title) {
+          root.RafiqLife.addInbox(title, "ai"); count++;
+        }
+      } catch (e) { /* تجاهل خطأ بند واحد ومتابعة الباقي */ }
+    });
+
+    /* تحديث كل الواجهات */
+    refreshAllViews();
+    return count;
+  }
+
+  function refreshAllViews() {
+    try { if (root.RafiqLifeUI && root.RafiqLifeUI.refresh) root.RafiqLifeUI.refresh(); } catch (e) {}
+    try { if (root.RafiqOverviewUI && root.RafiqOverviewUI.refresh) root.RafiqOverviewUI.refresh(); } catch (e) {}
+    try { if (root.RafiqMeUI && root.RafiqMeUI.refresh) root.RafiqMeUI.refresh(); } catch (e) {}
+    try { if (root.RafiqHomeUI && root.RafiqHomeUI.refresh) root.RafiqHomeUI.refresh(); } catch (e) {}
+    try { if (root.RafiqCarUI && root.RafiqCarUI.refresh) root.RafiqCarUI.refresh(); } catch (e) {}
+    try { if (root.RafiqWorkUI && root.RafiqWorkUI.refresh) root.RafiqWorkUI.refresh(); } catch (e) {}
+    try { if (root.RafiqCalUI && root.RafiqCalUI.refresh) root.RafiqCalUI.refresh(); } catch (e) {}
+    try { if (root.RafiqKidsUI && root.RafiqKidsUI.refresh) root.RafiqKidsUI.refresh(); } catch (e) {}
+    try {
+      /* تحديث تاسكات اليومي والسكور عبر إرسال حدث تغيير بسيط أو إعادة الضغط لو لزم */
+      var day = root.RafiqStore && root.RafiqStore.dayKey(new Date(), root.RafiqStore.getSettings().dayStart);
+      if (root.RafiqStore && $("taskCount")) {
+        var list = root.RafiqStore.getTasks(day);
+        var done = list.filter(function (t) { return t.done; }).length;
+        $("taskCount").textContent = num(done) + " من " + num(list.length);
+      }
+    } catch (e) {}
+  }
+
+  /* ================== ملخص «لخّص يومي» ================== */
+  function openDailyBrief() {
+    var box = $("aiBriefBody");
+    if (!box) return;
+    box.textContent = "";
+    var L = root.RafiqLife;
+    var m = L ? L.personalMetrics() : null;
+    var nextPrayer = ($("nextName") ? $("nextName").textContent : "—") + " · " + ($("countdown") ? $("countdown").textContent : "");
+    var rows = [
+      ["الصلاة الجاية", nextPrayer],
+      ["الصلوات والأذكار اليوم", m ? num(m.todayPrayers) + " من ٥ صلوات · " + num(m.todayAdhkar) + " من ٢ أذكار" : "—"],
+      ["تاسكات اليوم", m ? "خلصت " + num(m.tasksDoneToday) + " · متبقي " + num(m.tasksOpenToday) : "—"],
+      ["الشغل", m ? "أنجزت " + num(m.workDoneWeek) + " هذا الأسبوع" + (m.workLate ? " · متأخر " + num(m.workLate) : "") : "—"],
+      ["الوعود المفتوحة", m ? num(m.promisesOpen) + " وعد" : "٠"],
+      ["سلسلة التعلّم", m ? num(m.learningStreak) + " يوم" : "٠"],
+      ["مستواك الشخصي", m ? "المستوى " + num(m.level) + " (" + m.title + ") · طاقة اليوم " + num(m.hp) + "٪ · التقييم " + m.grade : "—"]
+    ];
+    rows.forEach(function (r) {
+      var d = document.createElement("div");
+      d.className = "ov-kv";
+      var k = document.createElement("span"); k.className = "ov-k"; k.textContent = r[0];
+      var v = document.createElement("span"); v.className = "ov-v"; v.textContent = r[1];
+      d.appendChild(k); d.appendChild(v);
+      box.appendChild(d);
+    });
+    showSheet("sheetAIBrief");
+  }
+
+  /* ================== شاشة بطاقات التأكيد (Confirmation Cards) ================== */
+  var pendingState = { actions: [], rawText: "", question: "", engine: "local" };
+
+  function renderConfirmSheet() {
+    var body = $("aiConfirmList");
+    var qBox = $("aiConfirmQuestion");
+    var badge = $("aiConfirmEngine");
+    if (!body) return;
+    body.textContent = "";
+
+    if (badge) {
+      badge.textContent = pendingState.engine === "gemini" ? "Gemini ذكي" : pendingState.engine === "custom" ? "Endpoint ذكي" : "محلل محلي (أوفلاين)";
+    }
+    if (qBox) {
+      qBox.hidden = !pendingState.question;
+      qBox.textContent = pendingState.question || "";
+    }
+
+    if (!pendingState.actions.length) {
+      var p = document.createElement("p");
+      p.className = "hint";
+      p.textContent = "مفيش بنود جاهزة. تقدر تحفظ النص في «الوارد» للفرز لاحقًا.";
+      body.appendChild(p);
+      return;
+    }
+
+    pendingState.actions.forEach(function (a, idx) {
+      var card = document.createElement("div");
+      card.className = "ai-card";
+
+      var top = document.createElement("div");
+      top.className = "ai-card-top";
+      var sel = document.createElement("select");
+      sel.className = "ai-type-sel";
+      sel.setAttribute("aria-label", "القسم");
+      Object.keys(TYPE_META).forEach(function (k) {
+        var o = document.createElement("option");
+        o.value = k; o.textContent = TYPE_META[k].label;
+        if (k === a.type) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener("change", function () { pendingState.actions[idx].type = sel.value; });
+
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "task-del"; del.textContent = "✕";
+      del.setAttribute("aria-label", "حذف البند");
+      del.addEventListener("click", function () {
+        pendingState.actions.splice(idx, 1);
+        renderConfirmSheet();
+      });
+      top.appendChild(sel); top.appendChild(del);
+      card.appendChild(top);
+
+      var inp = document.createElement("input");
+      inp.type = "text"; inp.className = "ai-card-in";
+      inp.value = a.title || "";
+      inp.placeholder = "الوصف";
+      inp.addEventListener("input", function () { pendingState.actions[idx].title = inp.value; });
+      card.appendChild(inp);
+
+      if (a.type === "home_expense" || a.type === "car_expense" || a.type === "car_odometer" || a.type === "sadaqah" || a.amount > 0) {
+        var numIn = document.createElement("input");
+        numIn.type = "number"; numIn.className = "ai-card-num";
+        numIn.value = a.amount || "";
+        numIn.placeholder = a.type === "car_odometer" ? "العداد (كم)" : "المبلغ (جنيه)";
+        numIn.addEventListener("input", function () { pendingState.actions[idx].amount = Number(numIn.value) || 0; });
+        card.appendChild(numIn);
+      }
+
+      if (a.type === "promise") {
+        var perIn = document.createElement("input");
+        perIn.type = "text"; perIn.className = "ai-card-num";
+        perIn.value = a.person || "";
+        perIn.placeholder = "اسم الشخص";
+        perIn.addEventListener("input", function () { pendingState.actions[idx].person = perIn.value; });
+        card.appendChild(perIn);
+      }
+
+      body.appendChild(card);
+    });
+  }
+
+  function openConfirm(res, rawText) {
+    if (res && res.briefRequested) { openDailyBrief(); return; }
+    pendingState = {
+      actions: (res && Array.isArray(res.actions) ? res.actions : []).slice(),
+      rawText: (res && res.transcript) || rawText || "",
+      question: (res && res.question) || "",
+      engine: (res && res.engine) || "local"
+    };
+    renderConfirmSheet();
+    showSheet("sheetAIConfirm");
+  }
+
+  /* ================== تسجيل الصوت (MediaRecorder + Web Speech API ar-EG) ================== */
+  var voiceState = { active: false, recognition: null, mr: null, chunks: [], stream: null, transcript: "" };
+
+  function stopVoiceCapture(autoSubmit) {
+    voiceState.active = false;
+    var btn = $("aiMicBtn");
+    if (btn) { btn.classList.remove("recording"); btn.setAttribute("aria-pressed", "false"); }
+    var stEl = $("aiCaptureStatus");
+    if (stEl) stEl.textContent = "";
+
+    if (voiceState.recognition) {
+      try { voiceState.recognition.stop(); } catch (e) {}
+      voiceState.recognition = null;
+    }
+    var mr = voiceState.mr;
+    voiceState.mr = null;
+    if (mr && mr.state !== "inactive") {
+      mr._autoSubmit = !!autoSubmit;
+      try { mr.stop(); } catch (e) {}
+    } else {
+      if (voiceState.stream) {
+        try { voiceState.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        voiceState.stream = null;
+      }
+      if (autoSubmit && $("aiCaptureInput") && $("aiCaptureInput").value.trim()) {
+        handleSubmitText($("aiCaptureInput").value.trim(), null);
+      }
+    }
+  }
+
+  function startVoiceCapture() {
+    var SpeechRec = root.SpeechRecognition || root.webkitSpeechRecognition;
+    var cfg = getConfig();
+    var wantAudio = cfg.mode === "hybrid" && cfg.provider === "gemini" && hasCloudKey(cfg) && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && root.MediaRecorder;
+    var inp = $("aiCaptureInput");
+    var btn = $("aiMicBtn");
+    var stEl = $("aiCaptureStatus");
+
+    voiceState.active = true;
+    voiceState.transcript = "";
+    if (btn) { btn.classList.add("recording"); btn.setAttribute("aria-pressed", "true"); }
+    if (stEl) stEl.textContent = "بيسمعك… اتكلم بالعامية واضغط المايك تاني لما تخلص.";
+
+    /* 1. تشغيل Web Speech API للكتابة الفورية (Option 3) */
+    if (SpeechRec) {
+      try {
+        var r = new SpeechRec();
+        r.lang = "ar-EG";
+        r.continuous = true;
+        r.interimResults = true;
+        r.onresult = function (e) {
+          var txt = "";
+          for (var i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript + " ";
+          voiceState.transcript = txt.trim();
+          if (inp) inp.value = voiceState.transcript;
+        };
+        r.onerror = function () { /* لو فشل نعتمد على الصوت المسجل لو موجود */ };
+        r.start();
+        voiceState.recognition = r;
+      } catch (e) {}
+    }
+
+    /* 2. تسجيل Audio Blob لـ Gemini Audio المباشر (Option 1) */
+    if (wantAudio) {
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        if (!voiceState.active) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+        voiceState.stream = stream;
+        voiceState.chunks = [];
+        var mr = new MediaRecorder(stream);
+        voiceState.mr = mr;
+        mr.addEventListener("dataavailable", function (e) { if (e.data && e.data.size) voiceState.chunks.push(e.data); });
+        mr.addEventListener("stop", function () {
+          var blob = voiceState.chunks.length ? new Blob(voiceState.chunks, { type: mr.mimeType || "audio/webm" }) : null;
+          voiceState.chunks = [];
+          try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+          voiceState.stream = null;
+          if (mr._autoSubmit) {
+            var txt = (inp ? inp.value.trim() : "") || voiceState.transcript;
+            handleSubmitText(txt, blob);
+          }
+        });
+        mr.start(500);
+      }).catch(function () {
+        if (!SpeechRec) {
+          stopVoiceCapture(false);
+          toast("محتاج إذن المايك من المتصفح.");
+        }
+      });
+    } else if (!SpeechRec) {
+      stopVoiceCapture(false);
+      toast("المتصفح مش بيدعم الإملاء الصوتي المباشر — اكتب هنا أو أضف Gemini Key للصوت.");
+    }
+  }
+
+  /* ================== معالجة الإرسال (ذكي / محلي / يدوي) ================== */
+  var manualTarget = "auto"; /* auto | task | work | home_expense | car_expense | promise | calendar_event | journal | health_log | inbox */
+
+  function handleSubmitText(text, audioBlob) {
+    var t = String(text || "").trim();
+    if (!t && !audioBlob) return;
+    var cfg = getConfig();
+    var stEl = $("aiCaptureStatus");
+
+    /* لو المستخدم اختار شارة يدوية محددة أو الوضع يدوي صرف */
+    if (manualTarget !== "auto" || cfg.mode === "manual") {
+      var targetType = manualTarget === "auto" ? "task" : manualTarget;
+      var amt = extractNumber(t);
+      openConfirm({ actions: [{ type: targetType, title: t, amount: amt }], question: "", engine: "local" }, t);
+      if ($("aiCaptureInput")) $("aiCaptureInput").value = "";
+      return;
+    }
+
+    if (stEl) stEl.textContent = "جاري التحليل وتوزيع البنود…";
+    analyzeInput(t, audioBlob).then(function (res) {
+      if (stEl) stEl.textContent = "";
+      if ($("aiCaptureInput")) $("aiCaptureInput").value = "";
+      openConfirm(res, t);
+    }).catch(function (err) {
+      if (stEl) stEl.textContent = "";
+      toast(err && err.message ? err.message : "حصلت مشكلة في التحليل.");
+    });
+  }
+
+  /* ================== واجهة إعدادات الذكاء ================== */
+  function renderAISettings() {
+    var cfg = getConfig();
+    if ($("aiSetMode")) $("aiSetMode").value = cfg.mode;
+    if ($("aiSetProvider")) $("aiSetProvider").value = cfg.provider;
+    if ($("aiSetGeminiKey")) $("aiSetGeminiKey").value = cfg.geminiKey || "";
+    if ($("aiSetGeminiModel")) $("aiSetGeminiModel").value = cfg.geminiModel || "gemini-2.5-flash";
+    if ($("aiSetCustomUrl")) $("aiSetCustomUrl").value = cfg.customUrl || "";
+    if ($("aiSetCustomKey")) $("aiSetCustomKey").value = cfg.customKey || "";
+    if ($("aiSetCustomModel")) $("aiSetCustomModel").value = cfg.customModel || "gpt-4o-mini";
+    if ($("aiGeminiFields")) $("aiGeminiFields").hidden = cfg.provider !== "gemini";
+    if ($("aiCustomFields")) $("aiCustomFields").hidden = cfg.provider !== "custom";
+    updateCaptureModeHint();
+  }
+
+  function updateCaptureModeHint() {
+    var cfg = getConfig();
+    var chip = $("aiModeBadge");
+    if (!chip) return;
+    if (cfg.mode === "manual") chip.textContent = "يدوي من مكان واحد";
+    else if (cfg.mode === "local") chip.textContent = "محلي أوفلاين";
+    else chip.textContent = hasCloudKey(cfg) ? "ذكي + محلي" : "محلي (أضف Key للذكاء)";
+  }
+
+  function wire() {
+    var form = $("aiCaptureForm");
+    if (form) {
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (voiceState.active) { stopVoiceCapture(true); return; }
+        var inp = $("aiCaptureInput");
+        handleSubmitText(inp ? inp.value : "", null);
+      });
+    }
+    var mic = $("aiMicBtn");
+    if (mic) {
+      mic.addEventListener("click", function () {
+        if (voiceState.active) stopVoiceCapture(true);
+        else startVoiceCapture();
+      });
+    }
+    var chips = $("aiQuickTargets");
+    if (chips) {
+      chips.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-target]");
+        if (!b) return;
+        manualTarget = b.dataset.target;
+        Array.prototype.forEach.call(chips.querySelectorAll("[data-target]"), function (x) {
+          x.classList.toggle("on", x === b);
+          x.setAttribute("aria-pressed", x === b ? "true" : "false");
+        });
+      });
+    }
+    var briefBtn = $("aiBriefBtn");
+    if (briefBtn) briefBtn.addEventListener("click", openDailyBrief);
+    var headBtn = $("btnQuickAI");
+    if (headBtn) headBtn.addEventListener("click", function () {
+      if (root.RafiqKidsUI && root.RafiqKidsUI.setTab) root.RafiqKidsUI.setTab("today");
+      var inp = $("aiCaptureInput");
+      if (inp) { inp.scrollIntoView({ behavior: "smooth", block: "center" }); inp.focus(); }
+    });
+    var openSet = $("aiOpenSettings");
+    if (openSet) openSet.addEventListener("click", function () { renderAISettings(); showSheet("sheetAISettings"); });
+
+    /* بطاقة التأكيد */
+    var applyBtn = $("aiConfirmApply");
+    if (applyBtn) {
+      applyBtn.addEventListener("click", function () {
+        var c = commitActions(pendingState.actions);
+        hideSheets();
+        toast(c ? "تم حفظ وتوزيع " + num(c) + " بند في أقسام رفيق." : "مفيش بنود اتحفظت.");
+      });
+    }
+    var inboxBtn = $("aiConfirmInbox");
+    if (inboxBtn) {
+      inboxBtn.addEventListener("click", function () {
+        if (root.RafiqLife && pendingState.rawText) root.RafiqLife.addInbox(pendingState.rawText, "capture");
+        hideSheets();
+        refreshAllViews();
+        toast("اتحفظ في الوارد للفرز لاحقًا.");
+      });
+    }
+
+    /* إعدادات الذكاء */
+    var saveSet = $("aiSetSave");
+    if (saveSet) {
+      saveSet.addEventListener("click", function () {
+        saveConfig({
+          mode: $("aiSetMode") ? $("aiSetMode").value : "hybrid",
+          provider: $("aiSetProvider") ? $("aiSetProvider").value : "gemini",
+          geminiKey: $("aiSetGeminiKey") ? $("aiSetGeminiKey").value.trim() : "",
+          geminiModel: $("aiSetGeminiModel") ? $("aiSetGeminiModel").value.trim() || "gemini-2.5-flash" : "gemini-2.5-flash",
+          customUrl: $("aiSetCustomUrl") ? $("aiSetCustomUrl").value.trim() : "",
+          customKey: $("aiSetCustomKey") ? $("aiSetCustomKey").value.trim() : "",
+          customModel: $("aiSetCustomModel") ? $("aiSetCustomModel").value.trim() || "gpt-4o-mini" : "gpt-4o-mini"
+        });
+        updateCaptureModeHint();
+        hideSheets();
+        toast("تم حفظ إعدادات الذكاء على جهازك فقط.");
+      });
+    }
+    var provSel = $("aiSetProvider");
+    if (provSel) {
+      provSel.addEventListener("change", function () {
+        if ($("aiGeminiFields")) $("aiGeminiFields").hidden = provSel.value !== "gemini";
+        if ($("aiCustomFields")) $("aiCustomFields").hidden = provSel.value !== "custom";
+      });
+    }
+    var testBtn = $("aiSetTest");
+    if (testBtn) {
+      testBtn.addEventListener("click", function () {
+        var cfg = {
+          mode: "hybrid",
+          provider: $("aiSetProvider") ? $("aiSetProvider").value : "gemini",
+          geminiKey: $("aiSetGeminiKey") ? $("aiSetGeminiKey").value.trim() : "",
+          geminiModel: $("aiSetGeminiModel") ? $("aiSetGeminiModel").value.trim() || "gemini-2.5-flash" : "gemini-2.5-flash",
+          customUrl: $("aiSetCustomUrl") ? $("aiSetCustomUrl").value.trim() : "",
+          customKey: $("aiSetCustomKey") ? $("aiSetCustomKey").value.trim() : "",
+          customModel: $("aiSetCustomModel") ? $("aiSetCustomModel").value.trim() || "gpt-4o-mini" : "gpt-4o-mini"
+        };
+        if (!hasCloudKey(cfg)) { toast("أضف مفتاح الـ API الأول للاختبار."); return; }
+        testBtn.disabled = true;
+        var p = cfg.provider === "gemini"
+          ? callGemini(cfg, "صليت الفجر وصرفت ١٠٠ جنيه فطار", null)
+          : callCustomOpenAI(cfg, "صليت الفجر وصرفت ١٠٠ جنيه فطار");
+        p.then(function (r) {
+          testBtn.disabled = false;
+          toast("الاتصال نجح! استخرج " + num((r.actions || []).length) + " بند.");
+        }).catch(function (e) {
+          testBtn.disabled = false;
+          toast("فشل الاتصال: " + (e && e.message ? e.message : "تأكد من المفتاح والإنترنت"));
+        });
+      });
+    }
+
+    updateCaptureModeHint();
+  }
+
+  root.RafiqAI = {
+    getConfig: getConfig, saveConfig: saveConfig, parseLocal: parseLocal,
+    analyzeInput: analyzeInput, commitActions: commitActions, openDailyBrief: openDailyBrief,
+    openSettings: function () { renderAISettings(); showSheet("sheetAISettings"); }
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
+  else wire();
+})(typeof globalThis !== "undefined" ? globalThis : this);
