@@ -46,6 +46,17 @@
       });
     } catch (e) { /* مش مشكلة */ }
 
+    /* بنود العمل */
+    try {
+      var WK = window.RafiqWork;
+      (WK && WK.items ? (WK.items() || []) : []).forEach(function (w) {
+        var bits = [WK.kindName(w.kind), WK.statusName(w.status)];
+        if (w.who) bits.push(w.who);
+        if (w.due) bits.push(arDate(w.due));
+        out.push({ group: "العمل", text: w.text, sub: bits.join(" · "), tab: "work" });
+      });
+    } catch (e) { /* مش مشكلة */ }
+
     /* تاسكات اليومي */
     try {
       var S = window.RafiqStore;
