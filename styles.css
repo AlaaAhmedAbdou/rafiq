@@ -1123,3 +1123,21 @@ body{zoom:var(--a11y-zoom,1)}
 .heat-cell.pad{background:transparent;box-shadow:none;pointer-events:none}
 .heat-range.now{color:var(--brand-deep);font-weight:700}
 .heat-grid{justify-content:start}
+
+/* ---------- شاشة عريضة (أكبر من ٩٠٠px) ---------- */
+@media (min-width:900px){
+  .app{max-width:1040px;padding:22px 30px 40px}
+  .tabs{max-width:1040px;border-radius:22px 22px 0 0;padding:9px 14px calc(9px + env(safe-area-inset-bottom))}
+  .tabs button{max-width:220px}
+  .view{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  .view > *{grid-column:1 / -1;min-width:0}
+  .view > .card{grid-column:auto}
+  .view > .view-back{margin:0 0 -8px}
+  #carBody{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  #carBody > *{min-width:0}
+  .card{padding:20px 22px}
+  h1{font-size:25px}
+  .ov-grid{grid-template-columns:1fr 1fr}
+  .home-stats{grid-template-columns:1fr 1fr 1fr}
+  #ovHeat .heat-grid{max-width:none!important}
+}
