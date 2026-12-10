@@ -819,6 +819,23 @@
   <div id="logBody"></div>
 </section>
 
+<section class="sheet tall" id="sheetKidReport" hidden aria-labelledby="kidReportTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="kidReportTitle">تقرير</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <label class="field">
+    <span>النص الجاهز</span>
+    <textarea id="kidReportText" rows="9" readonly></textarea>
+  </label>
+  <div class="two">
+    <a class="btn" id="kidReportWa" href="#" target="_blank" rel="noopener noreferrer">ابعته على واتساب</a>
+    <button class="btn" id="kidReportCopy" type="button">انسخ</button>
+  </div>
+  <p class="hint">التطبيق مابيبعتش حاجة لوحده. إنت اللي بتضغط «ابعته على واتساب» وتختار لمين، أو تنسخ النص وتلصقه فين ما تحب. كله على التجهيز بس.</p>
+</section>
+
 <section class="sheet tall" id="sheetClaim" hidden aria-labelledby="claimTitle" role="dialog" aria-modal="true">
   <div class="sheet-grab"></div>
   <div class="sheet-head">
@@ -1531,6 +1548,7 @@
 <script src="js/a11y.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/scan.js"></script>
+<script src="js/kid-report.js"></script>
 <script src="js/heat.js"></script>
 <script src="js/overview.js"></script>
 <script src="js/me.js"></script>
