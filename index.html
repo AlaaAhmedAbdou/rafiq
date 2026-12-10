@@ -359,6 +359,34 @@
     </div>
   </div>
 
+  <div class="view" id="viewWork" hidden>
+    <div class="view-back"><button class="link-btn" type="button" data-back="overview">‹ نظرة</button></div>
+    <section class="card">
+      <div class="card-head">
+        <h2>العمل</h2>
+        <div class="head-actions" id="workTabs"></div>
+      </div>
+      <div class="home-stats" id="workSummary"></div>
+      <p class="hint" id="workLine">—</p>
+      <form id="workForm" autocomplete="off">
+        <div class="add-row">
+          <input id="workInput" type="text" maxlength="200" placeholder="مهمة شغل جديدة…" aria-label="بند شغل جديد" enterkeyhint="done">
+        </div>
+        <div class="two wk-extra">
+          <label class="field"><span>الجهة / الشخص</span><input id="workWho" type="text" maxlength="40" autocomplete="off" placeholder="اختياري"></label>
+          <label class="field"><span>الميعاد</span><input id="workDue" type="date"></label>
+        </div>
+        <div class="two wk-actions">
+          <button class="btn primary" type="submit">ضيف في العمل</button>
+          <button class="btn" id="workMeeting" type="button">اجتماع / مكالمة</button>
+        </div>
+      </form>
+      <ul class="home-list wk-list" id="workList"></ul>
+      <p class="empty" id="workEmpty">لسه مفيش بنود هنا. اكتب بند فوق واضغط «ضيف في العمل».</p>
+      <p class="hint">مساحة العمل مستقلة عن البيت: مفيش مصاريف بيت ولا مواعيد بيت بتتخلط فيها، ومفيش مقارنة ولا ترتيب. كل حاجة على الجهاز.</p>
+    </section>
+  </div>
+
   <div class="view" id="viewFamily" hidden>
     <div class="view-back"><button class="link-btn" type="button" data-back="overview">‹ نظرة</button></div>
     <section class="card">
@@ -1368,6 +1396,8 @@
 <script src="js/cal.js"></script>
 <script src="js/home-store.js"></script>
 <script src="js/debts-store.js"></script>
+<script src="js/work-store.js"></script>
+<script src="js/work.js"></script>
   <script src="js/lock-store.js"></script>
   <script src="js/search.js"></script>
 <script src="js/home.js"></script>
