@@ -19,6 +19,8 @@
   }
 
   function pad(v) { return String(v).padStart(2, "0"); }
+  /* التواريخ بأرقام عربي-هندية زي باقي التطبيق */
+  function arDate(k) { return String(k || "").replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[Number(d)]; }); }
   function dateKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   function monthKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
 
@@ -38,7 +40,7 @@
       (T && T.all ? (T.all() || []) : []).forEach(function (t) {
         var bits = [];
         if (T.listName) bits.push(T.listName(t.listId));
-        if (t.due) bits.push(t.due);
+        if (t.due) bits.push(arDate(t.due));
         if (t.done) bits.push("خلصت");
         out.push({ group: "المهام", text: t.text, sub: bits.join(" · "), tab: "me" });
       });
@@ -54,7 +56,7 @@
         (S.getTasks(k) || []).forEach(function (t) {
           if (seen[t.text]) return;
           seen[t.text] = true;
-          out.push({ group: "تاسكات اليومي", text: t.text, sub: k, tab: "today" });
+          out.push({ group: "تاسكات اليومي", text: t.text, sub: arDate(k), tab: "today" });
         });
       }
     } catch (e) { /* مش مشكلة */ }
@@ -68,7 +70,7 @@
         Object.keys(months).forEach(function (mk) {
           (H.entries(mk) || []).forEach(function (e) {
             var label = (e.kind === "in" ? "دخل " : "مصروف ") + num(e.amount) + " ج";
-            out.push({ group: "المصاريف", text: e.note || "حركة", sub: label + (e.date ? " · " + e.date : ""), tab: "home" });
+            out.push({ group: "المصاريف", text: e.note || "حركة", sub: label + (e.date ? " · " + arDate(e.date) : ""), tab: "home" });
           });
         });
       }
