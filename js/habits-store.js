@@ -75,7 +75,8 @@
     return {
       id: typeof h.id === "string" && h.id ? h.id.slice(0, 30) : newId("h"),
       name: name,
-      goal: Math.max(0, Math.min(31, Number(h.goal) || 0))
+      goal: Math.max(0, Math.min(31, Number(h.goal) || 0)),
+      scope: h.scope === "me" ? "me" : ""
     };
   }
   function normCategory(c) {
@@ -112,14 +113,29 @@
     if (raw) return false;
     return saveLib({ version: VERSION, categories: defaultCategories() });
   }
-  function categories() { return readLib().categories; }
-  function habits() {
+  /* شاشة الأولاد بتشوف المكتبة المشتركة بس؛ «أنا» بيشوف الكل */
+  function categories(scope) {
+    var cats = readLib().categories;
+    if (scope === "me") return cats;
+    return cats.map(function (c) {
+      return { id: c.id, name: c.name, habits: c.habits.filter(function (h) { return h.scope !== "me"; }) };
+    });
+  }
+  /* العادات الشخصية (scope:"me") متظهرش في شاشة الأولاد، والعكس */
+  function habits(scope) {
     var out = [];
-    categories().forEach(function (c) { c.habits.forEach(function (h) { out.push({ cat: c.id, catName: c.name, habit: h }); }); });
+    var wantMe = scope === "me";
+    categories(scope).forEach(function (c) {
+      c.habits.forEach(function (h) {
+        if (!wantMe && h.scope === "me") return;
+        out.push({ cat: c.id, catName: c.name, habit: h });
+      });
+    });
     return out;
   }
+  function scopeOf(kidId) { return kidId === "me" ? "me" : ""; }
   function habitById(id) {
-    var all = habits();
+    var all = habits("me");
     for (var i = 0; i < all.length; i++) if (all[i].habit.id === id) return all[i];
     return null;
   }
@@ -158,8 +174,8 @@
     saveLib(lib);
     return c;
   }
-  function addHabit(catId, name, goal) {
-    var h = normHabit({ name: name, goal: goal });
+  function addHabit(catId, name, goal, scope) {
+    var h = normHabit({ name: name, goal: goal, scope: scope });
     if (!h) return null;
     var lib = readLib(), cat = null;
     lib.categories.forEach(function (c) { if (c.id === catId) cat = c; });
@@ -258,11 +274,12 @@
     kidWrite(kidId, doc);
     return { done: i < 0, day: dayKey, habit: habitId };
   }
-  function totalHabits() { return habits().length; }
+  function totalHabits(scope) { return habits(scope).length; }
   function dayScore(kidId, dayKey) {
-    var total = totalHabits();
+    var sc = scopeOf(kidId);
+    var total = totalHabits(sc);
     var doc = kidRead(kidId);
-    var done = (doc.log[dayKey] || []).filter(function (id) { return !!habitById(id); }).length;
+    var done = (doc.log[dayKey] || []).filter(function (id) { var h = habitById(id); return !!h && (sc === "me" || h.habit.scope !== "me"); }).length;
     return { day: dayKey, done: done, total: total, pct: total ? Math.round((done / total) * 100) : 0 };
   }
   function weekScore(kidId, today) {
@@ -292,7 +309,7 @@
     return { habit: h.habit, catName: h.catName, done: done, goal: goal, pct: goal ? Math.min(100, Math.round((done / goal) * 100)) : 0 };
   }
   function monthAll(kidId, today) {
-    return habits().map(function (x) { return monthProgress(kidId, x.habit.id, today); }).filter(Boolean);
+    return habits(scopeOf(kidId)).map(function (x) { return monthProgress(kidId, x.habit.id, today); }).filter(Boolean);
   }
   function monthScore(kidId, today) {
     var rows = monthAll(kidId, today);
@@ -320,7 +337,7 @@
     return c;
   }
   function counters(kidId, today) {
-    return habits().map(function (x) {
+    return habits(scopeOf(kidId)).map(function (x) {
       return { habit: x.habit, catName: x.catName, streak: streak(kidId, x.habit.id, today), total: totalCount(kidId, x.habit.id) };
     });
   }
