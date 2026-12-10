@@ -89,6 +89,7 @@
     var actions = el("div", "pt-actions");
     actions.appendChild(btn("سجّل عمل", "pt-log", { kid: doc.id }));
     actions.appendChild(btn("اطلب مكافأة", "pt-claim", { kid: doc.id }));
+    actions.appendChild(btn("تقرير", "pt-report", { kid: doc.id }));
     wrap.appendChild(actions);
 
     /* النجوم: كل نجمة بلونها وقيمتها */
@@ -1048,6 +1049,10 @@
           P.restoreEntry(b.dataset.kid, rem.entry, rem.index);
           refreshAll();
         });
+        return;
+      }
+      if (act === "pt-report") {
+        if (window.RafiqKidReport) window.RafiqKidReport.open(b.dataset.kid);
         return;
       }
       if (act === "pt-claim-one") {
