@@ -21,8 +21,13 @@
   /* ---------- تبويبات ---------- */
   var TAB_KEY = "rafiq.tab.v1";
   var VIEWS = { today: "viewToday", overview: "viewOverview", me: "viewMe", kids: "viewKids", cal: "viewCal", home: "viewHome", car: "viewCar", family: "viewFamily", traits: "viewTraits", habits: "viewHabits" };
-  function setTab(which) {
+  function setTab(which, skipLock) {
     if (!VIEWS[which]) which = "today";
+    /* القفل الاختياري: قسم مقفول بيطلب الرقم الأول */
+    if (!skipLock && window.RafiqLock && window.RafiqLock.needsPin(which)) {
+      window.RafiqLock.askPin(function () { setTab(which, true); });
+      return;
+    }
     Object.keys(VIEWS).forEach(function (k) {
       var el = $(VIEWS[k]);
       if (el) el.hidden = k !== which;
@@ -769,6 +774,8 @@
   try { saved = localStorage.getItem(TAB_KEY); } catch (e) { saved = null; }
   /* لو آخر شاشة كانت قسم من الأقسام، نفتح «نظرة» بدل تاب مش موجود */
   if (saved !== "today" && saved !== "overview" && saved !== "me") saved = "overview";
+  /* لو آخر شاشة كانت مقفولة، نفتح «نظرة» بدل ما نسأل الرقم على طول */
+  if (saved && window.RafiqLock && window.RafiqLock.needsPin(saved)) saved = "overview";
   setTab(VIEWS[saved] ? saved : "today");
   refreshKids();
 
