@@ -248,13 +248,114 @@
       li.appendChild(el("span", "task-text", x.habit.name));
       var st = 0;
       try { st = h.streak(ME, x.habit.id, new Date()); } catch (e) { st = 0; }
-      if (st > 1) li.appendChild(el("span", "kid-points", n(st)));
+      if (st > 1) li.appendChild(el("span", "kid-points", n(st) + " يوم"));
       ul.appendChild(li);
     });
   }
 
+  /* ---------- تقريري: أسبوع/شهر ---------- */
+  var repState = { range: "week" };
+
+  function pad2(v) { return String(v).padStart(2, "0"); }
+  function keyOf(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+
+  function reportDays() {
+    var today = new Date();
+    var n = repState.range === "month" ? today.getDate() : 7;
+    var out = [];
+    for (var i = n - 1; i >= 0; i--) {
+      var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      out.push({ date: d, key: keyOf(d) });
+    }
+    return out;
+  }
+
+  function moneyIn(days) {
+    var H = window.RafiqHome;
+    if (!H || !H.entries) return null;
+    var months = {};
+    days.forEach(function (x) { months[H.monthKey(x.date)] = true; });
+    var rows = [];
+    Object.keys(months).forEach(function (m) {
+      try { rows = rows.concat(H.entries(m) || []); } catch (e) { /* مش مشكلة */ }
+    });
+    var from = days[0].key, to = days[days.length - 1].key;
+    var outSum = 0, inSum = 0, count = 0;
+    rows.forEach(function (e) {
+      if (!e || !e.date || e.date < from || e.date > to) return;
+      if (e.kind === "in") inSum += Number(e.amount) || 0;
+      else outSum += Number(e.amount) || 0;
+      count++;
+    });
+    return { out: outSum, inn: inSum, left: inSum - outSum, count: count };
+  }
+
+  function moodWord(id) {
+    var st = S();
+    return st && st.moodLabel ? st.moodLabel(id) : "";
+  }
+
+  function kvRow(k, v) {
+    var line = el("div", "ov-kv");
+    line.appendChild(el("span", "ov-k", k));
+    line.appendChild(el("span", "ov-v", v));
+    return line;
+  }
+
+  function renderReport() {
+    var box = $("meReport");
+    if (!box) return;
+    var st = S(), h = HB();
+    var days = reportDays();
+    box.textContent = "";
+
+    var done = 0, total = 0, activeDays = 0, moodDays = 0, moodCount = {};
+    days.forEach(function (x) {
+      var sc = null;
+      try { sc = st && st.score ? st.score(x.key) : null; } catch (e) { sc = null; }
+      if (sc) {
+        done += sc.done || 0;
+        total += sc.total || 0;
+        if ((sc.done || 0) > 0 || sc.hasMood) activeDays++;
+        if (sc.hasMood && sc.moodId) { moodDays++; moodCount[sc.moodId] = (moodCount[sc.moodId] || 0) + 1; }
+      }
+    });
+
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    box.appendChild(kvRow("المهام", total ? n(done) + " من " + n(total) + " (" + n(pct) + "٪)" : "مفيش مهام في الفترة دي"));
+
+    var topMood = "", topCount = 0;
+    Object.keys(moodCount).forEach(function (k) { if (moodCount[k] > topCount) { topCount = moodCount[k]; topMood = k; } });
+    box.appendChild(kvRow("المزاج", moodDays ? "أغلب الأيام «" + moodWord(topMood) + "» · مسجّل " + n(moodDays) + " يوم" : "لسه مفيش مزاج متسجل"));
+
+    var marks = 0, habitDays = 0, best = 0;
+    if (h) {
+      days.forEach(function (x) {
+        var sc = h.dayScore(ME, x.key);
+        marks += sc.done || 0;
+        if (sc.done > 0) habitDays++;
+      });
+      (h.habits("me") || []).forEach(function (x) {
+        var s2 = h.streak(ME, x.habit.id, new Date());
+        if (s2 > best) best = s2;
+      });
+    }
+    box.appendChild(kvRow("العادات", marks ? n(marks) + " علامة في " + n(habitDays) + " يوم · أطول ستريك " + n(best) + " يوم" : "لسه مفيش علامات"));
+
+    var m = moneyIn(days);
+    if (m) {
+      box.appendChild(kvRow("الفلوس", "مصروف " + n(Math.round(m.out)) + " ج · دخل " + n(Math.round(m.inn)) + " ج · فاضل " + n(Math.round(m.left)) + " ج"));
+    }
+    box.appendChild(kvRow("أيام فيها نشاط", n(activeDays) + " من " + n(days.length)));
+
+    var wb = $("meRepWeek"), mb = $("meRepMonth");
+    if (wb) { wb.setAttribute("aria-pressed", repState.range === "week" ? "true" : "false"); wb.classList.toggle("on", repState.range === "week"); }
+    if (mb) { mb.setAttribute("aria-pressed", repState.range === "month" ? "true" : "false"); mb.classList.toggle("on", repState.range === "month"); }
+  }
+
   function refresh() {
     try { renderTiles(); } catch (e) { /* مش مشكلة */ }
+    try { renderReport(); } catch (e) { /* مش مشكلة */ }
     try { renderHabits(); } catch (e) { /* مش مشكلة */ }
     try { renderTasks(); } catch (e) { /* مش مشكلة */ }
     try { renderTasks2(); } catch (e) { /* مش مشكلة */ }
@@ -285,6 +386,9 @@
     if (b3) b3.addEventListener("click", openGoals);
     var b4 = $("btnMeTasks2");
     if (b4) b4.addEventListener("click", openTasks);
+    var rw = $("meRepWeek"), rm = $("meRepMonth");
+    if (rw) rw.addEventListener("click", function () { repState.range = "week"; renderReport(); });
+    if (rm) rm.addEventListener("click", function () { repState.range = "month"; renderReport(); });
     var hf = $("meHabitForm");
     if (hf) {
       hf.addEventListener("submit", function (e) {
