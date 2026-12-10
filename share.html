@@ -58,6 +58,8 @@
   #shareUrlLine span{display:block;font-size:12px;color:var(--ink-soft)}
   .divider{height:0;border:0;border-top:1.5px dashed var(--line-soft);margin:16px 0}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .two.one-row{grid-template-columns:1fr;margin-top:10px}
+  .btn.work{border-color:var(--green);color:var(--green-dark);background:var(--green-soft)}
   .btn{
     display:flex;align-items:center;justify-content:center;
     font:inherit;font-size:15px;font-weight:700;
@@ -112,6 +114,9 @@
         <button class="btn primary" id="shareTask" type="button">حوّلها لمهمة</button>
         <button class="btn" id="shareNote" type="button">حوّلها لملاحظة</button>
       </div>
+      <div class="two one-row">
+        <button class="btn work" id="shareWork" type="button">حوّلها لعمل</button>
+      </div>
       <hr class="divider">
       <p class="hint">المهمة بتروح «مهامي» والملاحظة بتروح «ملاحظاتي». كله على الجهاز ومفيش حاجة بتطلع لأي مكان.</p>
       <p class="done" id="shareDone" hidden></p>
@@ -122,6 +127,7 @@
 
 <script src="js/tasks2-store.js"></script>
 <script src="js/notes-store.js"></script>
+<script src="js/work-store.js"></script>
 <script>
 (function () {
   "use strict";
@@ -171,6 +177,15 @@
     var made = T && T.add ? T.add(v, { listId: "inbox" }) : null;
     if (!made) { say("مش قادر أحفظ المهمة.", false); return; }
     done("اتضافت مهمة في مهامي.");
+  });
+
+  $("shareWork").addEventListener("click", function () {
+    var W = window.RafiqWork;
+    var v = String($("shareText").value || "").trim();
+    if (!v) { say("اكتب حاجة الأول.", false); return; }
+    var made = W && W.add ? W.add({ text: v.slice(0, 200), kind: "task", ref: url || "" }) : null;
+    if (!made) { say("مش قادر أحفظ بند العمل.", false); return; }
+    done("اتضاف بند في قسم العمل.");
   });
 
   $("shareNote").addEventListener("click", function () {
