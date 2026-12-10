@@ -520,8 +520,31 @@
     }
   }
 
+  /* تنبيه هادي لو عدى أسبوع من غير نسخة احتياطية */
+  function renderBackupNote() {
+    var box = $("ovBackupNote");
+    if (!box) return;
+    var L = window.RafiqLock;
+    var d = L && L.reminderLine ? L.reminderLine() : null;
+    if (d === null) { box.hidden = true; return; }
+    box.hidden = false;
+    box.textContent = "";
+    var t = document.createElement("span");
+    t.textContent = "آخر نسخة احتياطية كانت من " + num0(d) + " يوم. خد نسخة عشان بياناتك تفضل في أمان.";
+    box.appendChild(t);
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "link-btn";
+    b.textContent = "البيانات";
+    b.addEventListener("click", function () {
+      if (window.RafiqUI && window.RafiqUI.showSheet) window.RafiqUI.showSheet("sheetData");
+    });
+    box.appendChild(b);
+  }
+
   function refresh() {
     var now = new Date();
+    try { renderBackupNote(); } catch (e) { /* مش مشكلة */ }
     try {
       var st = S();
       var label = $("ovDate");
