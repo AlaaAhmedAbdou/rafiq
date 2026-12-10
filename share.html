@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رفيق — من مشاركة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+      <rect x="1" y="1" width="38" height="38" rx="12" fill="currentColor" opacity=".12"/>
+      <path d="M13 28V17.5c0-3.6 2.6-6 6-6 2.2 0 4 1 5 2.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="27.5" cy="27.5" r="2.2" fill="currentColor"/>
+    </svg>
+    <div>
+      <h1>رفيق</h1>
+      <p class="sub">من مشاركة</p>
+    </div>
+  </div>
+</header>
+
+<main id="appMain">
+  <section class="card">
+    <div class="card-head">
+      <h2>اللي جالك من بره</h2>
+      <span class="count" id="shareFrom">—</span>
+    </div>
+    <label class="field">
+      <span>النص</span>
+      <textarea id="shareText" rows="4" maxlength="2000" aria-label="النص المشارك"></textarea>
+    </label>
+    <p class="hint" id="shareUrlLine" hidden></p>
+    <div class="two">
+      <button class="btn primary" id="shareTask" type="button">حوّلها لمهمة</button>
+      <button class="btn" id="shareNote" type="button">حوّلها لملاحظة</button>
+    </div>
+    <p class="hint">المهمة بتروح «مهامي» والملاحظة بتروح «ملاحظاتي». كله على الجهاز ومفيش حاجة بتطلع لأي مكان.</p>
+    <p class="hint" id="shareDone" hidden></p>
+    <a class="btn wide" href="index.html">افتح رفيق</a>
+  </section>
+</main>
+
+<script src="js/tasks2-store.js"></script>
+<script src="js/notes-store.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var title = params.get("title") || "";
+  var text = params.get("text") || "";
+  var url = params.get("url") || "";
+  var body = [title, text].filter(Boolean).join(" — ");
+  if (url && body.indexOf(url) < 0) body = body ? body + " " + url : url;
+  $("shareText").value = body.slice(0, 2000);
+  $("shareFrom").textContent = title ? title.slice(0, 24) : "مشاركة";
+  if (url) {
+    var line = $("shareUrlLine");
+    line.hidden = false;
+    line.textContent = "الرابط: " + url.slice(0, 120);
+  }
+
+  function done(msg) {
+    var d = $("shareDone");
+    d.hidden = false;
+    d.textContent = msg;
+    setTimeout(function () { location.href = "index.html"; }, 1400);
+  }
+
+  $("shareTask").addEventListener("click", function () {
+    var T = window.RafiqTasks;
+    var v = String($("shareText").value || "").trim();
+    if (!v) { $("shareDone").hidden = false; $("shareDone").textContent = "اكتب حاجة الأول."; return; }
+    var made = T && T.add ? T.add(v, { listId: "inbox" }) : null;
+    if (!made) { $("shareDone").hidden = false; $("shareDone").textContent = "مش قادر أحفظ المهمة."; return; }
+    done("اتضافت مهمة في مهامي.");
+  });
+
+  $("shareNote").addEventListener("click", function () {
+    var N = window.RafiqNotes;
+    var v = String($("shareText").value || "").trim();
+    if (!v) { $("shareDone").hidden = false; $("shareDone").textContent = "اكتب حاجة الأول."; return; }
+    var made = N && N.addNote ? N.addNote("me", v) : null;
+    if (!made) { $("shareDone").hidden = false; $("shareDone").textContent = "مش قادر أحفظ الملاحظة."; return; }
+    done("اتضافت ملاحظة في ملاحظاتي.");
+  });
+})();
+</script>
+</body>
+</html>
