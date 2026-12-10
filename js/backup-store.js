@@ -64,7 +64,11 @@
     });
     /* مساحتي: مستند معزول بيتحفظ لوحده، ومش تابع لأي ولد */
     if (N() && N().payload) {
-      data.me = { notes: N().payload("me", "أنا"), goals: G() && G().payload ? G().payload("me", "أنا") : null };
+      data.me = {
+        notes: N().payload("me", "أنا"),
+        goals: G() && G().payload ? G().payload("me", "أنا") : null,
+        habits: H() && H().payload ? H().payload("me", "أنا") : null
+      };
     }
     if (PT() && PT().payload) data.ptasks = PT().payload();
     if (Home() && Home().payload) data.home = Home().payload();
@@ -133,7 +137,12 @@
       var mn = me.notes && me.notes.data && Array.isArray(me.notes.data.notes) ? me.notes.data.notes.length : 0;
       var md = me.notes && me.notes.data && Array.isArray(me.notes.data.diary) ? me.notes.data.diary.length : 0;
       var mg = me.goals && me.goals.data && Array.isArray(me.goals.data.goals) ? me.goals.data.goals.length : 0;
-      return { rows: [["ملاحظات", n(mn)], ["صفحات يوم", n(md)], ["أهداف", n(mg)]], total: mn + md + mg };
+      var mh = 0;
+      try {
+        var hlog = me.habits && me.habits.data && me.habits.data.log ? me.habits.data.log : {};
+        Object.keys(hlog).forEach(function (k) { mh += (hlog[k] || []).length; });
+      } catch (e) { mh = 0; }
+      return { rows: [["ملاحظات", n(mn)], ["صفحات يوم", n(md)], ["أهداف", n(mg)], ["علامات عاداتك", n(mh)]], total: mn + md + mg + mh };
     }
     if (id === "ptasks") {
       var pt = data.ptasks && data.ptasks.data ? data.ptasks.data : {};
@@ -249,9 +258,9 @@
       if (added) out.done.push(SECTIONS.filter(function (x) { return x.id === id; })[0].name + " (" + n(added) + ")");
     });
     if (want("me") && data.me) {
-      var meMod = { notes: N(), goals: G() };
+      var meMod = { notes: N(), goals: G(), habits: H() };
       var meAdded = 0;
-      ["notes", "goals"].forEach(function (k) {
+      ["notes", "goals", "habits"].forEach(function (k) {
         var mod = meMod[k];
         var doc = data.me[k];
         if (!mod || !doc || !mod.parseImport || !mod.applyImport) return;
