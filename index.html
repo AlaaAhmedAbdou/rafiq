@@ -142,6 +142,7 @@
         <span class="count" id="ovDate">—</span>
       </div>
       <div class="home-stats ov-tiles" id="ovTiles"></div>
+      <div class="ov-note" id="ovBackupNote" hidden></div>
     </section>
 
     <section class="card">
@@ -471,6 +472,8 @@
       <button class="btn primary" id="btnBackupAll" type="button">نزّل النسخة الشاملة</button>
       <button class="btn" id="btnBackupShare" type="button">ابعت النسخة</button>
     </div>
+    <button class="btn wide" id="btnBackupEnc" type="button">نسخة مشفرة بكلمة سر</button>
+    <p class="hint">لو الملف هيتحفظ على درايف أو يتبعت على واتساب، اقفله بكلمة سر. التشفير بيحصل على تليفونك، ومفيش كلمة سر بتطلع من الجهاز.</p>
     <button class="btn wide" id="btnBackupRestore" type="button">استرجع من نسخة شاملة</button>
     <input type="file" id="backupFileInput" accept=".json,application/json" hidden>
   </div>
@@ -478,6 +481,48 @@
     <h3>آخر نسخة أمان</h3>
     <p class="hint" id="safetyNote">—</p>
     <button class="btn small" id="btnSafety" type="button">تنزيلها</button>
+  </div>
+</section>
+
+<section class="sheet" id="sheetLock" hidden aria-labelledby="sheetLockTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="sheetLockTitle">القسم مقفول</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <p class="hint">اكتب الرقم السري عشان تفتح القسم ده.</p>
+  <form id="lockForm" autocomplete="off">
+    <label class="field">
+      <span>الرقم السري</span>
+      <input id="lockPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="٤ لـ٦ أرقام" aria-label="الرقم السري">
+    </label>
+    <p class="err" id="lockErr" hidden></p>
+    <div class="two">
+      <button class="btn primary" type="submit">افتح</button>
+      <button class="btn" id="lockCancel" type="button">رجوع</button>
+    </div>
+  </form>
+</section>
+
+<section class="sheet" id="sheetPass" hidden aria-labelledby="sheetPassTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="sheetPassTitle">كلمة سر النسخة</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <p class="hint" id="passHint">كلمة السر دي بتتقفل بيها النسخة. احفظها في مكان تعرفه، لأن مفيش استرجاع لو ضاعت.</p>
+  <label class="field">
+    <span>كلمة السر</span>
+    <input id="passInput" type="password" maxlength="60" autocomplete="new-password" aria-label="كلمة السر">
+  </label>
+  <label class="field" id="passConfirmWrap">
+    <span>تأكيد كلمة السر</span>
+    <input id="passConfirm" type="password" maxlength="60" autocomplete="new-password" aria-label="تأكيد كلمة السر">
+  </label>
+  <p class="err" id="passErr" hidden></p>
+  <div class="two">
+    <button class="btn primary" id="passOk" type="button">تمام</button>
+    <button class="btn" id="passCancel" type="button">إلغاء</button>
   </div>
 </section>
 
@@ -571,6 +616,22 @@
     </label>
     <p class="hint" id="setRemNote">كل تنبيه ليه وقته، وتقدر تقفله لوحده. كله على الجهاز ومفيش أي إرسال خارجي.</p>
     <div id="setRemBody"></div>
+  </div>
+
+  <div class="sheet-block">
+    <h3>القفل</h3>
+    <p class="hint" id="lockNote">القفل مقفول. لما تفعّله، الأقسام اللي تختارها بتطلب رقم سري.</p>
+    <label class="field">
+      <span>رقم سري (٤ لـ٦ أرقام)</span>
+      <input id="lockNewPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="اكتب رقم جديد" aria-label="رقم سري جديد">
+    </label>
+    <button class="btn small" id="lockSavePin" type="button">احفظ الرقم</button>
+    <label class="check-row">
+      <input type="checkbox" id="lockEnabled">
+      <span>فعّل القفل</span>
+    </label>
+    <div id="lockSections"></div>
+    <p class="hint">الرقم بيتحفظ كبصمة على الجهاز، مش كأرقام مكشوفة. ولو نسيته، مفيش استرجاع — بس بياناتك بتفضل زي ما هي.</p>
   </div>
 
   <button class="btn primary wide" type="button" data-close>تم</button>
@@ -1289,6 +1350,7 @@
 <script src="js/cal.js"></script>
 <script src="js/home-store.js"></script>
 <script src="js/debts-store.js"></script>
+  <script src="js/lock-store.js"></script>
 <script src="js/home.js"></script>
 <script src="js/car-store.js"></script>
 <script src="js/car.js"></script>
