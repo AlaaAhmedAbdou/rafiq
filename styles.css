@@ -1063,3 +1063,8 @@ body{zoom:var(--a11y-zoom,1)}
 #meHabitList .task{padding:8px 2px}
 #meHabitList .task-text{font-size:13.5px}
 #meHabitList .task .kid-points{flex:0 0 auto;font-size:11px}
+.link-btn[aria-pressed="true"],.link-btn.on{background:var(--brand-wash);color:var(--brand-deep);border-color:var(--brand)}
+/* تقريري: القيمة الطويلة تنزل سطر تحت بدل ما تتداخل مع العنوان */
+#meReport .ov-kv{align-items:flex-start;flex-wrap:wrap}
+#meReport .ov-k{flex:0 0 auto}
+#meReport .ov-v{flex:1 1 auto;min-width:0;text-align:end;white-space:normal;overflow-wrap:anywhere}
