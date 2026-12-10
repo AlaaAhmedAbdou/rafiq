@@ -1,6 +1,7 @@
 /* رفيق — خريطة أيام السنة في «نظرة».
-   شبكة أيام آخر ١٢ شهر، مقسومة ٤ أرباع، كل مربع يوم، ولونه بيغمق
-   على قد اللي اتعمل فيه (مهام اليومي + عاداتك + تاسكاتك + المزاج).
+   ١٢ شهر كاملة مقسومة أربع أرباع (كل ربع ٣ شهور متتالية)، وكل مربع يوم،
+   ولونه بيغمق على قد اللي اتعمل فيه (مهام اليومي + عاداتك + تاسكاتك + المزاج).
+   وبعد الأرباع بيجي الشهر الحالي (اللي لسه مكمّل) في بلوك صغير لوحده.
    من غير أي مقارنة ولا ترتيب، وكل حاجة بتتحسب على الجهاز من بياناتك. */
 (function () {
   "use strict";
@@ -10,16 +11,19 @@
   function num(v) { return AR.format(v); }
   var ARD = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" });
   var ARM = new Intl.DateTimeFormat("ar-EG", { month: "long" });
+  var ARMY = new Intl.DateTimeFormat("ar-EG", { month: "long", year: "numeric" });
 
   function pad(v) { return String(v).padStart(2, "0"); }
   function keyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function startOfMonth(d, offset) { return new Date(d.getFullYear(), d.getMonth() + (offset || 0), 1); }
+  function endOfMonth(d) { return new Date(d.getFullYear(), d.getMonth() + 1, 0); }
+  function sameMonth(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth(); }
 
   /* ---------- عدّ النشاط لكل يوم ---------- */
   function buildCounts(now) {
     var counts = {};
     function bump(k, v) { if (!k) return; counts[k] = (counts[k] || 0) + (v || 1); }
 
-    /* تاسكات اليومي (اللي في «اليومي») */
     try {
       var S = window.RafiqStore;
       if (S && S.getTasks && S.getMood) {
@@ -33,7 +37,6 @@
       }
     } catch (e) { /* مش مشكلة */ }
 
-    /* عاداتك الشخصية */
     try {
       var HB = window.RafiqHabits;
       if (HB && HB.kidRead) {
@@ -43,7 +46,6 @@
       }
     } catch (e) { /* مش مشكلة */ }
 
-    /* تاسكاتي (قوايم وتواريخ) اللي خلصت */
     try {
       var T = window.RafiqTasks;
       if (T && T.all) {
@@ -66,6 +68,61 @@
     return 4;
   }
 
+  /* بلوك واحد = مدة من أول يوم لآخر يوم، الأسبوع فيه بيبدأ السبت */
+  function blockOf(from, to, counts, todayKey, stats) {
+    var grid = document.createElement("div");
+    grid.className = "heat-grid";
+
+    var day = new Date(from.getTime());
+    while (day.getDay() !== 6) day.setDate(day.getDate() - 1); /* نرجع لأقرب سبت */
+
+    var cols = 0;
+    var cellCount = 0;
+    var cells = [];
+    while (day <= to) {
+      cols++;
+      for (var r = 0; r < 7; r++) {
+        var inRange = day >= from && day <= to;
+        var future = day > new Date();
+        var k = keyOf(day);
+        var v = inRange && !future ? (counts[k] || 0) : 0;
+        if (inRange && !future && v > 0) { stats.activeDays++; stats.totalMarks += v; }
+        cells.push({ date: new Date(day.getTime()), key: k, v: v, inRange: inRange, future: future, today: k === todayKey });
+        day.setDate(day.getDate() + 1);
+        cellCount++;
+      }
+    }
+    grid.style.gridTemplateColumns = "repeat(" + cols + ", 1fr)";
+    grid.style.maxWidth = (cols * 26 + Math.max(0, cols - 1) * 3) + "px";
+
+    cells.forEach(function (cell) {
+      if (!cell.inRange) {
+        var gap = document.createElement("span");
+        gap.className = "heat-cell pad";
+        gap.setAttribute("aria-hidden", "true");
+        grid.appendChild(gap);
+        return;
+      }
+      var el = document.createElement("button");
+      el.type = "button";
+      el.className = "heat-cell lv" + levelOf(cell.v) + (cell.future ? " future" : "") + (cell.today ? " today" : "");
+      el.setAttribute("aria-label", ARD.format(cell.date) + (cell.future ? "" : " · " + num(cell.v) + " نشاط"));
+      el.dataset.key = cell.key;
+      el.dataset.v = String(cell.v);
+      if (cell.future) el.disabled = true;
+      else el.addEventListener("click", function () { showDay(cell); });
+      grid.appendChild(el);
+    });
+    return grid;
+  }
+
+  function labelFor(from, to) {
+    if (from.getFullYear() === to.getFullYear()) {
+      return ARM.format(from) + " – " + ARM.format(to) + " " + new Intl.NumberFormat("ar-EG", { useGrouping: false }).format(from.getFullYear());
+    }
+    return ARMY.format(from) + " – " + ARMY.format(to);
+  }
+
   /* ---------- رسم الشبكة ---------- */
   function render() {
     var wrap = $("ovHeat");
@@ -73,62 +130,32 @@
     var now = new Date();
     var todayKey = keyOf(now);
     var counts = buildCounts(now);
+    var stats = { activeDays: 0, totalMarks: 0, days: 0 };
 
-    /* نبدأ من أول الشهر قبل ١١ شهر، وبنكمّل لأقرب سبت */
-    var start = new Date(now.getFullYear(), now.getMonth() - 11, 1);
-    var day = new Date(start.getTime());
-    while (day.getDay() !== 6) day.setDate(day.getDate() - 1); /* السبت أول الأسبوع */
-
-    var weeks = [];
-    var cur = null;
-    var activeDays = 0, totalMarks = 0;
-    while (true) {
-      if (!cur || cur.days.length === 7) { cur = { days: [] }; weeks.push(cur); }
-      var k = keyOf(day);
-      var future = day > now;
-      var v = future ? 0 : (counts[k] || 0);
-      if (!future && v > 0) { activeDays++; totalMarks += v; }
-      cur.days.push({ key: k, date: new Date(day.getTime()), v: v, future: future, today: k === todayKey });
-      if (k === todayKey) { day.setDate(day.getDate() + 1); break; }
-      day.setDate(day.getDate() + 1);
-    }
-
-    /* تقسيم لأربع أرباع متساوية */
-    var per = Math.ceil(weeks.length / 4);
+    /* ١٢ شهر كاملة قبل الشهر الحالي: نبدأ من أول الشهر قبل ١١ شهر */
+    var firstMonth = startOfMonth(now, -12); /* أربع أرباع كاملة تنتهي بالشهر اللي فات */
     wrap.textContent = "";
 
-    for (var b = 0; b < 4; b++) {
-      var chunk = weeks.slice(b * per, (b + 1) * per);
-      if (!chunk.length) continue;
-      var first = chunk[0].days[0].date, last = chunk[chunk.length - 1].days[chunk[chunk.length - 1].days.length - 1].date;
+    for (var q = 0; q < 4; q++) {
+      var from = startOfMonth(firstMonth, q * 3);
+      var to = endOfMonth(startOfMonth(firstMonth, q * 3 + 2));
       var head = document.createElement("p");
       head.className = "heat-range";
-      head.textContent = ARM.format(first) + " – " + ARM.format(last);
+      head.textContent = labelFor(from, to);
       wrap.appendChild(head);
-
-      var grid = document.createElement("div");
-      grid.className = "heat-grid";
-      grid.style.gridTemplateColumns = "repeat(" + chunk.length + ", 1fr)";
-      grid.setAttribute("role", "img");
-      grid.setAttribute("aria-label", "أيام من " + ARD.format(first) + " لـ " + ARD.format(last));
-      chunk.forEach(function (wk) {
-        wk.days.forEach(function (cell) {
-          var el = document.createElement("button");
-          el.type = "button";
-          el.className = "heat-cell lv" + levelOf(cell.v) + (cell.future ? " future" : "") + (cell.today ? " today" : "");
-          el.setAttribute("aria-label", ARD.format(cell.date) + (cell.future ? "" : " · " + num(cell.v) + " نشاط"));
-          el.dataset.key = cell.key;
-          el.dataset.v = String(cell.v);
-          if (!cell.future) {
-            el.addEventListener("click", function () { showDay(cell); });
-          } else {
-            el.disabled = true;
-          }
-          grid.appendChild(el);
-        });
-      });
-      wrap.appendChild(grid);
+      wrap.appendChild(blockOf(from, to, counts, todayKey, stats));
+      var daysInQuarter = Math.round((to - from) / 86400000) + 1;
+      stats.days += daysInQuarter;
     }
+
+    /* الشهر الحالي (لسه مكمّل) في بلوك صغير لوحده */
+    var curFrom = startOfMonth(now, 0);
+    var head2 = document.createElement("p");
+    head2.className = "heat-range now";
+    head2.textContent = ARMY.format(curFrom) + " — لسه مكمّل";
+    wrap.appendChild(head2);
+    wrap.appendChild(blockOf(curFrom, now, counts, todayKey, stats));
+    stats.days += now.getDate();
 
     var legend = document.createElement("div");
     legend.className = "heat-legend";
@@ -146,9 +173,9 @@
     wrap.appendChild(legend);
 
     var line = $("ovHeatLine");
-    if (line) line.textContent = activeDays ? (num(activeDays) + " يوم فيه نشاط من " + num(weeks.reduce(function (a, w) { return a + w.days.filter(function (d) { return !d.future; }).length; }, 0)) + " يوم") : "لسه مفيش أيام فيها نشاط مسجّل.";
+    if (line) line.textContent = stats.activeDays ? (num(stats.activeDays) + " يوم فيه نشاط من " + num(stats.days) + " يوم") : "لسه مفيش أيام فيها نشاط مسجّل.";
     var cap = $("ovHeatCount");
-    if (cap) cap.textContent = activeDays ? num(totalMarks) + " نشاط" : "٠";
+    if (cap) cap.textContent = stats.activeDays ? num(stats.totalMarks) + " نشاط" : "٠";
     var out = $("ovHeatDay");
     if (out) { out.hidden = true; out.textContent = ""; }
   }
