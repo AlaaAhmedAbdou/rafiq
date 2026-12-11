@@ -1258,3 +1258,7 @@ body.sheet-open .keep-fab{display:none}
 /* ---------- أزرار الرسومات ---------- */
 .dr-actions{display:flex;align-items:center;gap:6px}
 .dr-actions .mini{font-size:12px;padding:4px 10px}
+
+/* ---------- إعدادات الذكاء: المزوّد السحابي متوقف ---------- */
+.ai-off{opacity:.5}
+.ai-off-chip{display:inline-block;margin-inline-start:6px;font-size:11px;padding:2px 8px;border-radius:999px;background:#f1e9d8;border:1px solid #e2dccd;color:#8a8172}
