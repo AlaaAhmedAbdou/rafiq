@@ -7,6 +7,7 @@
   var AR = new Intl.NumberFormat("ar-EG");
   /* الفاصلة العشرية العربية (٫) مش ليها شكل في الخط، فبنستخدم نقطة واضحة */
   function num(v) { return AR.format(v).replace(/\u066B/g, "."); }
+  function arDigits(s) { return String(s).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
   function L() { return root.RafiqLife || null; }
   function toast(t, a, fn, ms) { if (root.RafiqUI && root.RafiqUI.toast) root.RafiqUI.toast(t, a, fn, ms); }
   function showSheet(id) { if (root.RafiqUI && root.RafiqUI.showSheet) root.RafiqUI.showSheet(id); }
@@ -117,16 +118,22 @@
     }
 
     /* معرض الشارات: محفوظة بالتاريخ */
-    var saved = (m.badgesSaved || []);
+    var seenB = {};
+    var saved = (m.badgesSaved || []).filter(function (b) {
+      var t = b && (b.title || (typeof b === "string" ? b : ""));
+      if (!t || seenB[t]) return false;
+      seenB[t] = true;
+      return true;
+    });
     if (saved.length) {
       var gal = el("div", "gm-badges");
       gal.appendChild(el("b", "gm-badges-title", "معرض الشارات (" + num(saved.length) + ")"));
       var grid = el("div", "gm-badges-grid");
       saved.slice().reverse().slice(0, 12).forEach(function (b) {
         var box = el("div", "gm-badge");
-        box.appendChild(el("span", "gm-badge-name", b.title));
+        box.appendChild(el("span", "gm-badge-name", (b && b.title) ? b.title : String(b)));
         var d = new Date(b.at);
-        if (!isNaN(d.getTime())) box.appendChild(el("small", "gm-badge-date", num(d.getDate()) + "/" + num(d.getMonth() + 1) + "/" + num(d.getFullYear())));
+        if (!isNaN(d.getTime())) box.appendChild(el("small", "gm-badge-date", num(d.getDate()) + "/" + num(d.getMonth() + 1) + "/" + arDigits(d.getFullYear())));
         grid.appendChild(box);
       });
       gal.appendChild(grid);
