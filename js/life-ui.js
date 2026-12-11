@@ -253,12 +253,91 @@
   }
 
   /* ================== 4. الصحة (وزن، ضغط، نوم، أدوية) + تقرير الدكتور ================== */
+  /* ---------- رسم بياني للقياسات + متوسط ٧ و٣٠ يوم ---------- */
+  function healthChartCard() {
+    var life = L();
+    var host = $("lifeHealthChart");
+    if (!life || !host) return;
+    var list = (life.healthList() || []).slice().sort(function (a, b) { return String(a.date) < String(b.date) ? 1 : -1; });
+    function keysBack(n) {
+      var out = [], d = new Date();
+      for (var i = 0; i < n; i++) {
+        var dt = new Date(d.getFullYear(), d.getMonth(), d.getDate() - i);
+        out.push(dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0"));
+      }
+      return out;
+    }
+    function valOf(x, field) {
+      if (field === "sys") return parseInt(String((x && x.bp) || "").split("/")[0], 10) || null;
+      var v = x ? x[field] : null;
+      return v == null || !isFinite(v) ? null : Number(v);
+    }
+    function avg(field, n) {
+      var keys = keysBack(n), sum = 0, cnt = 0;
+      list.forEach(function (x) {
+        var v = valOf(x, field);
+        if (v == null || keys.indexOf(String(x.date)) < 0) return;
+        sum += v; cnt++;
+      });
+      return cnt ? Math.round((sum / cnt) * 10) / 10 : null;
+    }
+    host.textContent = "";
+    var card = el("section", "card hl-chart-card");
+    card.appendChild(el("b", "hl-chart-title", "القياسات على مدى الأيام"));
+    var tiles = el("div", "hl-avg");
+    [["الوزن", "weight", "كجم"], ["النوم", "sleep", "س"], ["الضغط", "sys", ""]].forEach(function (t) {
+      var box = el("div", "hl-avg-box");
+      box.appendChild(el("span", "hl-avg-label", t[0]));
+      var a7 = avg(t[1], 7), a30 = avg(t[1], 30);
+      box.appendChild(el("b", "hl-avg-val", a7 == null ? "—" : num(a7) + (t[2] ? " " + t[2] : "")));
+      box.appendChild(el("small", "hl-avg-sub", "٣٠ يوم: " + (a30 == null ? "—" : num(a30) + (t[2] ? " " + t[2] : ""))));
+      tiles.appendChild(box);
+    });
+    card.appendChild(tiles);
+    [["weight", "الوزن", "#5C8A6B"], ["sleep", "النوم", "#7C93B5"], ["sys", "الضغط العالي", "#B4655E"]].forEach(function (c) {
+      var pts = [];
+      list.slice(0, 30).reverse().forEach(function (x) {
+        var v = valOf(x, c[0]);
+        if (v != null) pts.push(v);
+      });
+      if (pts.length < 2) return;
+      var row = el("div", "hl-spark");
+      row.appendChild(el("span", "hl-spark-name", c[1]));
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 100 30");
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.setAttribute("class", "hl-spark-svg");
+      var min = Math.min.apply(null, pts), max = Math.max.apply(null, pts);
+      if (max === min) max = min + 1;
+      var d = pts.map(function (v, i) {
+        var x = (i / (pts.length - 1)) * 100;
+        var y = 27 - ((v - min) / (max - min)) * 24;
+        return (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+      }).join(" ");
+      var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", d);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", c[2]);
+      path.setAttribute("stroke-width", "1.6");
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("stroke-linejoin", "round");
+      path.setAttribute("vector-effect", "non-scaling-stroke");
+      svg.appendChild(path);
+      row.appendChild(svg);
+      row.appendChild(el("span", "hl-spark-last", num(pts[pts.length - 1])));
+      card.appendChild(row);
+    });
+    if (!card.querySelector(".hl-spark")) card.appendChild(el("p", "hint", "سجّل قياسين على الأقل عشان يظهر الرسم."));
+    host.appendChild(card);
+  }
+
   function renderHealth() {
     var wrap = $("lifeHealthList");
     var medsWrap = $("lifeMedsList");
     var life = L();
     if (!life) return;
     var today = life.todayKey();
+    try { healthChartCard(); } catch (e) { /* مش مشكلة */ }
 
     if (medsWrap) {
       var meds = life.medsList();
