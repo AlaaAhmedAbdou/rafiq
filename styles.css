@@ -1241,3 +1241,16 @@ body.sheet-open .keep-fab{display:none}
 .hl-spark-name{font-size:12.5px;color:var(--muted,#8a8172);min-width:64px}
 .hl-spark-svg{flex:1;height:34px;min-width:0}
 .hl-spark-last{font-size:12.5px;min-width:34px;text-align:left}
+
+/* ---------- الدوا أكتر من مرة في اليوم ---------- */
+.task.has-slots{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px}
+.task.has-slots .task-text{grid-column:1;min-width:0;white-space:normal;text-decoration:none;color:#3d3a33}
+.task.has-slots .med-slots{grid-column:1 / -1}
+.task.has-slots .task-edit,.task.has-slots .task-del{grid-row:1}
+.med-slots{display:flex;flex-direction:column;gap:6px;margin:6px 0 2px}
+.med-slot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.med-slot-time{font-size:12.5px;color:#8a8172;min-width:52px}
+.med-chip{font:inherit;font-size:12.5px;padding:5px 12px;border-radius:999px;border:1.5px solid #e2dccd;background:#fffdf6;color:#3d3a33;cursor:pointer}
+.med-chip.on{background:#e6efe7;border-color:#5C8A6B;color:#3c6047;font-weight:600}
+.med-chip.on-missed{background:#f6ece4;border-color:#c9a58c;color:#8a5a3c;font-weight:600}
+.med-slot.is-taken .med-slot-time{color:#3c6047}
