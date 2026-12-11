@@ -614,11 +614,30 @@
     var lDaysCount = Object.keys(learningDoc().days || {}).length;
     xp += lDaysCount * 20;
 
+    /* 5. الصحة والفلوس الشخصية وصلة الرحم بيدّوا XP كمان */
+    var healthCount = 0, medsTakenDays = 0, walletCount = 0, familyLogs = 0;
+    try { healthCount = healthList().length; } catch (e) { healthCount = 0; }
+    try {
+      var md = medsDoc().log || {};
+      medsTakenDays = Object.keys(md).filter(function (k) { return (md[k] || []).length > 0; }).length;
+    } catch (e) { medsTakenDays = 0; }
+    try { walletCount = walletList().length; } catch (e) { walletCount = 0; }
+    try {
+      var F = root.RafiqFamily;
+      var flog = F && F.log ? F.log() : [];
+      familyLogs = Array.isArray(flog) ? flog.length : 0;
+    } catch (e) { familyLogs = 0; }
+    xp += Math.min(300, healthCount * 10);
+    xp += Math.min(200, medsTakenDays * 8);
+    xp += Math.min(150, walletCount * 5);
+    xp += Math.min(250, familyLogs * 15);
+
     /* المستويات */
     var level = Math.floor(xp / 150) + 1;
     var levelXp = xp % 150;
     var levelPct = Math.round((levelXp / 150) * 100);
-    var titles = ["بداية الطريق", "مثابر", "منضبط", "قائد يومه", "متقن", "قدوة في الانضباط", "أستاذ العادات"];
+    var titles = ["بداية الطريق", "مثابر", "منضبط", "قائد يومه", "متقن", "قدوة في الانضباط", "أستاذ العادات",
+      "حكيم الأيام", "باني نفسه", "سيد وقته", "صاحب الأثر", "ركيزة البيت", "القدوة الكبيرة"];
     var title = titles[Math.min(titles.length - 1, Math.floor((level - 1) / 2))];
 
     /* حديقة العادات (بذرة -> نبتة -> شجرة مثمرة) */
@@ -640,6 +659,10 @@
     if (promisesDone >= 3) badges.push("🤝 وفيّ بالوعود");
     if (lStreak >= 3) badges.push("📚 طالب علم");
     if (myBestStreak >= 7) badges.push("🌱 صاحب عادة");
+    if (healthCount >= 5) badges.push("⚖️ متابع صحته");
+    if (medsTakenDays >= 5) badges.push("💚 منتظم في الدوا");
+    if (walletCount >= 10) badges.push("💰 منظم فلوسه");
+    if (familyLogs >= 5) badges.push("🤍 واصل أهله");
 
     /* حالة إنذار آخر اليوم (بعد الساعة 9 مساءً في الوضع الحازم) */
     var hour = new Date().getHours();
@@ -657,7 +680,8 @@
       workDoneWeek: workDoneWeek, workLate: workLate,
       promisesOpen: promisesOpen, promisesDone: promisesDone,
       learningStreak: lStreak, fajrStreak: fajrStreak(),
-      unpaidSadaqah: unpaidSadaqah, mode: g.mode
+      unpaidSadaqah: unpaidSadaqah, mode: g.mode,
+      healthCount: healthCount, medsTakenDays: medsTakenDays, walletCount: walletCount, familyLogs: familyLogs
     };
   }
 
