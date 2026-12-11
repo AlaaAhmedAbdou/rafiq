@@ -10,6 +10,7 @@
   var AR = new Intl.NumberFormat("ar-EG");
   function num(v) { return AR.format(v); }
   function pad(v) { return String(v).padStart(2, "0"); }
+  function arDigits(v) { return String(v).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[Number(d)]; }); }
   function toast(t, a, fn) { if (UI.toast) UI.toast(t, a, fn); }
   function showSheet(id) { if (UI.showSheet) UI.showSheet(id); }
   function hideSheets() { if (UI.hideSheets) UI.hideSheets(); }
@@ -42,7 +43,7 @@
     var d = new Date(iso);
     var h = d.getHours(), m = d.getMinutes();
     var h12 = h % 12 === 0 ? 12 : h % 12;
-    return num(d.getDate()) + "/" + num(d.getMonth() + 1) + " · " + num(h12) + ":" + pad(num(m)) + (h < 12 ? " ص" : " م");
+    return num(d.getDate()) + "/" + num(d.getMonth() + 1) + " · " + num(h12) + ":" + arDigits(pad(m)) + (h < 12 ? " ص" : " م");
   }
   function shiftDay(key, delta) {
     var d = new Date(key + "T00:00:00");
