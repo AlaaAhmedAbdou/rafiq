@@ -8,6 +8,9 @@
     worship: "rafiq.worship.v1",
     promises: "rafiq.promises.v1",
     health: "rafiq.health.v1",
+    meds: "rafiq.meds.v1",
+    wallet: "rafiq.wallet.v1",
+    drawings: "rafiq.drawings.v1",
     learning: "rafiq.learning.v1",
     game: "rafiq.game.v1",
     backupMeta: "rafiq.backup.meta.v1"
@@ -146,7 +149,7 @@
     return true;
   }
 
-  /* ================== 4. الصحة + تقرير الدكتور ================== */
+  /* ================== 4. الصحة (وزن، ضغط، نوم، أدوية) + تقرير الدكتور ================== */
   function healthList() {
     var doc = read(KEYS.health, { items: [] });
     return Array.isArray(doc.items) ? doc.items : [];
@@ -154,11 +157,15 @@
   function addHealth(o) {
     var note = clean(o && o.note, 300);
     var sleep = o && o.sleep !== "" && o.sleep != null ? Math.max(0, Math.min(24, Number(o.sleep) || 0)) : null;
+    var weight = o && o.weight !== "" && o.weight != null ? Math.max(20, Math.min(300, Number(o.weight) || 0)) : null;
+    var bp = clean(o && o.bp, 20);
     var symptom = clean(o && o.symptom, 120);
-    if (!note && sleep == null && !symptom) return null;
+    if (!note && sleep == null && weight == null && !bp && !symptom) return null;
     var item = {
       id: uid("hl"),
       date: clean(o && o.date, 20) || todayKey(),
+      weight: weight,
+      bp: bp,
       sleep: sleep,
       symptom: symptom,
       note: note,
@@ -173,21 +180,138 @@
     write(KEYS.health, { items: healthList().filter(function (x) { return x.id !== id; }) });
     return true;
   }
+
+  /* الأدوية اليومية */
+  function medsDoc() {
+    var d = read(KEYS.meds, { meds: [], log: {} });
+    if (!d || typeof d !== "object") d = { meds: [], log: {} };
+    if (!Array.isArray(d.meds)) d.meds = [];
+    if (!d.log || typeof d.log !== "object") d.log = {};
+    return d;
+  }
+  function medsList() { return medsDoc().meds; }
+  function addMed(o) {
+    var name = clean(o && o.name, 80);
+    if (!name) return null;
+    var d = medsDoc();
+    var m = { id: uid("md"), name: name, dose: clean(o && o.dose, 40), time: clean(o && o.time, 30), at: new Date().toISOString() };
+    d.meds.unshift(m);
+    write(KEYS.meds, d);
+    return m;
+  }
+  function removeMed(id) {
+    var d = medsDoc();
+    d.meds = d.meds.filter(function (x) { return x.id !== id; });
+    write(KEYS.meds, d);
+    return true;
+  }
+  function isMedTaken(id, day) {
+    var k = day || todayKey();
+    var arr = medsDoc().log[k] || [];
+    return arr.indexOf(id) >= 0;
+  }
+  function toggleMedTaken(id, day) {
+    var k = day || todayKey();
+    var d = medsDoc();
+    var arr = Array.isArray(d.log[k]) ? d.log[k].slice() : [];
+    var idx = arr.indexOf(id);
+    var on;
+    if (idx >= 0) { arr.splice(idx, 1); on = false; }
+    else { arr.push(id); on = true; }
+    d.log[k] = arr;
+    write(KEYS.meds, d);
+    return { id: id, on: on };
+  }
+
   function doctorReportHtml() {
     var items = healthList().slice(0, 60);
+    var meds = medsList();
     var sleepVals = items.filter(function (x) { return x.sleep != null; }).map(function (x) { return x.sleep; });
     var avgSleep = sleepVals.length ? (sleepVals.reduce(function (a, b) { return a + b; }, 0) / sleepVals.length).toFixed(1) : "—";
+    var lastWeight = items.filter(function (x) { return x.weight != null; })[0];
+    var lastBp = items.filter(function (x) { return x.bp; })[0];
+    var medsHtml = meds.length
+      ? "<h2>الأدوية الحالية</h2><ul>" + meds.map(function (m) {
+          return "<li><b>" + esc(m.name) + "</b>" + (m.dose ? " · " + esc(m.dose) : "") + (m.time ? " · " + esc(m.time) : "") + "</li>";
+        }).join("") + "</ul>"
+      : "";
     var rows = items.map(function (x) {
-      return "<tr><td>" + esc(x.date) + "</td><td>" + (x.sleep != null ? esc(x.sleep + " س") : "—") +
+      return "<tr><td>" + esc(x.date) + "</td><td>" + (x.weight != null ? esc(x.weight + " كجم") : "—") +
+        "</td><td>" + esc(x.bp || "—") + "</td><td>" + (x.sleep != null ? esc(x.sleep + " س") : "—") +
         "</td><td>" + esc(x.symptom || "—") + "</td><td>" + esc(x.note || "—") + "</td></tr>";
     }).join("");
     return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير صحي — رفيق</title>' +
-      '<style>body{font-family:Segoe UI,Tahoma,Arial,sans-serif;max-width:780px;margin:24px auto;padding:16px;color:#2c2822;background:#faf7f0}' +
-      'h1{margin:0 0 6px;color:#426b52}p.meta{color:#6e665a;margin:0 0 16px}table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}' +
+      '<style>body{font-family:Segoe UI,Tahoma,Arial,sans-serif;max-width:860px;margin:24px auto;padding:16px;color:#2c2822;background:#faf7f0}' +
+      'h1{margin:0 0 6px;color:#426b52}h2{margin:18px 0 8px;color:#426b52;font-size:17px}p.meta{color:#6e665a;margin:0 0 14px}' +
+      'table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}' +
       'th,td{padding:10px;border-bottom:1px solid #e5decb;text-align:right;font-size:14px}th{background:#e4eee6;color:#2c4a38}</style></head><body>' +
-      '<h1>تقرير المتابعة الصحية</h1><p class="meta">تاريخ الإصدار: ' + esc(todayKey()) + ' · عدد السجلات: ' + items.length + ' · متوسط النوم: ' + esc(avgSleep) + ' ساعة</p>' +
-      '<table><thead><tr><th>التاريخ</th><th>النوم</th><th>الأعراض</th><th>ملاحظات / أدوية</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="4">لا توجد سجلات صحية بعد.</td></tr>') + '</tbody></table></body></html>';
+      '<h1>تقرير المتابعة الصحية</h1><p class="meta">تاريخ الإصدار: ' + esc(todayKey()) +
+      ' · آخر وزن: ' + esc(lastWeight ? lastWeight.weight + " كجم" : "—") +
+      ' · آخر ضغط: ' + esc(lastBp ? lastBp.bp : "—") +
+      ' · متوسط النوم: ' + esc(avgSleep) + ' ساعة</p>' + medsHtml +
+      '<h2>سجل القياسات والملاحظات</h2><table><thead><tr><th>التاريخ</th><th>الوزن</th><th>الضغط</th><th>النوم</th><th>الأعراض</th><th>ملاحظات</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="6">لا توجد سجلات صحية بعد.</td></tr>') + '</tbody></table></body></html>';
+  }
+
+  /* ================== 4ب. فلوسك الشخصية (منفصلة تمامًا عن مصاريف البيت) ================== */
+  var WALLET_CATS = ["شخصي", "قهوة وخروج", "تطوير وتعلّم", "صحة ورياضة", "صدقة", "فريلانس / دخل", "مدخرات", "أخرى"];
+  function walletList() {
+    var doc = read(KEYS.wallet, { items: [] });
+    return Array.isArray(doc.items) ? doc.items : [];
+  }
+  function addWallet(o) {
+    var amount = Math.round((Number(o && o.amount) || 0) * 100) / 100;
+    if (!(amount > 0)) return null;
+    var kind = o && o.kind === "in" ? "in" : "out";
+    var item = {
+      id: uid("wl"),
+      kind: kind,
+      amount: amount,
+      category: clean(o && o.category, 30) || (kind === "in" ? "فريلانس / دخل" : "شخصي"),
+      note: clean(o && o.note, 160),
+      date: clean(o && o.date, 20) || todayKey(),
+      at: new Date().toISOString()
+    };
+    var list = walletList();
+    list.unshift(item);
+    write(KEYS.wallet, { items: list.slice(0, 1000) });
+    return item;
+  }
+  function removeWallet(id) {
+    write(KEYS.wallet, { items: walletList().filter(function (x) { return x.id !== id; }) });
+    return true;
+  }
+  function walletSummary(monthPrefix) {
+    var m = monthPrefix || todayKey().slice(0, 7);
+    var inSum = 0, outSum = 0, byCat = {}, count = 0;
+    walletList().forEach(function (x) {
+      if (!x.date || x.date.slice(0, 7) !== m) return;
+      if (x.kind === "in") inSum += Number(x.amount) || 0;
+      else {
+        outSum += Number(x.amount) || 0;
+        byCat[x.category] = (byCat[x.category] || 0) + (Number(x.amount) || 0);
+      }
+      count++;
+    });
+    return { month: m, inSum: Math.round(inSum), outSum: Math.round(outSum), balance: Math.round(inSum - outSum), byCat: byCat, count: count };
+  }
+
+  /* ================== 4ج. الرسومات السريعة (Keep Drawing) ================== */
+  function drawingsList() {
+    var doc = read(KEYS.drawings, { items: [] });
+    return Array.isArray(doc.items) ? doc.items : [];
+  }
+  function addDrawing(title, dataUrl) {
+    if (!dataUrl || String(dataUrl).indexOf("data:image/") !== 0) return null;
+    var item = { id: uid("dr"), title: clean(title, 80) || ("رسمة " + todayKey()), dataUrl: dataUrl, date: todayKey(), at: new Date().toISOString() };
+    var list = drawingsList();
+    list.unshift(item);
+    write(KEYS.drawings, { items: list.slice(0, 30) });
+    return item;
+  }
+  function removeDrawing(id) {
+    write(KEYS.drawings, { items: drawingsList().filter(function (x) { return x.id !== id; }) });
+    return true;
   }
 
   /* ================== 5. التعلّم اليومي والكورسات (Spec ميقاتي) ================== */
@@ -464,8 +588,14 @@
     if (hl.length) {
       lines.push("## المتابعة الصحية");
       hl.forEach(function (x) {
-        lines.push("- **" + x.date + "**: " + (x.sleep != null ? "نوم " + x.sleep + " س · " : "") + (x.symptom ? x.symptom + " · " : "") + (x.note || ""));
+        lines.push("- **" + x.date + "**: " + (x.weight != null ? "وزن " + x.weight + " كجم · " : "") + (x.bp ? "ضغط " + x.bp + " · " : "") + (x.sleep != null ? "نوم " + x.sleep + " س · " : "") + (x.symptom ? x.symptom + " · " : "") + (x.note || ""));
       });
+      lines.push("");
+    }
+    var ws = walletSummary();
+    if (ws.count) {
+      lines.push("## فلوسي الشخصية (" + ws.month + ")");
+      lines.push("- دخل: " + ws.inSum + " ج · صرف: " + ws.outSum + " ج · صافي: " + ws.balance + " ج");
       lines.push("");
     }
     return lines.join("\n");
@@ -485,11 +615,14 @@
   }
 
   var api = {
-    KEYS: KEYS, WORSHIP_ITEMS: WORSHIP_ITEMS, todayKey: todayKey,
+    KEYS: KEYS, WORSHIP_ITEMS: WORSHIP_ITEMS, WALLET_CATS: WALLET_CATS, todayKey: todayKey,
     inboxList: inboxList, addInbox: addInbox, removeInbox: removeInbox,
     worshipOf: worshipOf, toggleWorship: toggleWorship, worshipStats: worshipStats, fajrStreak: fajrStreak,
     promisesList: promisesList, addPromise: addPromise, togglePromise: togglePromise, removePromise: removePromise,
     healthList: healthList, addHealth: addHealth, removeHealth: removeHealth, doctorReportHtml: doctorReportHtml,
+    medsList: medsList, addMed: addMed, removeMed: removeMed, isMedTaken: isMedTaken, toggleMedTaken: toggleMedTaken,
+    walletList: walletList, addWallet: addWallet, removeWallet: removeWallet, walletSummary: walletSummary,
+    drawingsList: drawingsList, addDrawing: addDrawing, removeDrawing: removeDrawing,
     learningDoc: learningDoc, markLearnedToday: markLearnedToday, unmarkLearnedToday: unmarkLearnedToday,
     learningStreak: learningStreak, addCourse: addCourse, stepCourse: stepCourse, removeCourse: removeCourse,
     gameDoc: gameDoc, saveGame: saveGame, addSadaqahPledge: addSadaqahPledge, toggleSadaqahPaid: toggleSadaqahPaid,

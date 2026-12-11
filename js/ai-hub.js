@@ -55,7 +55,10 @@
 
   var TYPE_META = {
     task: { label: "تاسك يومي", cls: "ai-t-task" },
+    scheduled_task: { label: "مهمة بموعد / تكرار", cls: "ai-t-task" },
     work: { label: "العمل", cls: "ai-t-work" },
+    personal_expense: { label: "مصروف شخصي (محفظتي)", cls: "ai-t-home" },
+    personal_income: { label: "دخل شخصي (محفظتي)", cls: "ai-t-home" },
     home_expense: { label: "مصروف بيت", cls: "ai-t-home" },
     car_expense: { label: "العربية", cls: "ai-t-car" },
     car_odometer: { label: "عداد العربية", cls: "ai-t-car" },
@@ -63,7 +66,7 @@
     promise: { label: "وعد / متابعة", cls: "ai-t-promise" },
     calendar_event: { label: "موعد بالتقويم", cls: "ai-t-cal" },
     kid_habit: { label: "الأولاد / العادات", cls: "ai-t-kid" },
-    health_log: { label: "الصحة", cls: "ai-t-health" },
+    health_log: { label: "الصحة (وزن/ضغط/نوم/دوا)", cls: "ai-t-health" },
     learning_log: { label: "التعلّم", cls: "ai-t-learn" },
     journal: { label: "يومية / ملاحظة", cls: "ai-t-note" },
     sadaqah: { label: "صدقة التزام", cls: "ai-t-sadaqah" },
@@ -148,11 +151,18 @@
         return;
       }
 
-      /* 5. مصروف بيت أو فاتورة */
+      /* 5. مصروف أو دخل شخصي (منفصل عن البيت) */
+      if (/شخصي|لنفسي|محفظتي|جيبي|قهوة|كافيه|فريلانس|استشارة/.test(s) && amt > 0) {
+        var isIn = /جالي|دخل|قبضت|استلمت|حولتلي|ربح/.test(s);
+        actions.push({ type: isIn ? "personal_income" : "personal_expense", title: seg, amount: amt });
+        return;
+      }
+
+      /* 5ب. مصروف بيت أو فاتورة */
       if (/صرفت|دفعت|فاتورة|كهربا|مايه|ميه|غاز|نت|انترنت|تليفون|خضار|سوبر ماركت|أكل|فطار|غدا|عشا|جنيه|ج\b/.test(s) && amt > 0) {
         actions.push({ type: "home_expense", title: seg, amount: amt });
         if (!/فاتورة|كهربا|مايه|ميه|غاز|نت|خضار|أكل|فطار|غدا|سوبر|بيت/.test(s)) {
-          question = "هل مبلغ " + num(amt) + " ج يخص مصروف البيت أم العربية؟ (تقدر تعدّل القسم من البطاقة)";
+          question = "هل مبلغ " + num(amt) + " ج يخص مصروف البيت أم مصروفك الشخصي أم العربية؟ (تقدر تغيّر القسم من البطاقة)";
         }
         return;
       }
@@ -165,10 +175,18 @@
         return;
       }
 
-      /* 7. صحة */
-      if (/نمت|صداع|دواء|علاج|ضغط|سكر|حرارة|تعبان|أعراض|دكتور/.test(s) && !/ميعاد|موعد|بكرة|الساعة/.test(s)) {
-        var sl = /نمت/.test(s) ? amt : null;
-        actions.push({ type: "health_log", title: seg, sleep: sl });
+      /* 7. صحة (وزن، ضغط، نوم، دواء، أعراض) */
+      if (/وزن|وزني|ضغط|ضغطي|نمت|صداع|دواء|دوا|علاج|جرعة|سكر|حرارة|تعبان|أعراض|دكتور/.test(s) && !/ميعاد|موعد|بكرة|الساعة/.test(s)) {
+        var wm = s.match(/(?:وزن|وزني)[^\d]{0,12}(\d{2,3}(?:\.\d+)?)/);
+        var bpm = s.match(/(\d{2,3})\s*[\/\\]\s*(\d{2,3})/);
+        var slm = s.match(/نمت[^\d]{0,10}(\d+(?:\.\d+)?)/);
+        actions.push({
+          type: "health_log",
+          title: seg,
+          weight: wm ? Number(wm[1]) : null,
+          bp: bpm ? (bpm[1] + "/" + bpm[2]) : "",
+          sleep: slm ? Number(slm[1]) : null
+        });
         return;
       }
 
@@ -178,10 +196,32 @@
         return;
       }
 
-      /* 9. مواعيد وتقويم */
+      /* 9. مهمة بموعد مستقبلي أو تكرار أو تنبيه */
+      var rep = /كل يوم|يوميًا|يوميا/.test(s) ? "daily"
+        : /أيام الشغل|ايام الشغل/.test(s) ? "weekdays"
+        : /كل أسبوع|كل اسبوع|أسبوعيًا|اسبوعيا|كل جمعة|كل سبت|كل أحد/.test(s) ? "weekly"
+        : /كل شهر|شهريًا|شهريا/.test(s) ? "monthly" : "none";
+      var rem = /قبل يوم/.test(s) ? 1440 : /قبل ساعة/.test(s) ? 60 : /قبل نص ساعة|قبل 30/.test(s) ? 30 : /قبل 10|قبل عشر/.test(s) ? 10 : /تنبيه|فكرني|فكّرني/.test(s) ? 0 : null;
+      var tm2 = s.match(/(\d{1,2}):(\d{2})/) || s.match(/الساعة\s*(\d{1,2})/);
+      var timeStr = tm2 ? (tm2[2] ? pad2(tm2[1]) + ":" + tm2[2] : pad2(tm2[1]) + ":00") : "";
+      var dm = s.match(/(\d{4}-\d{2}-\d{2})/);
+      var dueStr = dm ? dm[1] : (/بكرة/.test(s) ? tomorrowKey() : (/بعد بكرة/.test(s) ? shiftDayKey(2) : (rep !== "none" ? ctx.today : "")));
+
+      if (rep !== "none" || (dueStr && /فكرني|فكّرني|مهمة|تاسك|تنبيه/.test(s))) {
+        actions.push({
+          type: "scheduled_task",
+          title: seg.replace(/^(?:فكرني|فكّرني|ضيف مهمة|تاسك|مهمة)\s+/i, "") || seg,
+          date: dueStr || ctx.today,
+          time: timeStr,
+          repeat: rep,
+          remind: rem
+        });
+        return;
+      }
+
+      /* 9ب. مواعيد وتقويم */
       if (/ميعاد|موعد|اجتماع|بكرة|الساعة|يوم السبت|يوم الأحد|يوم الاثنين|يوم الثلاثاء|يوم الأربعاء|يوم الخميس|يوم الجمعة/.test(s)) {
-        var tm = s.match(/(\d{1,2}):(\d{2})/);
-        actions.push({ type: "calendar_event", title: seg, time: tm ? tm[0] : "", date: /بكرة/.test(s) ? tomorrowKey() : ctx.today });
+        actions.push({ type: "calendar_event", title: seg, time: timeStr, date: dueStr || ctx.today });
         return;
       }
 
@@ -201,13 +241,31 @@
       actions.push({ type: "task", title: seg.replace(/^(?:فكرني|فكّرني|ضيف مهمة|تاسك|مهمة)\s+/i, "") || seg });
     });
 
-    return { actions: actions, question: question, engine: "local" };
+    /* دمج سجلات الصحة المتعددة من نفس الجملة في كارت صحي واحد مرتب */
+    var merged = [];
+    var healthIdx = -1;
+    actions.forEach(function (a) {
+      if (a.type === "health_log") {
+        if (healthIdx < 0) { healthIdx = merged.length; merged.push(a); }
+        else {
+          var prev = merged[healthIdx];
+          prev.title = prev.title + " · " + a.title;
+          if (a.weight != null) prev.weight = a.weight;
+          if (a.bp) prev.bp = a.bp;
+          if (a.sleep != null) prev.sleep = a.sleep;
+        }
+      } else merged.push(a);
+    });
+
+    return { actions: merged, question: question, engine: "local" };
   }
 
-  function tomorrowKey() {
-    var d = new Date(Date.now() + 86400000);
+  function pad2(v) { return String(Number(v) || 0).padStart(2, "0"); }
+  function shiftDayKey(days) {
+    var d = new Date(Date.now() + (days || 0) * 86400000);
     return root.RafiqLife ? root.RafiqLife.todayKey(d) : d.toISOString().slice(0, 10);
   }
+  function tomorrowKey() { return shiftDayKey(1); }
 
   /* ================== الطريقة 1: الذكاء السحابي (Gemini Audio/Text أو Custom OpenAI-Compatible) ================== */
   function buildSystemPrompt(ctx) {
@@ -215,8 +273,8 @@
       "You are Rafiq's Egyptian-Arabic Life OS router. Parse the user's natural Egyptian Arabic speech or text into structured JSON actions.",
       "Today's date: " + ctx.today + ". Kids names: " + (ctx.kids.join(", ") || "none") + ". Home bills: " + (ctx.bills.join(", ") || "none") + ".",
       "Return ONLY valid JSON with shape:",
-      '{"transcript":"optional Arabic text if audio","briefRequested":false,"question":"optional single short Egyptian Arabic clarifying question if ambiguous, else empty string","actions":[{"type":"task|work|home_expense|car_expense|car_odometer|prayer_adhkar|promise|calendar_event|kid_habit|health_log|learning_log|journal|sadaqah|inbox","title":"short clean Arabic title","amount":0,"person":"","dir":"i_promised|promised_me","date":"YYYY-MM-DD","time":"HH:MM","worshipId":"fajr|dhuhr|asr|maghrib|isha|adhkar_am|adhkar_pm","kidName":"","sleep":null}]}',
-      "Rules: Split compound sentences into multiple actions. Keep titles natural Arabic. Never invent fake numbers. If user asks to summarize their day ('لخص يومي'), set briefRequested:true."
+      '{"transcript":"optional Arabic text if audio","briefRequested":false,"question":"optional single short Egyptian Arabic clarifying question if ambiguous, else empty string","actions":[{"type":"task|scheduled_task|work|personal_expense|personal_income|home_expense|car_expense|car_odometer|prayer_adhkar|promise|calendar_event|kid_habit|health_log|learning_log|journal|sadaqah|inbox","title":"short clean Arabic title","amount":0,"person":"","dir":"i_promised|promised_me","date":"YYYY-MM-DD","time":"HH:MM","repeat":"none|daily|weekdays|weekly|monthly","remind":null,"worshipId":"fajr|dhuhr|asr|maghrib|isha|adhkar_am|adhkar_pm","kidName":"","weight":null,"bp":"","sleep":null}]}',
+      "Rules: Split compound sentences into multiple actions. Use scheduled_task for future/recurring/reminder tasks. Keep personal_expense/personal_income strictly separate from home_expense. Extract weight (kg), bp (e.g. 120/80), sleep (hours) for health_log. Never invent fake numbers. If user asks to summarize their day ('لخص يومي'), set briefRequested:true."
     ].join("\n");
   }
 
@@ -337,8 +395,24 @@
       try {
         if (a.type === "task" && st && st.addTask && title) {
           st.addTask(day, title); count++;
+        } else if (a.type === "scheduled_task" && title) {
+          if (root.RafiqTasks && root.RafiqTasks.add) {
+            root.RafiqTasks.add({
+              text: title,
+              due: a.date || day,
+              time: a.time || "",
+              repeat: a.repeat || "none",
+              remind: a.remind != null ? a.remind : (a.time ? 10 : null),
+              priority: 2
+            });
+            count++;
+          } else if (st && st.addTask) {
+            st.addTask(day, title); count++;
+          }
         } else if (a.type === "work" && root.RafiqWork && title) {
           root.RafiqWork.add({ text: title, who: a.person || "", due: a.date || "" }); count++;
+        } else if ((a.type === "personal_expense" || a.type === "personal_income") && root.RafiqLife && amt > 0) {
+          root.RafiqLife.addWallet({ kind: a.type === "personal_income" ? "in" : "out", amount: amt, note: title, date: a.date || day }); count++;
         } else if (a.type === "home_expense" && root.RafiqHome && amt > 0) {
           root.RafiqHome.addEntry({ kind: "out", amount: amt, category: "c-other", date: a.date || day, note: title || "مصروف" }); count++;
         } else if (a.type === "car_expense" && root.RafiqCar && amt > 0) {
@@ -364,7 +438,7 @@
             root.RafiqLife.addInbox(title, "ai"); count++;
           }
         } else if (a.type === "health_log" && root.RafiqLife) {
-          root.RafiqLife.addHealth({ note: title, sleep: a.sleep, date: a.date || day }); count++;
+          root.RafiqLife.addHealth({ note: title, weight: a.weight, bp: a.bp, sleep: a.sleep, date: a.date || day }); count++;
         } else if (a.type === "learning_log" && root.RafiqLife) {
           root.RafiqLife.markLearnedToday(title, day); count++;
         } else if (a.type === "journal" && root.RafiqNotes && title) {
@@ -490,7 +564,7 @@
       inp.addEventListener("input", function () { pendingState.actions[idx].title = inp.value; });
       card.appendChild(inp);
 
-      if (a.type === "home_expense" || a.type === "car_expense" || a.type === "car_odometer" || a.type === "sadaqah" || a.amount > 0) {
+      if (a.type === "personal_expense" || a.type === "personal_income" || a.type === "home_expense" || a.type === "car_expense" || a.type === "car_odometer" || a.type === "sadaqah" || a.amount > 0) {
         var numIn = document.createElement("input");
         numIn.type = "number"; numIn.className = "ai-card-num";
         numIn.value = a.amount || "";

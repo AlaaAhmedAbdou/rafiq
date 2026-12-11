@@ -185,25 +185,124 @@
     });
   }
 
-  /* ================== 4. الصحة + تقرير الدكتور بضغطة ================== */
+  /* ================== 4. الصحة (وزن، ضغط، نوم، أدوية) + تقرير الدكتور ================== */
   function renderHealth() {
     var wrap = $("lifeHealthList");
+    var medsWrap = $("lifeMedsList");
     var life = L();
-    if (!wrap || !life) return;
-    var list = life.healthList();
-    wrap.textContent = "";
-    if (!list.length) {
-      wrap.appendChild(el("p", "empty", "لسه مفيش سجلات صحية. سجّل ساعات النوم أو أي عرض هنا أو بالصوت."));
+    if (!life) return;
+    var today = life.todayKey();
+
+    if (medsWrap) {
+      var meds = life.medsList();
+      medsWrap.textContent = "";
+      if (!meds.length) {
+        medsWrap.appendChild(el("p", "hint", "مفيش أدوية مسجلة — أضف أي دوا بتاخده بانتظام لتتابعه يوميًا بضغطة."));
+      } else {
+        meds.forEach(function (m) {
+          var taken = life.isMedTaken(m.id, today);
+          var li = el("li", "task" + (taken ? " done" : ""));
+          var chk = el("button", "check");
+          chk.type = "button";
+          chk.setAttribute("aria-pressed", taken ? "true" : "false");
+          chk.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          chk.addEventListener("click", function () {
+            var r = life.toggleMedTaken(m.id, today);
+            renderHealth();
+            if (r && r.on) toast("تم تسجيل جرعة: " + m.name);
+          });
+          var txt = el("span", "task-text", m.name + (m.dose ? " · " + m.dose : "") + (m.time ? " · " + m.time : ""));
+          var del = el("button", "task-del", "✕");
+          del.type = "button";
+          del.addEventListener("click", function () { life.removeMed(m.id); renderHealth(); });
+          li.appendChild(chk); li.appendChild(txt); li.appendChild(del);
+          medsWrap.appendChild(li);
+        });
+      }
+    }
+
+    if (wrap) {
+      var list = life.healthList();
+      wrap.textContent = "";
+      if (!list.length) {
+        wrap.appendChild(el("p", "empty", "لسه مفيش قياسات صحية. سجّل وزنك أو ضغطك أو نومك هنا أو بالصوت."));
+        return;
+      }
+      list.slice(0, 8).forEach(function (x) {
+        var li = el("li", "task");
+        var bits = [x.date];
+        if (x.weight != null) bits.push("وزن " + num(x.weight) + " كجم");
+        if (x.bp) bits.push("ضغط " + x.bp);
+        if (x.sleep != null) bits.push("نوم " + num(x.sleep) + " س");
+        if (x.symptom) bits.push(x.symptom);
+        if (x.note) bits.push(x.note);
+        var txt = el("span", "task-text", bits.join(" · "));
+        var del = el("button", "task-del", "✕");
+        del.type = "button";
+        del.addEventListener("click", function () { life.removeHealth(x.id); renderHealth(); });
+        li.appendChild(txt); li.appendChild(del);
+        wrap.appendChild(li);
+      });
+    }
+  }
+
+  /* ================== 4ب. فلوسي الشخصية (منفصلة عن البيت) ================== */
+  function renderWallet() {
+    var tiles = $("lifeWalletTiles");
+    var listEl = $("lifeWalletList");
+    var life = L();
+    if (!life || !tiles || !listEl) return;
+    var sum = life.walletSummary();
+    tiles.textContent = "";
+    [
+      ["دخلي الشخصي", num(sum.inSum) + " ج"],
+      ["مصاريفي الشخصية", num(sum.outSum) + " ج"],
+      ["الصافي (الشهر)", num(sum.balance) + " ج"]
+    ].forEach(function (pair) {
+      var box = el("div", "home-stat");
+      box.appendChild(el("span", "home-stat-label", pair[0]));
+      box.appendChild(el("b", "home-stat-val", pair[1]));
+      tiles.appendChild(box);
+    });
+
+    var items = life.walletList();
+    listEl.textContent = "";
+    if (!items.length) {
+      listEl.appendChild(el("p", "empty", "محفظتك الشخصية فاضية لسه — منفصلة تمامًا عن مصاريف البيت."));
       return;
     }
-    list.slice(0, 6).forEach(function (x) {
+    items.slice(0, 10).forEach(function (x) {
       var li = el("li", "task");
-      var txt = el("span", "task-text", x.date + (x.sleep != null ? " · نوم " + num(x.sleep) + " س" : "") + (x.symptom ? " · " + x.symptom : "") + (x.note ? " — " + x.note : ""));
+      var sign = x.kind === "in" ? "+" : "−";
+      var txt = el("span", "task-text", sign + num(x.amount) + " ج · " + x.category + (x.note ? " — " + x.note : "") + " (" + x.date + ")");
       var del = el("button", "task-del", "✕");
       del.type = "button";
-      del.addEventListener("click", function () { life.removeHealth(x.id); renderHealth(); });
+      del.addEventListener("click", function () { life.removeWallet(x.id); renderWallet(); });
       li.appendChild(txt); li.appendChild(del);
-      wrap.appendChild(li);
+      listEl.appendChild(li);
+    });
+  }
+
+  /* ================== 4ج. معرض الرسومات السريعة ================== */
+  function renderDrawings() {
+    var wrap = $("keepDrawGallery");
+    var life = L();
+    if (!wrap || !life) return;
+    var list = life.drawingsList();
+    wrap.textContent = "";
+    if (!list.length) { wrap.appendChild(el("p", "hint", "لسه مفيش رسومات محفوظة.")); return; }
+    list.slice(0, 6).forEach(function (d) {
+      var box = el("div", "dr-item");
+      var img = document.createElement("img");
+      img.src = d.dataUrl; img.alt = d.title;
+      var foot = el("div", "dr-foot");
+      foot.appendChild(el("small", null, d.title));
+      var del = el("button", "task-del", "✕");
+      del.type = "button";
+      del.addEventListener("click", function () { life.removeDrawing(d.id); renderDrawings(); });
+      foot.appendChild(del);
+      box.appendChild(img); box.appendChild(foot);
+      wrap.appendChild(box);
     });
   }
 
@@ -309,6 +408,8 @@
     try { renderGame(); } catch (e) {}
     try { renderPromises(); } catch (e) {}
     try { renderHealth(); } catch (e) {}
+    try { renderWallet(); } catch (e) {}
+    try { renderDrawings(); } catch (e) {}
     try { renderLearning(); } catch (e) {}
     try { renderInbox(); } catch (e) {}
     try { renderBackupReminder(); } catch (e) {}
@@ -344,21 +445,37 @@
       });
     }
 
-    /* فورم الصحة + تقرير الدكتور */
+    /* فورم الصحة (وزن، ضغط، نوم، أعراض) + الأدوية + تقرير الدكتور */
     var hf = $("lifeHealthForm");
     if (hf) {
       hf.addEventListener("submit", function (e) {
         e.preventDefault();
+        var wt = $("lifeHealthWeight") ? $("lifeHealthWeight").value : "";
+        var bp = $("lifeHealthBp") ? $("lifeHealthBp").value : "";
         var sl = $("lifeHealthSleep") ? $("lifeHealthSleep").value : "";
         var sy = $("lifeHealthSym") ? $("lifeHealthSym").value : "";
         var nt = $("lifeHealthNote") ? $("lifeHealthNote").value : "";
-        if (!sl && !sy.trim() && !nt.trim()) return;
-        life.addHealth({ sleep: sl, symptom: sy, note: nt });
-        if ($("lifeHealthSleep")) $("lifeHealthSleep").value = "";
-        if ($("lifeHealthSym")) $("lifeHealthSym").value = "";
-        if ($("lifeHealthNote")) $("lifeHealthNote").value = "";
+        if (!wt && !bp.trim() && !sl && !sy.trim() && !nt.trim()) return;
+        life.addHealth({ weight: wt, bp: bp, sleep: sl, symptom: sy, note: nt });
+        ["lifeHealthWeight", "lifeHealthBp", "lifeHealthSleep", "lifeHealthSym", "lifeHealthNote"].forEach(function (id) {
+          if ($(id)) $(id).value = "";
+        });
         renderHealth();
         toast("اتسجل في المتابعة الصحية.");
+      });
+    }
+    var mf = $("lifeMedForm");
+    if (mf) {
+      mf.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var nm = $("lifeMedName") ? $("lifeMedName").value : "";
+        var ds = $("lifeMedDose") ? $("lifeMedDose").value : "";
+        var tm = $("lifeMedTime") ? $("lifeMedTime").value : "";
+        if (!nm.trim()) return;
+        life.addMed({ name: nm, dose: ds, time: tm });
+        ["lifeMedName", "lifeMedDose", "lifeMedTime"].forEach(function (id) { if ($(id)) $(id).value = ""; });
+        renderHealth();
+        toast("اتضاف الدوا لجدولك اليومي.");
       });
     }
     var docBtn = $("lifeDoctorReport");
@@ -366,6 +483,148 @@
       docBtn.addEventListener("click", function () {
         life.downloadText("rafiq-تقرير-طبي-" + life.todayKey() + ".html", life.doctorReportHtml(), "text/html;charset=utf-8");
         toast("نزل تقرير الدكتور جاهز للطباعة أو المشاركة.");
+      });
+    }
+
+    /* فورم فلوسي الشخصية */
+    var wf = $("lifeWalletForm");
+    if (wf) {
+      wf.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var kind = $("lifeWalletKind") ? $("lifeWalletKind").value : "out";
+        var amt = $("lifeWalletAmount") ? $("lifeWalletAmount").value : "";
+        var cat = $("lifeWalletCat") ? $("lifeWalletCat").value : "شخصي";
+        var note = $("lifeWalletNote") ? $("lifeWalletNote").value : "";
+        if (!(Number(amt) > 0)) return;
+        life.addWallet({ kind: kind, amount: amt, category: cat, note: note });
+        if ($("lifeWalletAmount")) $("lifeWalletAmount").value = "";
+        if ($("lifeWalletNote")) $("lifeWalletNote").value = "";
+        renderWallet();
+        toast(kind === "in" ? "اتسجل دخل شخصي." : "اتسجل مصروف شخصي (منفصل عن البيت).");
+      });
+    }
+
+    /* ================== زر + العائم بنمط Google Keep (Speed-Dial FAB) ================== */
+    var fab = $("keepFab");
+    var fabMain = $("keepFabMain");
+    function closeFab() {
+      if (!fab) return;
+      fab.classList.remove("open");
+      if (fabMain) fabMain.setAttribute("aria-expanded", "false");
+    }
+    if (fab && fabMain) {
+      fabMain.addEventListener("click", function () {
+        var on = fab.classList.toggle("open");
+        fabMain.setAttribute("aria-expanded", on ? "true" : "false");
+      });
+      fab.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-keep]");
+        if (!b) return;
+        var act = b.dataset.keep;
+        closeFab();
+        if (act === "text") {
+          if (root.RafiqNotesUI && root.RafiqNotesUI.open) root.RafiqNotesUI.open("me", "notes");
+        } else if (act === "list") {
+          showSheet("sheetKeepList");
+        } else if (act === "audio") {
+          if (root.RafiqKidsUI && root.RafiqKidsUI.setTab) root.RafiqKidsUI.setTab("today");
+          var mic = $("aiMicBtn");
+          if (mic) { mic.scrollIntoView({ behavior: "smooth", block: "center" }); mic.click(); }
+        } else if (act === "draw") {
+          renderDrawings();
+          showSheet("sheetKeepDraw");
+          initDrawCanvas();
+        } else if (act === "image") {
+          var sc = $("scanOpen");
+          if (sc) sc.click();
+          else showSheet("sheetScan");
+        } else if (act === "task") {
+          if (root.RafiqTasksUI && root.RafiqTasksUI.open) root.RafiqTasksUI.open("today");
+        }
+      });
+      document.addEventListener("click", function (e) {
+        if (fab.classList.contains("open") && !fab.contains(e.target)) closeFab();
+      });
+    }
+
+    /* حفظ قائمة Checklist سريعة بنمط Keep */
+    var klf = $("keepListForm");
+    if (klf) {
+      klf.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var title = $("keepListTitle") ? $("keepListTitle").value.trim() : "";
+        var raw = $("keepListItems") ? $("keepListItems").value : "";
+        var lines = raw.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+        if (!title && !lines.length) return;
+        var N = root.RafiqNotes;
+        if (N && N.addNote) {
+          var note = N.addNote("me", title || "قائمة سريعة", "قائمة");
+          if (note && N.addItem) {
+            lines.forEach(function (ln) { N.addItem("me", note.id, ln); });
+          }
+        }
+        if ($("keepListTitle")) $("keepListTitle").value = "";
+        if ($("keepListItems")) $("keepListItems").value = "";
+        if (root.RafiqUI && root.RafiqUI.hideSheets) root.RafiqUI.hideSheets();
+        if (root.RafiqMeUI && root.RafiqMeUI.refresh) root.RafiqMeUI.refresh();
+        toast("اتحفظت القائمة في ملاحظاتك.");
+      });
+    }
+
+    /* لوحة الرسم الحر (Keep Drawing Canvas) */
+    var drawInited = false;
+    var drawColor = "#34302a";
+    function initDrawCanvas() {
+      var cvs = $("keepDrawCanvas");
+      if (!cvs || drawInited) return;
+      drawInited = true;
+      var ctx = cvs.getContext("2d");
+      ctx.fillStyle = "#fffcf5";
+      ctx.fillRect(0, 0, cvs.width, cvs.height);
+      var drawing = false;
+      function pt(e) {
+        var r = cvs.getBoundingClientRect();
+        var cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+        var cy = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
+        return { x: cx * (cvs.width / r.width), y: cy * (cvs.height / r.height) };
+      }
+      function startD(e) {
+        drawing = true;
+        var p = pt(e);
+        ctx.beginPath(); ctx.moveTo(p.x, p.y);
+        ctx.strokeStyle = drawColor; ctx.lineWidth = 3.2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        e.preventDefault();
+      }
+      function moveD(e) {
+        if (!drawing) return;
+        var p = pt(e);
+        ctx.lineTo(p.x, p.y); ctx.stroke();
+        e.preventDefault();
+      }
+      function endD() { drawing = false; }
+      cvs.addEventListener("pointerdown", startD);
+      cvs.addEventListener("pointermove", moveD);
+      window.addEventListener("pointerup", endD);
+
+      var cols = $("keepDrawColors");
+      if (cols) {
+        cols.addEventListener("click", function (e) {
+          var b = e.target.closest("[data-col]");
+          if (!b) return;
+          drawColor = b.dataset.col;
+          Array.prototype.forEach.call(cols.querySelectorAll("[data-col]"), function (x) { x.classList.toggle("on", x === b); });
+        });
+      }
+      var clr = $("keepDrawClear");
+      if (clr) clr.addEventListener("click", function () { ctx.fillStyle = "#fffcf5"; ctx.fillRect(0, 0, cvs.width, cvs.height); });
+      var sv = $("keepDrawSave");
+      if (sv) sv.addEventListener("click", function () {
+        var title = $("keepDrawTitle") ? $("keepDrawTitle").value.trim() : "";
+        life.addDrawing(title, cvs.toDataURL("image/png"));
+        if ($("keepDrawTitle")) $("keepDrawTitle").value = "";
+        ctx.fillStyle = "#fffcf5"; ctx.fillRect(0, 0, cvs.width, cvs.height);
+        renderDrawings();
+        toast("اتحفظت الرسمة على جهازك.");
       });
     }
 

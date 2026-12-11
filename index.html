@@ -74,7 +74,9 @@
       <div class="ai-targets" id="aiQuickTargets" role="group" aria-label="وجهة الإدخال السريع">
         <button type="button" class="miq-chip on" data-target="auto" aria-pressed="true">✨ توزيع تلقائي</button>
         <button type="button" class="miq-chip" data-target="task" aria-pressed="false">تاسك</button>
+        <button type="button" class="miq-chip" data-target="scheduled_task" aria-pressed="false">بموعد/تكرار</button>
         <button type="button" class="miq-chip" data-target="work" aria-pressed="false">شغل</button>
+        <button type="button" class="miq-chip" data-target="personal_expense" aria-pressed="false">فلوسي</button>
         <button type="button" class="miq-chip" data-target="home_expense" aria-pressed="false">مصروف بيت</button>
         <button type="button" class="miq-chip" data-target="car_expense" aria-pressed="false">عربية</button>
         <button type="button" class="miq-chip" data-target="promise" aria-pressed="false">وعد</button>
@@ -367,24 +369,81 @@
       <ul class="task-list" id="lifePromisesList"></ul>
     </section>
 
+    <section class="card" id="meWalletCard">
+      <div class="card-head">
+        <h2>فلوسي الشخصية</h2>
+        <span class="count">منفصلة عن البيت</span>
+      </div>
+      <div class="home-stats" id="lifeWalletTiles"></div>
+      <form class="life-mini-form" id="lifeWalletForm" autocomplete="off" style="margin-top:10px">
+        <div class="two">
+          <select id="lifeWalletKind" aria-label="النوع">
+            <option value="out">صرف شخصي</option>
+            <option value="in">دخل شخصي</option>
+          </select>
+          <input id="lifeWalletAmount" type="number" step="0.5" min="0" placeholder="المبلغ (جنيه)">
+        </div>
+        <div class="two">
+          <select id="lifeWalletCat" aria-label="التصنيف">
+            <option value="شخصي">شخصي</option>
+            <option value="قهوة وخروج">قهوة وخروج</option>
+            <option value="تطوير وتعلّم">تطوير وتعلّم</option>
+            <option value="صحة ورياضة">صحة ورياضة</option>
+            <option value="صدقة">صدقة</option>
+            <option value="فريلانس / دخل">فريلانس / دخل</option>
+            <option value="مدخرات">مدخرات</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+          <div class="add-row">
+            <input id="lifeWalletNote" type="text" maxlength="120" placeholder="وصف مختصر…">
+            <button type="submit" class="add-btn" aria-label="حفظ في محفظتي">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </form>
+      <ul class="task-list" id="lifeWalletList"></ul>
+      <p class="hint">محفظتك الخاصة (<code>rafiq.wallet.v1</code>) معزولة تمامًا عن ميزانية وفواتير البيت.</p>
+    </section>
+
     <section class="card" id="meHealthCard">
       <div class="card-head">
-        <h2>الصحة</h2>
+        <h2>متابعتي الصحية</h2>
         <button class="link-btn" id="lifeDoctorReport" type="button">تقرير للدكتور (HTML)</button>
       </div>
       <form class="life-mini-form" id="lifeHealthForm" autocomplete="off">
+        <div class="two">
+          <input id="lifeHealthWeight" type="number" step="0.1" min="20" max="300" placeholder="الوزن (كجم)">
+          <input id="lifeHealthBp" type="text" maxlength="15" placeholder="الضغط (مثل 120/80)">
+        </div>
         <div class="two">
           <input id="lifeHealthSleep" type="number" step="0.5" min="0" max="24" placeholder="ساعات النوم">
           <input id="lifeHealthSym" type="text" maxlength="80" placeholder="أعراض (اختياري)">
         </div>
         <div class="add-row">
-          <input id="lifeHealthNote" type="text" maxlength="240" placeholder="ملاحظة صحية / دواء / ضغط…">
-          <button type="submit" class="add-btn" aria-label="حفظ سجل صحي">
+          <input id="lifeHealthNote" type="text" maxlength="240" placeholder="ملاحظة صحية…">
+          <button type="submit" class="add-btn" aria-label="حفظ قياس صحي">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           </button>
         </div>
       </form>
       <ul class="task-list" id="lifeHealthList"></ul>
+      <div class="sheet-block">
+        <h3>أدويتي اليومية</h3>
+        <form class="life-mini-form" id="lifeMedForm" autocomplete="off">
+          <div class="two">
+            <input id="lifeMedName" type="text" maxlength="70" placeholder="اسم الدوا…">
+            <input id="lifeMedDose" type="text" maxlength="40" placeholder="الجرعة (مثلاً قرص)">
+          </div>
+          <div class="add-row">
+            <input id="lifeMedTime" type="text" maxlength="30" placeholder="الميعاد (مثلاً بعد الفطار)">
+            <button type="submit" class="add-btn" aria-label="إضافة دوا">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </form>
+        <ul class="task-list" id="lifeMedsList"></ul>
+      </div>
     </section>
 
     <section class="card" id="meLearnCard">
@@ -1719,6 +1778,58 @@
   <div class="two" style="margin-top:12px">
     <button class="btn primary" id="aiSetSave" type="button">حفظ الإعدادات</button>
     <button class="btn" id="aiSetTest" type="button">اختبار الاتصال</button>
+  </div>
+</section>
+
+<div class="keep-fab" id="keepFab">
+  <div class="keep-fab-menu" role="menu" aria-label="إضافة سريعة">
+    <button type="button" class="keep-pill" data-keep="task">⏰ مهمة بموعد وتكرار</button>
+    <button type="button" class="keep-pill" data-keep="image">🖼️ صورة / سكان</button>
+    <button type="button" class="keep-pill" data-keep="draw">✏️ رسم (Drawing)</button>
+    <button type="button" class="keep-pill" data-keep="audio">🎙️ صوت ذكي</button>
+    <button type="button" class="keep-pill" data-keep="list">☑️ قائمة (Checklist)</button>
+    <button type="button" class="keep-pill" data-keep="text">📝 ملاحظة نصية</button>
+  </div>
+  <button type="button" class="keep-fab-main" id="keepFabMain" aria-expanded="false" aria-label="إضافة سريعة بنمط كيب">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+  </button>
+</div>
+
+<section class="sheet" id="sheetKeepList" hidden aria-labelledby="keepListHeading" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="keepListHeading">☑️ قائمة سريعة (Checklist)</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <form class="life-mini-form" id="keepListForm" autocomplete="off">
+    <input id="keepListTitle" type="text" maxlength="80" placeholder="عنوان القائمة (مثلاً: طلبات البيت / مهام السفر)">
+    <textarea id="keepListItems" rows="6" placeholder="اكتب كل بند في سطر لوحده…"></textarea>
+    <button type="submit" class="btn primary wide">احفظ القائمة في ملاحظاتي</button>
+  </form>
+</section>
+
+<section class="sheet" id="sheetKeepDraw" hidden aria-labelledby="keepDrawHeading" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="keepDrawHeading">✏️ رسم سريع (Drawing)</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <input id="keepDrawTitle" type="text" maxlength="70" placeholder="عنوان الرسمة (اختياري)" style="margin-bottom:8px">
+  <div class="dr-colors" id="keepDrawColors">
+    <button type="button" class="dr-dot on" data-col="#34302a" style="background:#34302a" aria-label="أسود"></button>
+    <button type="button" class="dr-dot" data-col="#426b52" style="background:#426b52" aria-label="أخضر"></button>
+    <button type="button" class="dr-dot" data-col="#c25b5b" style="background:#c25b5b" aria-label="أحمر"></button>
+    <button type="button" class="dr-dot" data-col="#5b7fa8" style="background:#5b7fa8" aria-label="أزرق"></button>
+    <button type="button" class="dr-dot" data-col="#c07f25" style="background:#c07f25" aria-label="برتقالي"></button>
+  </div>
+  <canvas id="keepDrawCanvas" class="dr-canvas" width="600" height="360"></canvas>
+  <div class="two" style="margin-top:10px">
+    <button type="button" class="btn primary" id="keepDrawSave">احفظ الرسمة</button>
+    <button type="button" class="btn" id="keepDrawClear">مسح اللوحة</button>
+  </div>
+  <div class="sheet-block">
+    <h3>رسوماتك المحفوظة</h3>
+    <div class="dr-gallery" id="keepDrawGallery"></div>
   </div>
 </section>
 
