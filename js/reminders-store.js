@@ -17,14 +17,20 @@
     { id: "habits", name: "العادات", hint: "العادات اللي لسه عليها علامة النهاردة" },
     { id: "bills", name: "فواتير البيت", hint: "الفواتير المستنية أو اللي عدّى ميعادها" },
     { id: "car", name: "مواعيد العربية", hint: "الرخصة والتأمين والصيانة" },
-    { id: "family", name: "صلة الرحم", hint: "القرايب اللي بقالهم مدة" }
+    { id: "family", name: "صلة الرحم", hint: "القرايب اللي بقالهم مدة" },
+    { id: "promises", name: "الوعود", hint: "الوعود اللي عليك ولسه ما اتنفذتش" },
+    { id: "meds", name: "الدوا", hint: "الدوا اللي لسه ما اتاخدش النهاردة" },
+    { id: "dueTasks", name: "مهام بموعد", hint: "مهامك اللي عليها تاريخ وساعة" }
   ];
   var DEFAULTS = {
     tasks: { on: true, time: "17:00" },
     habits: { on: true, time: "20:00" },
     bills: { on: true, time: "10:00" },
     car: { on: true, time: "09:00" },
-    family: { on: true, time: "12:00" }
+    family: { on: true, time: "12:00" },
+    promises: { on: true, time: "11:00" },
+    meds: { on: true, time: "09:00" },
+    dueTasks: { on: true, time: "08:30" }
   };
 
   function normItem(id, raw) {
@@ -147,7 +153,47 @@
     return { kind: "family", title: "وقت صلة الرحم", body: "جرّب تطمن على " + lines.join(" و "), count: hit.length };
   }
 
-  var BUILDERS = { tasks: tasksPending, habits: habitsPending, bills: billsPending, car: carPending, family: familyPending };
+  function promisesPending(now) {
+    var L = root.RafiqLife;
+    if (!L || !L.promisesList) return null;
+    var today = dateKey(now instanceof Date ? now : new Date());
+    var hit = (L.promisesList() || []).filter(function (p) {
+      if (!p || p.done || !p.due) return false;
+      return String(p.due) <= today;
+    });
+    if (!hit.length) return null;
+    var lines = hit.slice(0, 4).map(function (p) { return p.text + (p.person ? " — " + p.person : ""); });
+    return { kind: "promises", title: hit.length === 1 ? "وعد مستني" : n(hit.length) + " وعود مستنية", body: lines.join(" · "), count: hit.length };
+  }
+  function medsPending(now) {
+    var L = root.RafiqLife;
+    if (!L || !L.medsList || !L.isMedTaken) return null;
+    var day = dateKey(now instanceof Date ? now : new Date());
+    var hit = (L.medsList() || []).filter(function (m) { return m && m.name && !L.isMedTaken(m.id, day); });
+    if (!hit.length) return null;
+    var lines = hit.slice(0, 4).map(function (m) { return m.name + (m.dose ? " " + m.dose : "") + (m.time ? " · " + m.time : ""); });
+    return { kind: "meds", title: hit.length === 1 ? "دوا لسه ما اتاخدش" : n(hit.length) + " أدوية لسه ما اتاخدتش", body: lines.join(" · "), count: hit.length };
+  }
+  function dueTasksPending(now) {
+    var T = root.RafiqTasks;
+    if (!T || !T.all) return null;
+    var t = now instanceof Date ? now : new Date();
+    var day = dateKey(t);
+    var cur = pad(t.getHours()) + ":" + pad(t.getMinutes());
+    var hit = (T.all() || []).filter(function (x) {
+      if (!x || x.done || !x.due || !x.time) return false;
+      var d = String(x.due);
+      if (d < day) return true;
+      if (d > day) return false;
+      return String(x.time) <= cur;
+    });
+    if (!hit.length) return null;
+    var lines = hit.slice(0, 4).map(function (x) { return x.text + " · " + x.time; });
+    return { kind: "dueTasks", title: hit.length === 1 ? "مهمة ميعادها جه" : n(hit.length) + " مهام ميعادها جه", body: lines.join(" · "), count: hit.length };
+  }
+
+  var BUILDERS = { tasks: tasksPending, habits: habitsPending, bills: billsPending, car: carPending, family: familyPending,
+    promises: promisesPending, meds: medsPending, dueTasks: dueTasksPending };
 
   /* كل اللي مستني دلوقتي، من غير ما نبص على المواعيد */
   function pending(now) {
