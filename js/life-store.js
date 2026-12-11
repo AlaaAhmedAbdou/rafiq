@@ -228,11 +228,66 @@
     return d;
   }
   function medsList() { return medsDoc().meds; }
+  /* الدوا ممكن يكون أكتر من مرة في اليوم: بنقرأ الأوقات من times أو من نص الوقت القديم */
+  function medTimes(m) {
+    var raw = [];
+    if (m && Array.isArray(m.times) && m.times.length) raw = m.times.slice();
+    else if (m && m.time) raw = String(m.time).split(/[،,\-–]|\s+و\s+/);
+    var out = [];
+    raw.forEach(function (t) {
+      var v = String(t || "").trim();
+      var mm = /^(\d{1,2}):(\d{2})$/.exec(v);
+      if (!mm) return;
+      var hh = Number(mm[1]), mi = Number(mm[2]);
+      if (hh > 23 || mi > 59) return;
+      var k = String(hh).padStart(2, "0") + ":" + String(mi).padStart(2, "0");
+      if (out.indexOf(k) < 0 && out.length < 6) out.push(k);
+    });
+    return out.sort();
+  }
+  function slotLog() {
+    var d = medsDoc();
+    if (!d.slots || typeof d.slots !== "object") d.slots = {};
+    return d;
+  }
+  function slotState(medId, time, day) {
+    var d = slotLog();
+    var k = day || todayKey();
+    var row = d.slots[k] && d.slots[k][medId];
+    return row && row[time] ? row[time] : "";
+  }
+  function setSlot(medId, time, state, day) {
+    var d = slotLog();
+    var k = day || todayKey();
+    if (!d.slots[k]) d.slots[k] = {};
+    if (!d.slots[k][medId]) d.slots[k][medId] = {};
+    if (d.slots[k][medId][time] === state) delete d.slots[k][medId][time];
+    else d.slots[k][medId][time] = state === "missed" ? "missed" : "taken";
+    write(KEYS.meds, d);
+    return d.slots[k][medId][time] || "";
+  }
+  function dayMedLog(day) {
+    var k = day || todayKey();
+    var out = [];
+    medsList().forEach(function (m) {
+      var times = medTimes(m);
+      if (!times.length) {
+        out.push({ med: m, time: "", state: isMedTaken(m.id, k) ? "taken" : "" });
+        return;
+      }
+      times.forEach(function (t) {
+        out.push({ med: m, time: t, state: slotState(m.id, t, k) });
+      });
+    });
+    return out;
+  }
   function addMed(o) {
     var name = clean(o && o.name, 80);
     if (!name) return null;
     var d = medsDoc();
-    var m = { id: uid("md"), name: name, dose: clean(o && o.dose, 40), time: clean(o && o.time, 30), at: new Date().toISOString() };
+    var m = { id: uid("md"), name: name, dose: clean(o && o.dose, 40), time: clean(o && o.time, 30), times: [], at: new Date().toISOString() };
+    m.times = medTimes(m);
+    if (m.times.length) m.time = m.times.join(" · ");
     d.meds.unshift(m);
     write(KEYS.meds, d);
     return m;
@@ -244,7 +299,10 @@
       var p = Object.assign({}, x, patch || {});
       var name = clean(p.name, 80);
       if (!name) return x;
-      hit = Object.assign({}, x, { name: name, dose: clean(p.dose, 40), time: clean(p.time, 30) });
+      var upd = { id: x.id, name: name, dose: clean(p.dose, 40), time: clean(p.time, 30), times: [] };
+      upd.times = medTimes(upd);
+      if (upd.times.length) upd.time = upd.times.join(" · ");
+      hit = Object.assign({}, x, { name: upd.name, dose: upd.dose, time: upd.time, times: upd.times });
       return hit;
     });
     if (!hit) return null;
@@ -259,8 +317,15 @@
   }
   function isMedTaken(id, day) {
     var k = day || todayKey();
-    var arr = medsDoc().log[k] || [];
-    return arr.indexOf(id) >= 0;
+    var d = medsDoc();
+    var arr = d.log[k] || [];
+    if (arr.indexOf(id) >= 0) return true;
+    var m = (d.meds || []).filter(function (x) { return x.id === id; })[0];
+    var times = m ? medTimes(m) : [];
+    if (!times.length) return false;
+    var row = d.slots && d.slots[k] ? d.slots[k][id] : null;
+    if (!row) return false;
+    return times.every(function (t) { return row[t] === "taken"; });
   }
   function toggleMedTaken(id, day) {
     var k = day || todayKey();
@@ -699,6 +764,7 @@
     learningStreak: learningStreak, addCourse: addCourse, stepCourse: stepCourse, removeCourse: removeCourse,
     gameDoc: gameDoc, saveGame: saveGame, addSadaqahPledge: addSadaqahPledge, toggleSadaqahPaid: toggleSadaqahPaid,
     updatePromise: updatePromise, updateHealth: updateHealth, updateMed: updateMed, updateWallet: updateWallet,
+    medTimes: medTimes, slotState: slotState, setSlot: setSlot, dayMedLog: dayMedLog,
     personalMetrics: personalMetrics,
     markBackupDone: markBackupDone, backupDaysSince: backupDaysSince,
     exportObsidianMd: exportObsidianMd, waShareUrl: waShareUrl, downloadText: downloadText
