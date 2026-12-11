@@ -150,6 +150,61 @@
     }
   }
 
+  /* ---------- تعديل بند في مكانه بدل الحذف بس ---------- */
+  function editBtn(label, fn) {
+    var b = el("button", "task-edit", "✎");
+    b.type = "button";
+    b.setAttribute("aria-label", label || "تعديل");
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function editInline(li, fields, onSave, onCancel) {
+    var box = el("div", "edit-inline");
+    var inputs = {};
+    fields.forEach(function (f) {
+      var wrap = el("label", "edit-field");
+      wrap.appendChild(el("span", "edit-label", f.label));
+      var inp;
+      if (f.type === "select") {
+        inp = el("select", "edit-input");
+        (f.options || []).forEach(function (o) {
+          var op = document.createElement("option");
+          op.value = o.v;
+          op.textContent = o.t;
+          inp.appendChild(op);
+        });
+        inp.value = f.value == null ? "" : String(f.value);
+      } else {
+        inp = el("input", "edit-input");
+        inp.type = f.type || "text";
+        if (f.placeholder) inp.placeholder = f.placeholder;
+        if (f.type === "number") { inp.step = f.step || "any"; inp.inputMode = "decimal"; }
+        inp.value = f.value == null ? "" : String(f.value);
+      }
+      inputs[f.key] = inp;
+      wrap.appendChild(inp);
+      box.appendChild(wrap);
+    });
+    var acts = el("div", "edit-actions");
+    var save = el("button", "btn primary edit-save", "حفظ");
+    save.type = "button";
+    save.addEventListener("click", function () {
+      var out = {};
+      Object.keys(inputs).forEach(function (k) { out[k] = inputs[k].value; });
+      onSave(out);
+    });
+    var cancel = el("button", "btn edit-cancel", "إلغاء");
+    cancel.type = "button";
+    cancel.addEventListener("click", function () { if (onCancel) onCancel(); });
+    acts.appendChild(save);
+    acts.appendChild(cancel);
+    box.appendChild(acts);
+    li.textContent = "";
+    li.appendChild(box);
+    var first = box.querySelector(".edit-input");
+    if (first) { try { first.focus(); } catch (e) { /* مش مشكلة */ } }
+  }
+
   /* ================== 3. الوعود والمتابعات (Two-Way CRM) ================== */
   function renderPromises() {
     var wrap = $("lifePromisesList");
@@ -180,7 +235,19 @@
       var del = el("button", "task-del", "✕");
       del.type = "button";
       del.addEventListener("click", function () { life.removePromise(p.id); renderPromises(); });
-      li.appendChild(chk); li.appendChild(txt); li.appendChild(wa); li.appendChild(del);
+      var ed = editBtn("تعديل الوعد", function () {
+        editInline(li, [
+          { key: "text", label: "الوعد", value: p.text },
+          { key: "person", label: "مع مين", value: p.person },
+          { key: "dir", label: "النوع", type: "select", value: p.dir, options: [{ v: "i_promised", t: "أنا وعدت" }, { v: "promised_me", t: "هو وعدني" }] },
+          { key: "due", label: "الميعاد", type: "date", value: p.due || "" }
+        ], function (vals) {
+          var r = life.updatePromise(p.id, vals);
+          renderPromises();
+          toast(r ? "اتعدّل الوعد." : "مش قادر أعدّله.");
+        }, function () { renderPromises(); });
+      });
+      li.appendChild(chk); li.appendChild(txt); li.appendChild(wa); li.appendChild(ed); li.appendChild(del);
       wrap.appendChild(li);
     });
   }
@@ -215,7 +282,18 @@
           var del = el("button", "task-del", "✕");
           del.type = "button";
           del.addEventListener("click", function () { life.removeMed(m.id); renderHealth(); });
-          li.appendChild(chk); li.appendChild(txt); li.appendChild(del);
+          var ed = editBtn("تعديل الدوا", function () {
+            editInline(li, [
+              { key: "name", label: "اسم الدوا", value: m.name },
+              { key: "dose", label: "الجرعة", value: m.dose || "" },
+              { key: "time", label: "الميعاد", value: m.time || "", placeholder: "٨:٠٠ ص" }
+            ], function (vals) {
+              var r = life.updateMed(m.id, vals);
+              renderHealth();
+              toast(r ? "اتعدّل الدوا." : "اكتب اسم الدوا.");
+            }, function () { renderHealth(); });
+          });
+          li.appendChild(chk); li.appendChild(txt); li.appendChild(ed); li.appendChild(del);
           medsWrap.appendChild(li);
         });
       }
@@ -240,7 +318,20 @@
         var del = el("button", "task-del", "✕");
         del.type = "button";
         del.addEventListener("click", function () { life.removeHealth(x.id); renderHealth(); });
-        li.appendChild(txt); li.appendChild(del);
+        var ed = editBtn("تعديل القياس", function () {
+          editInline(li, [
+            { key: "date", label: "التاريخ", type: "date", value: x.date },
+            { key: "weight", label: "الوزن (كجم)", type: "number", value: x.weight == null ? "" : x.weight },
+            { key: "bp", label: "الضغط", value: x.bp || "", placeholder: "١٢٠/٨٠" },
+            { key: "sleep", label: "النوم (ساعة)", type: "number", value: x.sleep == null ? "" : x.sleep },
+            { key: "note", label: "ملاحظة", value: x.note || "" }
+          ], function (vals) {
+            var r = life.updateHealth(x.id, vals);
+            renderHealth();
+            toast(r ? "اتعدّل القياس." : "سيب قياس واحد على الأقل.");
+          }, function () { renderHealth(); });
+        });
+        li.appendChild(txt); li.appendChild(ed); li.appendChild(del);
         wrap.appendChild(li);
       });
     }
@@ -278,7 +369,21 @@
       var del = el("button", "task-del", "✕");
       del.type = "button";
       del.addEventListener("click", function () { life.removeWallet(x.id); renderWallet(); });
-      li.appendChild(txt); li.appendChild(del);
+      var ed = editBtn("تعديل الحركة", function () {
+        var cats = (life.WALLET_CATS || []).map(function (c) { return { v: c, t: c }; });
+        editInline(li, [
+          { key: "kind", label: "النوع", type: "select", value: x.kind, options: [{ v: "out", t: "مصروف" }, { v: "in", t: "دخل" }] },
+          { key: "amount", label: "المبلغ (ج)", type: "number", value: x.amount },
+          { key: "category", label: "التصنيف", type: "select", value: x.category, options: cats },
+          { key: "note", label: "ملاحظة", value: x.note || "" },
+          { key: "date", label: "التاريخ", type: "date", value: x.date }
+        ], function (vals) {
+          var r = life.updateWallet(x.id, vals);
+          renderWallet();
+          toast(r ? "اتعدّلت الحركة." : "المبلغ لازم يكون أكبر من صفر.");
+        }, function () { renderWallet(); });
+      });
+      li.appendChild(txt); li.appendChild(ed); li.appendChild(del);
       listEl.appendChild(li);
     });
   }
