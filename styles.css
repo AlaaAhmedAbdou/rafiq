@@ -1281,3 +1281,20 @@ body.sheet-open .keep-fab{display:none}
 .ss-item input{width:18px;height:18px;accent-color:#5C8A6B}
 .ss-acts{display:flex;gap:8px;margin-top:4px}
 .ss-acts .btn{flex:1}
+
+/* ---------- تحدي الأسبوع ---------- */
+.gm-challenge{margin-top:10px;padding:10px 12px;border:1.5px dashed #e2dccd;border-radius:14px;background:#fffdf6;display:flex;flex-direction:column;gap:6px}
+.gm-challenge.is-done{border-style:solid;border-color:#5C8A6B;background:#eef3ec}
+.gm-ch-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gm-ch-title{font-size:13.5px}
+.gm-ch-xp{font-size:12px;color:#3c6047;background:#e6efe7;border-radius:999px;padding:2px 8px}
+.gm-ch-desc{font-size:11.5px;color:#8a8172}
+.gm-ch-bar{height:8px;border-radius:999px;background:#f1e9d8;overflow:hidden}
+.gm-ch-fill{display:block;height:100%;background:#5C8A6B;border-radius:999px}
+.gm-ch-progress{font-size:11.5px;color:#8a8172}
+.gm-badges{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.gm-badges-title{font-size:13px}
+.gm-badges-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.gm-badge{background:#fffdf6;border:1.5px solid #e2dccd;border-radius:12px;padding:7px 9px;display:flex;flex-direction:column;gap:2px}
+.gm-badge-name{font-size:12.5px}
+.gm-badge-date{font-size:10.5px;color:#8a8172}
