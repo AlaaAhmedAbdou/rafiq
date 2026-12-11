@@ -143,6 +143,25 @@
     write(KEYS.promises, { items: list });
     return hit;
   }
+  function updatePromise(id, patch) {
+    var list = promisesList(), hit = null;
+    list = list.map(function (x) {
+      if (!x || x.id !== id) return x;
+      var p = Object.assign({}, x, patch || {});
+      var text = clean(p.text, 220);
+      if (!text) return x;
+      hit = Object.assign({}, x, {
+        text: text,
+        person: clean(p.person, 60) || x.person || "شخص",
+        dir: p.dir === "promised_me" ? "promised_me" : (p.dir === "i_promised" ? "i_promised" : x.dir),
+        due: clean(p.due, 20)
+      });
+      return hit;
+    });
+    if (!hit) return null;
+    write(KEYS.promises, { items: list.slice(0, 300) });
+    return hit;
+  }
   function removePromise(id) {
     var list = promisesList().filter(function (x) { return x.id !== id; });
     write(KEYS.promises, { items: list });
@@ -176,6 +195,25 @@
     write(KEYS.health, { items: list.slice(0, 400) });
     return item;
   }
+  function updateHealth(id, patch) {
+    var list = healthList(), hit = null;
+    list = list.map(function (x) {
+      if (!x || x.id !== id) return x;
+      var p = Object.assign({}, x, patch || {});
+      var weight = p.weight !== "" && p.weight != null && isFinite(Number(p.weight)) ? Math.max(20, Math.min(300, Number(p.weight))) : null;
+      var sleep = p.sleep !== "" && p.sleep != null && isFinite(Number(p.sleep)) ? Math.max(0, Math.min(24, Number(p.sleep))) : null;
+      var bp = clean(p.bp, 20), note = clean(p.note, 300), symptom = clean(p.symptom, 120);
+      if (!note && sleep == null && weight == null && !bp && !symptom) return x;
+      hit = Object.assign({}, x, {
+        date: clean(p.date, 20) || x.date,
+        weight: weight, bp: bp, sleep: sleep, symptom: symptom, note: note
+      });
+      return hit;
+    });
+    if (!hit) return null;
+    write(KEYS.health, { items: list.slice(0, 400) });
+    return hit;
+  }
   function removeHealth(id) {
     write(KEYS.health, { items: healthList().filter(function (x) { return x.id !== id; }) });
     return true;
@@ -198,6 +236,20 @@
     d.meds.unshift(m);
     write(KEYS.meds, d);
     return m;
+  }
+  function updateMed(id, patch) {
+    var d = medsDoc(), hit = null;
+    d.meds = d.meds.map(function (x) {
+      if (!x || x.id !== id) return x;
+      var p = Object.assign({}, x, patch || {});
+      var name = clean(p.name, 80);
+      if (!name) return x;
+      hit = Object.assign({}, x, { name: name, dose: clean(p.dose, 40), time: clean(p.time, 30) });
+      return hit;
+    });
+    if (!hit) return null;
+    write(KEYS.meds, d);
+    return hit;
   }
   function removeMed(id) {
     var d = medsDoc();
@@ -276,6 +328,26 @@
     list.unshift(item);
     write(KEYS.wallet, { items: list.slice(0, 1000) });
     return item;
+  }
+  function updateWallet(id, patch) {
+    var list = walletList(), hit = null;
+    list = list.map(function (x) {
+      if (!x || x.id !== id) return x;
+      var p = Object.assign({}, x, patch || {});
+      var amount = Math.round((Number(p.amount) || 0) * 100) / 100;
+      if (!(amount > 0)) return x;
+      hit = Object.assign({}, x, {
+        kind: p.kind === "in" ? "in" : "out",
+        amount: amount,
+        category: clean(p.category, 30) || x.category,
+        note: clean(p.note, 160),
+        date: clean(p.date, 20) || x.date
+      });
+      return hit;
+    });
+    if (!hit) return null;
+    write(KEYS.wallet, { items: list.slice(0, 1000) });
+    return hit;
   }
   function removeWallet(id) {
     write(KEYS.wallet, { items: walletList().filter(function (x) { return x.id !== id; }) });
@@ -626,6 +698,7 @@
     learningDoc: learningDoc, markLearnedToday: markLearnedToday, unmarkLearnedToday: unmarkLearnedToday,
     learningStreak: learningStreak, addCourse: addCourse, stepCourse: stepCourse, removeCourse: removeCourse,
     gameDoc: gameDoc, saveGame: saveGame, addSadaqahPledge: addSadaqahPledge, toggleSadaqahPaid: toggleSadaqahPaid,
+    updatePromise: updatePromise, updateHealth: updateHealth, updateMed: updateMed, updateWallet: updateWallet,
     personalMetrics: personalMetrics,
     markBackupDone: markBackupDone, backupDaysSince: backupDaysSince,
     exportObsidianMd: exportObsidianMd, waShareUrl: waShareUrl, downloadText: downloadText
