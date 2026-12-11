@@ -97,6 +97,23 @@
     meta.appendChild(el("span", "gm-pill", m.gardenStage));
     meta.appendChild(el("span", "gm-pill", "🔥 الفجر: " + num(m.fajrStreak) + " يوم"));
     meta.appendChild(el("span", "gm-pill", "📚 التعلّم: " + num(m.learningStreak) + " يوم"));
+
+    /* معرض الشارات: محفوظة بالتاريخ */
+    var saved = (m.badgesSaved || []);
+    if (saved.length) {
+      var gal = el("div", "gm-badges");
+      gal.appendChild(el("b", "gm-badges-title", "معرض الشارات (" + num(saved.length) + ")"));
+      var grid = el("div", "gm-badges-grid");
+      saved.slice().reverse().slice(0, 12).forEach(function (b) {
+        var box = el("div", "gm-badge");
+        box.appendChild(el("span", "gm-badge-name", b.title));
+        var d = new Date(b.at);
+        if (!isNaN(d.getTime())) box.appendChild(el("small", "gm-badge-date", num(d.getDate()) + "/" + num(d.getMonth() + 1) + "/" + num(d.getFullYear())));
+        grid.appendChild(box);
+      });
+      gal.appendChild(grid);
+      meta.appendChild(gal);
+    }
     body.appendChild(meta);
 
     if (m.badges.length) {
