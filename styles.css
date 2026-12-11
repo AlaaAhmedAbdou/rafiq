@@ -1321,3 +1321,23 @@ body.sheet-open .keep-fab{display:none}
 .gm-cel-conf { position: absolute; top: -16px; width: 8px; height: 14px; border-radius: 2px; opacity: 0; animation: gm-cel-fall 2.4s linear infinite; }
 @keyframes gm-cel-fall { 0% { transform: translateY(-24px) rotate(0); opacity: 0; } 12% { opacity: 1; } 100% { transform: translateY(86vh) rotate(320deg); opacity: 0; } }
 @keyframes gm-cel-pop { from { transform: scale(.86); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* طبقة الأولاد (هادية، من غير درجات ولا مقارنة) */
+.kid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.kid-row { border: 1.5px solid #e2d8c2; border-radius: 14px; padding: 10px 12px; margin-top: 10px; background: #fdfaf1; display: flex; flex-direction: column; gap: 6px; }
+.kid-top { display: flex; align-items: center; gap: 8px; }
+.kid-name { font-size: 15px; color: #3f5f4a; }
+.kid-streak { font-size: 11.5px; color: #5C8A6B; background: #eef3ec; border-radius: 999px; padding: 2px 9px; margin-inline-start: auto; }
+.kid-del { background: none; border: 0; color: #a89a83; font-size: 14px; cursor: pointer; padding: 0 2px; }
+.kid-week { display: flex; gap: 6px; direction: rtl; }
+.kid-dot { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #ddd2ba; background: #fbf6e9; display: inline-block; }
+.kid-dot.on { background: #5C8A6B; border-color: #5C8A6B; }
+.kid-dot.today { box-shadow: 0 0 0 2px #e6c86e; }
+.kid-week-lbl { font-size: 11px; color: #8a7f6d; }
+.kid-mark { align-self: flex-start; }
+.kid-mark.on { background: #5C8A6B; color: #fff; border-color: #5C8A6B; }
+.kid-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.kid-badge { font-size: 10.5px; color: #6f6455; border: 1px dashed #cfc3a8; border-radius: 999px; padding: 2px 8px; }
+.kid-reward { font-size: 11px; color: #8a7f6d; }
+.kid-add { display: flex; gap: 6px; margin-top: 12px; }
+.kid-input { flex: 1; border: 1.5px solid #ddd2ba; border-radius: 10px; padding: 7px 10px; background: #fff; font-family: inherit; font-size: 13px; }
