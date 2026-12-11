@@ -1254,3 +1254,7 @@ body.sheet-open .keep-fab{display:none}
 .med-chip.on{background:#e6efe7;border-color:#5C8A6B;color:#3c6047;font-weight:600}
 .med-chip.on-missed{background:#f6ece4;border-color:#c9a58c;color:#8a5a3c;font-weight:600}
 .med-slot.is-taken .med-slot-time{color:#3c6047}
+
+/* ---------- أزرار الرسومات ---------- */
+.dr-actions{display:flex;align-items:center;gap:6px}
+.dr-actions .mini{font-size:12px;padding:4px 10px}
