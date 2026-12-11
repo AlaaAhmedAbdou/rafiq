@@ -1298,3 +1298,26 @@ body.sheet-open .keep-fab{display:none}
 .gm-badge{background:#fffdf6;border:1.5px solid #e2dccd;border-radius:12px;padding:7px 9px;display:flex;flex-direction:column;gap:2px}
 .gm-badge-name{font-size:12.5px}
 .gm-badge-date{font-size:10.5px;color:#8a8172}
+
+/* خريطة السنة (تحفيز) */
+.gm-year { margin-top: 10px; padding: 12px 12px 10px; border: 1.5px dashed #cfc3a8; border-radius: 14px; background: #fdfaf1; }
+.gm-year-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.gm-year-title { font-size: 13.5px; color: #3f5f4a; }
+.gm-year-total { font-size: 11.5px; color: #5C8A6B; background: #eef3ec; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.gm-year-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; align-items: end; margin-top: 10px; direction: rtl; }
+.gm-year-cell { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
+.gm-year-bar { width: 100%; max-width: 14px; background: #b7cdb9; border-radius: 4px 4px 2px 2px; display: block; }
+.gm-year-cell.is-now .gm-year-bar { background: #5C8A6B; }
+.gm-year-mo { font-size: 8.5px; color: #8a7f6d; }
+.gm-year-xp { font-size: 8px; color: #6f6455; min-height: 10px; }
+.gm-year-note { display: block; margin-top: 8px; font-size: 11px; color: #8a7f6d; }
+
+/* احتفال محلي */
+.gm-cel { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(58, 48, 34, .28); overflow: hidden; }
+.gm-cel-card { position: relative; background: #fbf6e9; border: 1.5px solid #5C8A6B; border-radius: 18px; padding: 22px 20px 16px; box-shadow: 0 14px 34px rgba(60, 45, 25, .22); display: flex; flex-direction: column; gap: 6px; align-items: center; max-width: 300px; text-align: center; animation: gm-cel-pop .35s ease-out; }
+.gm-cel-title { font-size: 19px; color: #3f5f4a; }
+.gm-cel-line { font-size: 14px; color: #4a4033; }
+.gm-cel-hint { color: #8a7f6d; font-size: 11px; margin-top: 4px; }
+.gm-cel-conf { position: absolute; top: -16px; width: 8px; height: 14px; border-radius: 2px; opacity: 0; animation: gm-cel-fall 2.4s linear infinite; }
+@keyframes gm-cel-fall { 0% { transform: translateY(-24px) rotate(0); opacity: 0; } 12% { opacity: 1; } 100% { transform: translateY(86vh) rotate(320deg); opacity: 0; } }
+@keyframes gm-cel-pop { from { transform: scale(.86); opacity: 0; } to { transform: scale(1); opacity: 1; } }
