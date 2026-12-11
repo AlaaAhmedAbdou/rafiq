@@ -1228,3 +1228,16 @@ body.sheet-open .keep-fab{display:none}
 .edit-input:focus{outline:none;border-color:#5C8A6B;box-shadow:0 0 0 3px rgba(92,138,107,.14)}
 .edit-actions{display:flex;gap:8px;align-items:center;flex:1 1 100%}
 .edit-actions .btn{font-size:13.5px;padding:8px 14px}
+
+/* ---------- رسم القياسات + المتوسطات ---------- */
+.hl-chart-card{display:flex;flex-direction:column;gap:10px}
+.hl-chart-title{font-size:14.5px}
+.hl-avg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hl-avg-box{background:#f7f2e6;border:1.5px solid #e2dccd;border-radius:12px;padding:7px 9px;display:flex;flex-direction:column;gap:1px;align-items:flex-start}
+.hl-avg-label{font-size:11.5px;color:#8a8172}
+.hl-avg-val{font-size:15px;color:#3d3a33;line-height:1.25}
+.hl-avg-sub{font-size:10px;color:#8a8172;line-height:1.3}
+.hl-spark{display:flex;align-items:center;gap:8px}
+.hl-spark-name{font-size:12.5px;color:var(--muted,#8a8172);min-width:64px}
+.hl-spark-svg{flex:1;height:34px;min-width:0}
+.hl-spark-last{font-size:12.5px;min-width:34px;text-align:left}
