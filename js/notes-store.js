@@ -10,12 +10,6 @@
   function pad(v) { return String(v).padStart(2, "0"); }
   function clean(v, max) { return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max); }
   function newId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
-  /* صور ورسومات محفوظة جوه الجهاز نفسه (data URL) — بنرفض أي حاجة مش صورة أو كبيرة أوي */
-  function mediaUrl(v) {
-    var s = String(v == null ? "" : v);
-    if (!/^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(s)) return "";
-    return s.length <= 400000 ? s : "";
-  }
   function dateKey(d) { var x = d instanceof Date ? d : new Date(); return x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate()); }
   function parseKey(k) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(k || "")); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null; }
   /* "me" = المساحة الشخصية: نفس المستند المعزول بتاع صاحب التطبيق */
@@ -53,9 +47,7 @@
     if (!x || typeof x !== "object") return null;
     var text = clean(x.text, 600);
     var items = normItems(x.items);
-    var image = mediaUrl(x.image);
-    var draw = mediaUrl(x.draw);
-    if (!text && !items.length && !image && !draw) return null;
+    if (!text && !items.length) return null;
     var ts = x.ts && !isNaN(new Date(x.ts).getTime()) ? new Date(x.ts).toISOString() : new Date().toISOString();
     var baseTag = TAGS.indexOf(x.tag) >= 0 ? x.tag : "ملاحظة";
     var tags = normTags(x.tags, x.tags ? null : baseTag);
@@ -67,9 +59,7 @@
       tags: tags,
       color: COLORS.indexOf(x.color) >= 0 ? x.color : "none",
       pinned: !!x.pinned,
-      items: items,
-      image: image,
-      draw: draw
+      items: items
     };
   }
   function normDiary(x) {
@@ -120,7 +110,7 @@
     if (tag) list = list.filter(function (x) { return (x.tags || []).indexOf(tag) >= 0 || x.tag === tag; });
     if (q) {
       list = list.filter(function (x) {
-        var hay = [x.text, x.image ? "صورة" : "", x.draw ? "رسمة" : ""].concat(x.tags || []).concat((x.items || []).map(function (i) { return i.text; })).join(" ").toLowerCase();
+        var hay = [x.text].concat(x.tags || []).concat((x.items || []).map(function (i) { return i.text; })).join(" ").toLowerCase();
         return hay.indexOf(q) >= 0;
       });
     }
@@ -149,12 +139,6 @@
     doc.notes.forEach(function (x) { if (x.id === id) cur = x; });
     if (!cur) return null;
     return updateNoteFields(kidId, id, { pinned: !cur.pinned });
-  }
-  function setMedia(kidId, id, patch) {
-    var pp = {};
-    if (patch && "image" in patch) pp.image = mediaUrl(patch.image);
-    if (patch && "draw" in patch) pp.draw = mediaUrl(patch.draw);
-    return updateNoteFields(kidId, id, pp);
   }
   function setColor(kidId, id, color) {
     if (COLORS.indexOf(color) < 0) return null;
@@ -191,8 +175,8 @@
     var items = (cur.items || []).filter(function (it) { return it.id !== itemId; });
     return updateNoteFields(kidId, id, { items: items });
   }
-  function addNote(kidId, text, tag, extra) {
-    var note = normNote(Object.assign({ text: text, tag: tag }, extra || {}));
+  function addNote(kidId, text, tag) {
+    var note = normNote({ text: text, tag: tag });
     if (!note) return null;
     var doc = read(kidId);
     doc.notes.push(note);
@@ -335,7 +319,7 @@
 
   var api = {
     VERSION: VERSION, TAGS: TAGS, COLORS: COLORS, dateKey: dateKey,
-    notes: notes, board: board, togglePin: togglePin, setColor: setColor, setTags: setTags, setMedia: setMedia,
+    notes: notes, board: board, togglePin: togglePin, setColor: setColor, setTags: setTags,
     addItem: addItem, toggleItem: toggleItem, removeItem: removeItem,
     addNote: addNote, updateNote: updateNote, removeNote: removeNote, restoreNote: restoreNote, notesCount: notesCount,
     diary: diary, entryOf: entryOf, saveEntry: saveEntry, diaryCount: diaryCount, diaryStreak: diaryStreak,
