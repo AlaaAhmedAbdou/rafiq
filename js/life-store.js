@@ -734,6 +734,31 @@
     try { challenge = currentChallenge(); } catch (e) { challenge = null; }
     if (challenge && challenge.done) xp += challenge.xp;
 
+    /* خريطة السنة: بنحفظ أعلى XP لكل شهر، والفرق بين الشهور هو XP الشهر */
+    var nowD = new Date();
+    var yKey = nowD.getFullYear();
+    var gd = gameDoc();
+    if (!gd.xpSnap || typeof gd.xpSnap !== "object") gd.xpSnap = {};
+    var mkNow = yKey + "-" + (nowD.getMonth() + 1 < 10 ? "0" : "") + (nowD.getMonth() + 1);
+    if (xp > (Number(gd.xpSnap[mkNow]) || 0)) { gd.xpSnap[mkNow] = xp; write(KEYS.game, gd); }
+    var snapKeys = Object.keys(gd.xpSnap).filter(function (k) { return /^\d{4}-\d{2}$/.test(k); }).sort();
+    var gainMap = {}, baseXp = 0;
+    snapKeys.forEach(function (k) {
+      var v = Number(gd.xpSnap[k]) || 0;
+      gainMap[k] = Math.max(0, v - baseXp);
+      if (v > baseXp) baseXp = v;
+    });
+    var MONTH_LBL = ["ينا", "فبر", "مار", "أبر", "ماي", "يون", "يول", "أغس", "سبت", "أكت", "نوف", "ديس"];
+    var yearMonths = [], yearTotal = 0, yearBest = null;
+    for (var mi = 0; mi < 12; mi++) {
+      var k2 = yKey + "-" + (mi + 1 < 10 ? "0" : "") + (mi + 1);
+      var xv = gainMap[k2] || 0;
+      yearTotal += xv;
+      var mcell = { key: k2, label: MONTH_LBL[mi], xp: xv, current: k2 === mkNow };
+      if (xv > 0 && (!yearBest || xv > yearBest.xp)) yearBest = mcell;
+      yearMonths.push(mcell);
+    }
+
     /* المستويات */
     var level = Math.floor(xp / 150) + 1;
     var levelXp = xp % 150;
@@ -787,6 +812,7 @@
       unpaidSadaqah: unpaidSadaqah, mode: g.mode,
       healthCount: healthCount, medsTakenDays: medsTakenDays, walletCount: walletCount, familyLogs: familyLogs,
       challenge: challenge,
+      year: { y: yKey, total: yearTotal, months: yearMonths, best: yearBest },
       newBadges: newBadges, badgesSaved: badgesList()
     };
   }
