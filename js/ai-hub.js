@@ -34,10 +34,9 @@
     try { localStorage.setItem(AI_KEY, JSON.stringify(cfg)); } catch (e) { /* مش مشكلة */ }
     return cfg;
   }
+  /* كل حاجة محلية: مفيش أي إرسال لأي خدمة برّه الجهاز (ولا أسماء الأولاد ولا الفواتير) */
   function hasCloudKey(cfg) {
-    cfg = cfg || getConfig();
-    if (cfg.provider === "gemini") return !!String(cfg.geminiKey || "").trim();
-    return !!(String(cfg.customUrl || "").trim() && String(cfg.customKey || "").trim());
+    return false;
   }
 
   /* ---------- سياق خفيف بدون تسريب بيانات حساسة ---------- */
@@ -379,7 +378,7 @@
       });
     }
     if (text) return Promise.resolve(parseLocal(text));
-    return Promise.reject(new Error("للصوت المباشر بدون نص، أضف Gemini API Key أو استخدم متصفح يدعم الإملاء الصوتي."));
+    return Promise.reject(new Error("التحليل بيحصل على جهازك بس. اكتب النص، أو استخدم الإملاء الصوتي في الكيبورد."));
   }
 
   /* ================== تنفيذ الإجراءات بعد تأكيد المستخدم فقط ================== */
@@ -730,8 +729,17 @@
     if ($("aiSetCustomUrl")) $("aiSetCustomUrl").value = cfg.customUrl || "";
     if ($("aiSetCustomKey")) $("aiSetCustomKey").value = cfg.customKey || "";
     if ($("aiSetCustomModel")) $("aiSetCustomModel").value = cfg.customModel || "gpt-4o-mini";
-    if ($("aiGeminiFields")) $("aiGeminiFields").hidden = cfg.provider !== "gemini";
-    if ($("aiCustomFields")) $("aiCustomFields").hidden = cfg.provider !== "custom";
+    if ($("aiGeminiFields")) $("aiGeminiFields").hidden = true;
+    if ($("aiCustomFields")) $("aiCustomFields").hidden = true;
+    if ($("aiSetProvider")) $("aiSetProvider").disabled = true;
+    var host = $("aiSetProvider") ? $("aiSetProvider").parentElement : null;
+    if (host && !document.getElementById("aiLocalOnlyNote")) {
+      var note = document.createElement("p");
+      note.id = "aiLocalOnlyNote";
+      note.className = "hint";
+      note.textContent = "الصندوق شغال محلي بالكامل: كل الكلام بيتحلل على جهازك، ومفيش أي بيانات بتتبعت لجوجل ولا لأي خدمة تانية.";
+      host.appendChild(note);
+    }
     updateCaptureModeHint();
   }
 
