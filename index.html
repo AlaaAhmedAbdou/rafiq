@@ -31,9 +31,6 @@
       </div>
     </div>
     <div class="top-actions">
-      <button class="icon-btn" id="btnQuickAI" type="button" aria-label="إدخال صوتي وذكي سريع">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2a2.9 2.9 0 0 1 2.9 2.9v4.4a2.9 2.9 0 0 1-5.8 0V7.1A2.9 2.9 0 0 1 12 4.2z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.6 11.2a5.4 5.4 0 0 0 10.8 0M12 16.6V19.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      </button>
       <button class="icon-btn" id="btnSearch" type="button" aria-label="دوّر في كل حاجة">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.8 15.8 20.4 20.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
       </button>
@@ -50,43 +47,6 @@
 
   <main id="appMain">
   <div class="view" id="viewToday">
-    <section class="card ai-hub-card" id="aiCaptureCard" aria-labelledby="aiHubTitle">
-      <div class="card-head">
-        <div>
-          <h2 id="aiHubTitle">صندوق الإدخال الواحد</h2>
-          <span class="ai-mode-badge" id="aiModeBadge">ذكي + محلي</span>
-        </div>
-        <div class="head-actions">
-          <button class="link-btn" id="aiBriefBtn" type="button">لخّص يومي</button>
-          <button class="link-btn" id="aiOpenSettings" type="button">إعدادات الذكاء</button>
-        </div>
-      </div>
-      <form class="add-row ai-capture-row" id="aiCaptureForm" autocomplete="off">
-        <button type="button" class="ai-mic-btn" id="aiMicBtn" aria-pressed="false" aria-label="تحدث بالصوت">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2a2.9 2.9 0 0 1 2.9 2.9v4.4a2.9 2.9 0 0 1-5.8 0V7.1A2.9 2.9 0 0 1 12 4.2z" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M6.6 11.2a5.4 5.4 0 0 0 10.8 0M12 16.6V19.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-        </button>
-        <input id="aiCaptureInput" type="text" maxlength="500" placeholder="اتكلم أو اكتب أي حاجة بالعامية (مصاريف، شغل، صلاة، وعود، أولاد)…" aria-label="إدخال موحد بالصوت أو الكتابة" enterkeyhint="send">
-        <button type="submit" class="add-btn" aria-label="رتّب ووزّع">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-      </form>
-      <p class="hint ai-status" id="aiCaptureStatus"></p>
-      <div class="ai-targets" id="aiQuickTargets" role="group" aria-label="وجهة الإدخال السريع">
-        <button type="button" class="miq-chip on" data-target="auto" aria-pressed="true">✨ توزيع تلقائي</button>
-        <button type="button" class="miq-chip" data-target="task" aria-pressed="false">تاسك</button>
-        <button type="button" class="miq-chip" data-target="scheduled_task" aria-pressed="false">بموعد/تكرار</button>
-        <button type="button" class="miq-chip" data-target="work" aria-pressed="false">شغل</button>
-        <button type="button" class="miq-chip" data-target="personal_expense" aria-pressed="false">فلوسي</button>
-        <button type="button" class="miq-chip" data-target="home_expense" aria-pressed="false">مصروف بيت</button>
-        <button type="button" class="miq-chip" data-target="car_expense" aria-pressed="false">عربية</button>
-        <button type="button" class="miq-chip" data-target="promise" aria-pressed="false">وعد</button>
-        <button type="button" class="miq-chip" data-target="calendar_event" aria-pressed="false">موعد</button>
-        <button type="button" class="miq-chip" data-target="journal" aria-pressed="false">يومية</button>
-        <button type="button" class="miq-chip" data-target="health_log" aria-pressed="false">صحة</button>
-        <button type="button" class="miq-chip" data-target="inbox" aria-pressed="false">الوارد</button>
-      </div>
-    </section>
-
     <section class="card remind" id="calReminder" hidden aria-live="polite"></section>
     <section class="card rem-bar" id="remBar" hidden aria-live="polite"></section>
 
@@ -105,19 +65,6 @@
       </div>
       <ul class="strip" id="strip"></ul>
       <p class="sunrise-line" id="sunriseLine"></p>
-      <div class="miq-strip" id="worshipStrip" role="group" aria-label="متابعة الصلوات والأذكار اليومية"></div>
-    </section>
-
-    <section class="card gm-card" id="personalGameCard" aria-labelledby="personalGameTitle">
-      <div class="card-head">
-        <h2 id="personalGameTitle">تحفيزك ومستواك</h2>
-        <div class="head-actions">
-          <button class="link-btn" id="gameMode_quiet" type="button" aria-pressed="false">صامت</button>
-          <button class="link-btn on" id="gameMode_calm" type="button" aria-pressed="true">هادئ</button>
-          <button class="link-btn" id="gameMode_strict" type="button" aria-pressed="false">حازم</button>
-        </div>
-      </div>
-      <div id="personalGameBody"></div>
     </section>
 
     <section class="card score" aria-labelledby="scoreTitle">
@@ -173,11 +120,6 @@
           استيراد
         </button>
       </div>
-      <div class="two" style="margin-top:8px">
-        <button class="btn" id="btnExportObsidian" type="button">تصدير Obsidian (.md)</button>
-        <button class="btn" id="btnInstallGuide" type="button">📲 نزّل التطبيق (PWA)</button>
-      </div>
-      <p class="ov-note" id="lifeBackupRemind" hidden></p>
       <p class="hint">النسخة ملف على تليفونك. الاستيراد بيعرض اللي هيرجع قبل ما يتطبق، ومش بيمسح أي حاجة عندك.</p>
       <input type="file" id="fileInput" accept=".json,application/json" hidden>
     </section>
@@ -345,129 +287,6 @@
       <ul class="home-list ov-rows" id="meGoals"></ul>
       <p class="empty" id="meGoalsEmpty">لسه مفيش أهداف. ضيف هدف وابدأ بخطوة واحدة.</p>
     </section>
-
-    <section class="card" id="mePromisesCard">
-      <div class="card-head">
-        <h2>الوعود والمتابعات</h2>
-        <span class="count" id="lifePromisesCount">٠ مفتوح</span>
-      </div>
-      <form class="life-mini-form" id="lifePromiseForm" autocomplete="off">
-        <div class="two">
-          <select id="lifePromiseDir" aria-label="اتجاه الوعد">
-            <option value="i_promised">➡️ وعدتُ أنا</option>
-            <option value="promised_me">⬅️ وعدني هو</option>
-          </select>
-          <input id="lifePromisePerson" type="text" maxlength="40" placeholder="اسم الشخص">
-        </div>
-        <div class="add-row">
-          <input id="lifePromiseText" type="text" maxlength="200" placeholder="تفاصيل الوعد أو المتابعة…">
-          <button type="submit" class="add-btn" aria-label="إضافة وعد">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-      </form>
-      <ul class="task-list" id="lifePromisesList"></ul>
-    </section>
-
-    <section class="card" id="meWalletCard">
-      <div class="card-head">
-        <h2>فلوسي الشخصية</h2>
-        <span class="count">منفصلة عن البيت</span>
-      </div>
-      <div class="home-stats" id="lifeWalletTiles"></div>
-      <form class="life-mini-form" id="lifeWalletForm" autocomplete="off" style="margin-top:10px">
-        <div class="two">
-          <select id="lifeWalletKind" aria-label="النوع">
-            <option value="out">صرف شخصي</option>
-            <option value="in">دخل شخصي</option>
-          </select>
-          <input id="lifeWalletAmount" type="number" step="0.5" min="0" placeholder="المبلغ (جنيه)">
-        </div>
-        <div class="two">
-          <select id="lifeWalletCat" aria-label="التصنيف">
-            <option value="شخصي">شخصي</option>
-            <option value="قهوة وخروج">قهوة وخروج</option>
-            <option value="تطوير وتعلّم">تطوير وتعلّم</option>
-            <option value="صحة ورياضة">صحة ورياضة</option>
-            <option value="صدقة">صدقة</option>
-            <option value="فريلانس / دخل">فريلانس / دخل</option>
-            <option value="مدخرات">مدخرات</option>
-            <option value="أخرى">أخرى</option>
-          </select>
-          <div class="add-row">
-            <input id="lifeWalletNote" type="text" maxlength="120" placeholder="وصف مختصر…">
-            <button type="submit" class="add-btn" aria-label="حفظ في محفظتي">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-            </button>
-          </div>
-        </div>
-      </form>
-      <ul class="task-list" id="lifeWalletList"></ul>
-      <p class="hint">محفظتك الخاصة (<code>rafiq.wallet.v1</code>) معزولة تمامًا عن ميزانية وفواتير البيت.</p>
-    </section>
-
-    <section class="card" id="meHealthCard">
-      <div class="card-head">
-        <h2>متابعتي الصحية</h2>
-        <button class="link-btn" id="lifeDoctorReport" type="button">تقرير للدكتور (HTML)</button>
-      </div>
-      <form class="life-mini-form" id="lifeHealthForm" autocomplete="off">
-        <div class="two">
-          <input id="lifeHealthWeight" type="number" step="0.1" min="20" max="300" placeholder="الوزن (كجم)">
-          <input id="lifeHealthBp" type="text" maxlength="15" placeholder="الضغط (مثل 120/80)">
-        </div>
-        <div class="two">
-          <input id="lifeHealthSleep" type="number" step="0.5" min="0" max="24" placeholder="ساعات النوم">
-          <input id="lifeHealthSym" type="text" maxlength="80" placeholder="أعراض (اختياري)">
-        </div>
-        <div class="add-row">
-          <input id="lifeHealthNote" type="text" maxlength="240" placeholder="ملاحظة صحية…">
-          <button type="submit" class="add-btn" aria-label="حفظ قياس صحي">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-      </form>
-      <ul class="task-list" id="lifeHealthList"></ul>
-      <div class="sheet-block">
-        <h3>أدويتي اليومية</h3>
-        <form class="life-mini-form" id="lifeMedForm" autocomplete="off">
-          <div class="two">
-            <input id="lifeMedName" type="text" maxlength="70" placeholder="اسم الدوا…">
-            <input id="lifeMedDose" type="text" maxlength="40" placeholder="الجرعة (مثلاً قرص)">
-          </div>
-          <div class="add-row">
-            <input id="lifeMedTime" type="text" maxlength="30" placeholder="الميعاد (مثلاً بعد الفطار)">
-            <button type="submit" class="add-btn" aria-label="إضافة دوا">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-            </button>
-          </div>
-        </form>
-        <ul class="task-list" id="lifeMedsList"></ul>
-      </div>
-    </section>
-
-    <section class="card" id="meLearnCard">
-      <div class="card-head">
-        <h2>التعلّم اليومي</h2>
-        <span class="count">اتعلمت النهارده؟</span>
-      </div>
-      <div id="lifeLearnBody"></div>
-      <form class="add-row" id="lifeCourseForm" autocomplete="off" style="margin-top:10px">
-        <input id="lifeCourseTitle" type="text" maxlength="90" placeholder="اسم كورس أو قناة يوتيوب…">
-        <input id="lifeCourseTotal" type="number" min="1" max="500" value="10" style="max-width:74px" aria-label="إجمالي الساعات">
-        <button type="submit" class="add-btn" aria-label="إضافة كورس">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-        </button>
-      </form>
-    </section>
-
-    <section class="card" id="meInboxCard">
-      <div class="card-head">
-        <h2>صندوق الوارد والفرز</h2>
-        <span class="count" id="lifeInboxCount">٠</span>
-      </div>
-      <div id="lifeInboxList"></div>
-    </section>
   </div>
 
   <div class="view" id="viewCal" hidden>
@@ -549,6 +368,57 @@
       <section class="card" id="carExpenses"></section>
       <section class="card" id="carUse"></section>
     </div>
+  </div>
+
+  <div class="view" id="viewHealth" hidden>
+    <div class="view-back"><button class="link-btn" type="button" data-back="overview">‹ نظرة</button></div>
+    <section class="card">
+      <div class="card-head">
+        <h2>الصحة</h2>
+        <span class="count" id="hlCount">—</span>
+      </div>
+      <div class="home-stats" id="hlTiles"></div>
+      <p class="hint" id="hlLine">—</p>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>النهاردة</h2></div>
+      <div id="hlToday"></div>
+      <form id="hlForm" autocomplete="off">
+        <div class="hl-grid">
+          <label class="field"><span>الوزن (كجم)</span><input id="hlWeight" type="text" inputmode="decimal" placeholder="٨٢" aria-label="الوزن بالكيلو"></label>
+          <label class="field"><span>النوم (ساعات)</span><input id="hlSleep" type="text" inputmode="decimal" placeholder="٧" aria-label="ساعات النوم"></label>
+        </div>
+        <label class="field"><span>الضغط</span>
+          <span class="hl-bp"><input id="hlSys" type="text" inputmode="numeric" placeholder="١٢٠" aria-label="الضغط الأعلى"><i>/</i><input id="hlDia" type="text" inputmode="numeric" placeholder="٨٠" aria-label="الضغط الأقل"></span>
+        </label>
+        <label class="field"><span>ملاحظة (اختياري)</span><input id="hlNote" type="text" maxlength="120" placeholder="مثال: بعد المشي"></label>
+        <button class="btn primary wide" type="submit">حفظ أرقام النهاردة</button>
+      </form>
+    </section>
+    <section class="card">
+      <div class="card-head">
+        <h2>الدوا</h2>
+        <span class="count" id="hlMedCount">—</span>
+      </div>
+      <ul class="home-list" id="hlMeds"></ul>
+      <p class="empty" id="hlMedEmpty" hidden>مفيش دوا متسجل. ضيف الدوا ومواعيده تحت.</p>
+      <form id="hlMedForm" autocomplete="off">
+        <div class="add-row">
+          <input id="hlMedName" type="text" maxlength="60" placeholder="اسم الدوا" aria-label="اسم الدوا">
+        </div>
+        <div class="two">
+          <label class="field"><span>الجرعة</span><input id="hlMedDose" type="text" maxlength="40" placeholder="قرص مرة" autocomplete="off"></label>
+          <label class="field"><span>المواعيد</span><input id="hlMedTimes" type="text" maxlength="40" placeholder="08:00 20:00" autocomplete="off"></label>
+        </div>
+        <button class="btn wide" type="submit">ضيف الدوا</button>
+      </form>
+      <p class="hint">علّم على الدوا كل ما تاخده. الأرقام والمواعيد دي تسجيل بس — مش نصيحة طبية ولا تشخيص، ولو حسّيت بحاجة كلم دكتورك.</p>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>السجل</h2></div>
+      <ul class="home-list" id="hlLog"></ul>
+      <p class="empty" id="hlLogEmpty" hidden>لسه مفيش سجل. أول أرقام تكتبها هتبدأ السجل.</p>
+    </section>
   </div>
 
   <div class="view" id="viewWork" hidden>
@@ -1605,6 +1475,8 @@
 <script src="js/cal.js"></script>
 <script src="js/home-store.js"></script>
 <script src="js/debts-store.js"></script>
+<script src="js/health-store.js"></script>
+<script src="js/health.js"></script>
 <script src="js/work-store.js"></script>
 <script src="js/work.js"></script>
   <script src="js/lock-store.js"></script>
@@ -1720,133 +1592,6 @@
   </div>
 </section>
 
-<section class="sheet" id="sheetAIConfirm" hidden aria-labelledby="aiConfirmTitle" role="dialog" aria-modal="true">
-  <div class="sheet-grab"></div>
-  <div class="sheet-head">
-    <h2 id="aiConfirmTitle">تأكيد وتوزيع البنود</h2>
-    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
-  </div>
-  <p class="hint">المحرك: <b id="aiConfirmEngine">—</b> · راجع وعدّل أي بند قبل الحفظ — مفيش أي كتابة صامتة.</p>
-  <p class="ov-note" id="aiConfirmQuestion" hidden></p>
-  <div id="aiConfirmList" class="ai-confirm-list"></div>
-  <div class="two" style="margin-top:12px">
-    <button class="btn primary" id="aiConfirmApply" type="button">اعتمد الكل</button>
-    <button class="btn" id="aiConfirmInbox" type="button">ارمي في الوارد</button>
-  </div>
-</section>
-
-<section class="sheet" id="sheetAIBrief" hidden aria-labelledby="aiBriefTitle" role="dialog" aria-modal="true">
-  <div class="sheet-grab"></div>
-  <div class="sheet-head">
-    <h2 id="aiBriefTitle">ملخص يومك الآن</h2>
-    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
-  </div>
-  <div id="aiBriefBody" class="ov-kv-list"></div>
-</section>
-
-<section class="sheet" id="sheetAISettings" hidden aria-labelledby="aiSetTitle" role="dialog" aria-modal="true">
-  <div class="sheet-grab"></div>
-  <div class="sheet-head">
-    <h2 id="aiSetTitle">إعدادات الذكاء الصوتي (1 + 3)</h2>
-    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
-  </div>
-  <p class="hint">المفاتيح بتتحفظ على جهازك فقط (<code>rafiq.ai.v1</code>) ولا تدخل في النسخة الاحتياطية العادية.</p>
-  <label class="field">
-    <span>وضع التشغيل</span>
-    <select id="aiSetMode">
-      <option value="hybrid">ذكي + محلي تلقائي (الطريقة 1 + 3 — موصى به)</option>
-      <option value="local">محلي فقط بدون API (الطريقة 3 — أوفلاين مجاني)</option>
-      <option value="manual">يدوي فقط من مكان واحد (بدون ذكاء)</option>
-    </select>
-  </label>
-  <label class="field">
-    <span>مزوّد الذكاء السحابي (الطريقة 1)</span>
-    <select id="aiSetProvider">
-      <option value="gemini">Gemini API (صوت مباشر بالعامية + JSON)</option>
-      <option value="custom">Custom OpenAI-Compatible Endpoint (OpenAI أو Proxy خاص)</option>
-    </select>
-  </label>
-  <div id="aiGeminiFields">
-    <label class="field"><span>Gemini API Key</span><input id="aiSetGeminiKey" type="password" autocomplete="off" placeholder="AIza…"></label>
-    <label class="field"><span>الموديل</span><input id="aiSetGeminiModel" type="text" value="gemini-2.5-flash"></label>
-  </div>
-  <div id="aiCustomFields" hidden>
-    <label class="field"><span>Endpoint Base URL</span><input id="aiSetCustomUrl" type="url" placeholder="https://api.openai.com/v1"></label>
-    <label class="field"><span>API Key</span><input id="aiSetCustomKey" type="password" autocomplete="off" placeholder="sk-…"></label>
-    <label class="field"><span>الموديل</span><input id="aiSetCustomModel" type="text" value="gpt-4o-mini"></label>
-  </div>
-  <div class="two" style="margin-top:12px">
-    <button class="btn primary" id="aiSetSave" type="button">حفظ الإعدادات</button>
-    <button class="btn" id="aiSetTest" type="button">اختبار الاتصال</button>
-  </div>
-</section>
-
-<div class="keep-fab" id="keepFab">
-  <div class="keep-fab-menu" role="menu" aria-label="إضافة سريعة">
-    <button type="button" class="keep-pill" data-keep="task">⏰ مهمة بموعد وتكرار</button>
-    <button type="button" class="keep-pill" data-keep="image">🖼️ صورة / سكان</button>
-    <button type="button" class="keep-pill" data-keep="draw">✏️ رسم (Drawing)</button>
-    <button type="button" class="keep-pill" data-keep="audio">🎙️ صوت ذكي</button>
-    <button type="button" class="keep-pill" data-keep="list">☑️ قائمة (Checklist)</button>
-    <button type="button" class="keep-pill" data-keep="text">📝 ملاحظة نصية</button>
-  </div>
-  <button type="button" class="keep-fab-main" id="keepFabMain" aria-expanded="false" aria-label="إضافة سريعة بنمط كيب">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-  </button>
-</div>
-
-<section class="sheet" id="sheetKeepList" hidden aria-labelledby="keepListHeading" role="dialog" aria-modal="true">
-  <div class="sheet-grab"></div>
-  <div class="sheet-head">
-    <h2 id="keepListHeading">☑️ قائمة سريعة (Checklist)</h2>
-    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
-  </div>
-  <form class="life-mini-form" id="keepListForm" autocomplete="off">
-    <input id="keepListTitle" type="text" maxlength="80" placeholder="عنوان القائمة (مثلاً: طلبات البيت / مهام السفر)">
-    <textarea id="keepListItems" rows="6" placeholder="اكتب كل بند في سطر لوحده…"></textarea>
-    <button type="submit" class="btn primary wide">احفظ القائمة في ملاحظاتي</button>
-  </form>
-</section>
-
-<section class="sheet" id="sheetKeepDraw" hidden aria-labelledby="keepDrawHeading" role="dialog" aria-modal="true">
-  <div class="sheet-grab"></div>
-  <div class="sheet-head">
-    <h2 id="keepDrawHeading">✏️ رسم سريع (Drawing)</h2>
-    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
-  </div>
-  <input id="keepDrawTitle" type="text" maxlength="70" placeholder="عنوان الرسمة (اختياري)" style="margin-bottom:8px">
-  <div class="dr-colors" id="keepDrawColors">
-    <button type="button" class="dr-dot on" data-col="#34302a" style="background:#34302a" aria-label="أسود"></button>
-    <button type="button" class="dr-dot" data-col="#426b52" style="background:#426b52" aria-label="أخضر"></button>
-    <button type="button" class="dr-dot" data-col="#c25b5b" style="background:#c25b5b" aria-label="أحمر"></button>
-    <button type="button" class="dr-dot" data-col="#5b7fa8" style="background:#5b7fa8" aria-label="أزرق"></button>
-    <button type="button" class="dr-dot" data-col="#c07f25" style="background:#c07f25" aria-label="برتقالي"></button>
-  </div>
-  <canvas id="keepDrawCanvas" class="dr-canvas" width="600" height="360"></canvas>
-  <div class="two" style="margin-top:10px">
-    <button type="button" class="btn primary" id="keepDrawSave">احفظ الرسمة</button>
-    <button type="button" class="btn" id="keepDrawClear">مسح اللوحة</button>
-  </div>
-  <div class="sheet-block">
-    <h3>رسوماتك المحفوظة</h3>
-    <div class="dr-gallery" id="keepDrawGallery"></div>
-  </div>
-</section>
-
-<section class="sheet" id="sheetInstallPWA" hidden aria-labelledby="pwaTitle" role="dialog" aria-modal="true">
-  <div class="sheet-grab"></div>
-  <div class="sheet-head">
-    <h2 id="pwaTitle">📲 نزّل «رفيق» على جهازك</h2>
-    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
-  </div>
-  <p class="hint">تثبيت التطبيق كـ PWA بيحمي بياناتك المحلية ويخليه يفتح بدون إنترنت زي أي تطبيق أصلي.</p>
-  <ul class="guide-list">
-    <li class="guide-row"><b>Android (Chrome / Edge)</b><small>اضغط قائمة النقاط الثلاث (⋮) فوق ← اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</small></li>
-    <li class="guide-row"><b>iPhone / iPad (Safari)</b><small>اضغط زر المشاركة (⬆️) تحت ← اختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).</small></li>
-    <li class="guide-row"><b>الكمبيوتر (Chrome / Edge)</b><small>اضغط أيقونة التثبيت في شريط العنوان فوق على اليسار ← اختر «تثبيت».</small></li>
-  </ul>
-</section>
-
 <script src="js/scan-store.js"></script>
 <script src="js/scan-core.js"></script>
 <script src="js/voice-store.js"></script>
@@ -1860,8 +1605,5 @@
 <script src="js/heat.js"></script>
 <script src="js/overview.js"></script>
 <script src="js/me.js"></script>
-<script src="js/life-store.js"></script>
-<script src="js/ai-hub.js"></script>
-<script src="js/life-ui.js"></script>
 </body>
-</html>
+  </html>
