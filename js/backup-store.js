@@ -136,6 +136,45 @@
       data: data
     };
   }
+  /* تصفية النسخة حسب اختيار المستخدم: اللي مش متعلّم عليه مبيتحطش في الملف */
+  function pruneByScope(data, scope) {
+    function on(id) { return !scope || scope[id] !== false; }
+    if (!on("tasks")) {
+      if (data.app && data.app.data) delete data.app.data.tasks;
+      delete data.ptasks;
+      (data.kids || []).forEach(function (k) { if (k.data) delete k.data.tasks; });
+    }
+    if (!on("points")) {
+      (data.kids || []).forEach(function (k) {
+        if (!k.data) return;
+        delete k.data.points;
+        delete k.data.claims;
+        delete k.data.rewards;
+      });
+    }
+    if (!on("habits")) {
+      if (data.perKid) data.perKid.habits = [];
+      if (data.me) delete data.me.habits;
+    }
+    if (!on("notes")) {
+      if (data.perKid) data.perKid.notes = [];
+      if (data.me) delete data.me.notes;
+    }
+    if (!on("family")) delete data.family;
+    if (!on("home")) delete data.home;
+    if (!on("car")) delete data.car;
+    if (data.life && typeof data.life === "object") {
+      var map = { health: "rafiq.health.v1", wallet: "rafiq.wallet.v1", promises: "rafiq.promises.v1", drawings: "rafiq.drawings.v1", learning: "rafiq.learning.v1" };
+      Object.keys(map).forEach(function (sec) { if (!on(sec)) delete data.life[map[sec]]; });
+    }
+    return data;
+  }
+  function buildFiltered(scope) {
+    var p = build();
+    pruneByScope(p.data, scope);
+    return p;
+  }
+
   function fileName() {
     var d = new Date();
     return "rafiq-نسخة-شاملة-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + ".json";
@@ -405,7 +444,7 @@
     return out;
   }
 
-  var api = { VERSION: VERSION, SECTIONS: SECTIONS, build: build, fileName: fileName, parse: parse, preview: preview, apply: apply };
+  var api = { VERSION: VERSION, SECTIONS: SECTIONS, build: build, buildFiltered: buildFiltered, pruneByScope: pruneByScope, fileName: fileName, parse: parse, preview: preview, apply: apply };
 
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.RafiqBackup = api;
