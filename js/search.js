@@ -46,6 +46,14 @@
       });
     } catch (e) { /* مش مشكلة */ }
 
+    /* فلوسي */
+    try {
+      var MM = window.RafiqMyMoney;
+      (MM && MM.entries ? (MM.entries() || []) : []).forEach(function (e) {
+        out.push({ group: "فلوسي", text: (e.cat || "حركة") + (e.note ? " · " + e.note : ""), sub: (e.kind === "in" ? "دخل " : "مصروف ") + num(e.amount) + " ج · " + arDate(e.date), tab: "mymoney" });
+      });
+    } catch (e) { /* مش مشكلة */ }
+
     /* الصحة: الدوا والسجل */
     try {
       var HL = window.RafiqHealth;
