@@ -529,6 +529,81 @@
     if (!Array.isArray(d.hardcoreHabits)) d.hardcoreHabits = [];
     return d;
   }
+  /* ---------- تحدي الأسبوع: بيتجدد كل أسبوع ومكافأته رمزية ---------- */
+  var CHALLENGES = [
+    { id: "ch-water", title: "٥ قياسات صحية", desc: "سجّل وزنك أو ضغطك أو نومك ٥ مرات", metric: "health", target: 5, xp: 60 },
+    { id: "ch-walk", title: "٧ أيام دوا في ميعاده", desc: "علّم على الدوا ٧ مرات", metric: "meds", target: 7, xp: 60 },
+    { id: "ch-money", title: "٧ حركات فلوس متسجلة", desc: "سجّل دخلك ومصروفك الشخصي ٧ مرات", metric: "wallet", target: 7, xp: 50 },
+    { id: "ch-family", title: "٣ زيارات أو اتصالات", desc: "اطمن على ٣ من قرايبك", metric: "family", target: 3, xp: 70 },
+    { id: "ch-promise", title: "وفّي بوعدين", desc: "خلّص وعدين من اللي عليك", metric: "promises", target: 2, xp: 70 },
+    { id: "ch-learn", title: "٤ أيام تعلّم", desc: "سجّل تعلّم في ٤ أيام", metric: "learning", target: 4, xp: 50 }
+  ];
+  function weekKey(d) {
+    var x = d instanceof Date ? d : new Date();
+    var t = new Date(x.getFullYear(), x.getMonth(), x.getDate());
+    var day = (t.getDay() + 6) % 7; /* الاثنين بداية */
+    t.setDate(t.getDate() - day);
+    return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+  }
+  function lastNDays(n) {
+    var out = [], d = new Date();
+    for (var i = 0; i < n; i++) {
+      var dt = new Date(d.getFullYear(), d.getMonth(), d.getDate() - i);
+      out.push(dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0"));
+    }
+    return out;
+  }
+  function metricCount(metric) {
+    var days = lastNDays(7);
+    function inWeek(k) { return days.indexOf(String(k)) >= 0; }
+    if (metric === "health") return healthList().filter(function (x) { return inWeek(x.date); }).length;
+    if (metric === "wallet") return walletList().filter(function (x) { return inWeek(x.date); }).length;
+    if (metric === "meds") {
+      var md = medsDoc();
+      var slots = md.slots || {}, plain = md.log || {}, c = 0;
+      days.forEach(function (k) {
+        if (Array.isArray(plain[k])) c += plain[k].length;
+        if (slots[k]) Object.keys(slots[k]).forEach(function (mid) { Object.keys(slots[k][mid]).forEach(function (t) { if (slots[k][mid][t] === "taken") c++; }); });
+      });
+      return c;
+    }
+    if (metric === "family") {
+      var F = root.RafiqFamily;
+      var lg = F && F.log ? (F.log() || []) : [];
+      return lg.filter(function (x) { return inWeek(x.date); }).length;
+    }
+    if (metric === "promises") {
+      var pr = promisesList().filter(function (p) { return p.done && p.doneAt && inWeek(String(p.doneAt).slice(0, 10)); });
+      return pr.length;
+    }
+    if (metric === "learning") {
+      var ld = learningDoc().days || {};
+      return Object.keys(ld).filter(inWeek).length;
+    }
+    return 0;
+  }
+  function currentChallenge(now) {
+    var wk = weekKey(now);
+    var idx = 0;
+    try {
+      var parts = wk.split("-").map(Number);
+      var t = new Date(parts[0], parts[1] - 1, parts[2]).getTime();
+      idx = Math.floor(t / (7 * 24 * 3600 * 1000)) % CHALLENGES.length;
+    } catch (e) { idx = 0; }
+    var ch = CHALLENGES[idx];
+    var progress = Math.min(ch.target, metricCount(ch.metric));
+    var g = gameDoc();
+    var doneMap = g.challenges && typeof g.challenges === "object" ? g.challenges : {};
+    var done = !!doneMap[wk + "|" + ch.id];
+    if (!done && progress >= ch.target) {
+      doneMap[wk + "|" + ch.id] = new Date().toISOString();
+      g.challenges = doneMap;
+      write(KEYS.game, g);
+      done = true;
+    }
+    return { week: wk, id: ch.id, title: ch.title, desc: ch.desc, target: ch.target, progress: progress, done: done, xp: ch.xp, doneAt: doneMap[wk + "|" + ch.id] || null };
+  }
+
   /* شارات محفوظة بالتاريخ + معرض */
   function badgesList() {
     var g = gameDoc();
@@ -654,6 +729,11 @@
     xp += Math.min(150, walletCount * 5);
     xp += Math.min(250, familyLogs * 15);
 
+    /* تحدي الأسبوع: مكافأة رمزية لما يخلص */
+    var challenge = null;
+    try { challenge = currentChallenge(); } catch (e) { challenge = null; }
+    if (challenge && challenge.done) xp += challenge.xp;
+
     /* المستويات */
     var level = Math.floor(xp / 150) + 1;
     var levelXp = xp % 150;
@@ -706,6 +786,7 @@
       learningStreak: lStreak, fajrStreak: fajrStreak(),
       unpaidSadaqah: unpaidSadaqah, mode: g.mode,
       healthCount: healthCount, medsTakenDays: medsTakenDays, walletCount: walletCount, familyLogs: familyLogs,
+      challenge: challenge,
       newBadges: newBadges, badgesSaved: badgesList()
     };
   }
@@ -812,7 +893,7 @@
     learningDoc: learningDoc, markLearnedToday: markLearnedToday, unmarkLearnedToday: unmarkLearnedToday,
     learningStreak: learningStreak, addCourse: addCourse, stepCourse: stepCourse, removeCourse: removeCourse,
     gameDoc: gameDoc, saveGame: saveGame, addSadaqahPledge: addSadaqahPledge, toggleSadaqahPaid: toggleSadaqahPaid,
-    badgesList: badgesList, syncBadges: syncBadges,
+    badgesList: badgesList, syncBadges: syncBadges, currentChallenge: currentChallenge, CHALLENGES: CHALLENGES,
     updatePromise: updatePromise, updateHealth: updateHealth, updateMed: updateMed, updateWallet: updateWallet,
     medTimes: medTimes, slotState: slotState, setSlot: setSlot, dayMedLog: dayMedLog,
     personalMetrics: personalMetrics,
