@@ -21,43 +21,53 @@
   }
 
   /* نص التقرير: أرقامه هو بس، من غير مقارنة ولا ترتيب ولا كلام عن غيره */
-  function build(kidId, now) {
+  function build(kidId, now, scope) {
     var when = now instanceof Date ? now : new Date();
+    function has(id) { return !scope || scope[id] !== false; }
     var name = kidName(kidId);
     var lines = [];
     lines.push("تقرير " + (name ? name : "الولد") + " — " + ARD.format(when));
 
-    try {
-      var s = K() && K().todaySummary ? K().todaySummary(kidId) : null;
-      if (s) lines.push("مهام النهاردة: خلّص " + n(s.done || 0) + " من " + n(s.daily || 0));
-    } catch (e) { /* مش مشكلة */ }
+    if (has("tasks")) {
+      try {
+        var s = K() && K().todaySummary ? K().todaySummary(kidId) : null;
+        if (s) lines.push("مهام النهاردة: خلّص " + n(s.done || 0) + " من " + n(s.daily || 0));
+      } catch (e) { /* مش مشكلة */ }
+    }
 
-    try {
-      var pts = K() && K().points ? K().points(kidId) : null;
-      if (pts && typeof pts.total === "number") lines.push("نقاطه: " + n(pts.total));
-    } catch (e) { /* مش مشكلة */ }
+    if (has("points")) {
+      try {
+        var pts = K() && K().points ? K().points(kidId) : null;
+        if (pts && typeof pts.total === "number") lines.push("نقاطه: " + n(pts.total));
+      } catch (e) { /* مش مشكلة */ }
+    }
 
-    try {
-      var hb = HB();
-      if (hb && hb.weekScore) {
-        var w = hb.weekScore(kidId, when);
-        if (w) {
-          lines.push("العادات: " + n(w.done || 0) + " علامة في الأسبوع" + (w.days ? " · " + n(w.days) + " يوم فيها علامات" : ""));
+    if (has("habits")) {
+      try {
+        var hb = HB();
+        if (hb && hb.weekScore) {
+          var w = hb.weekScore(kidId, when);
+          if (w) {
+            lines.push("العادات: " + n(w.done || 0) + " علامة في الأسبوع" + (w.days ? " · " + n(w.days) + " يوم فيها علامات" : ""));
+          }
         }
-      }
-    } catch (e) { /* مش مشكلة */ }
+      } catch (e) { /* مش مشكلة */ }
+    }
 
-    try {
-      var P2 = P();
-      if (P2 && P2.balance) {
+    if (has("points")) {
+      try {
+        var P2 = P();
+        if (P2 && P2.balance) {
         var b = P2.balance(kidId);
         var bits = [];
         if (b.pending) bits.push(n(b.pending) + " نقطة مستنية موافقة");
         if (b.pendingClaims) bits.push(n(b.pendingClaims) + " طلب مكافأة");
-        if (bits.length) lines.push("مستني منك: " + bits.join(" · "));
-      }
-    } catch (e) { /* مش مشكلة */ }
+          if (bits.length) lines.push("مستني منك: " + bits.join(" · "));
+        }
+      } catch (e) { /* مش مشكلة */ }
+    }
 
+    if (has("tasks")) {
     try {
       var list = K() && K().listKids ? (K().listKids() || []) : [];
       var mine = null;
@@ -69,6 +79,7 @@
         }
       }
     } catch (e) { /* مش مشكلة */ }
+    }
 
     if (lines.length === 1) lines.push("لسه مفيش حاجة متسجّلة النهاردة.");
     lines.push("");
@@ -82,7 +93,22 @@
 
   /* فتح شيت التقرير: نص جاهز + زرار واتساب + زرار نسخ */
   function open(kidId) {
-    var text = build(kidId);
+    var SS = root.RafiqShareScope;
+    if (SS && SS.open) {
+      SS.open({
+        kind: "kid",
+        kidId: kidId,
+        title: "إيه اللي هيتبعت من تقرير " + (kidName(kidId) || "الولد") + "؟",
+        confirmLabel: "اعمل التقرير",
+        onDone: function (sel) { if (sel) renderSheet(kidId, sel); }
+      });
+      return;
+    }
+    renderSheet(kidId, null);
+  }
+
+  function renderSheet(kidId, scope) {
+    var text = build(kidId, null, scope);
     var box = document.getElementById("kidReportText");
     var wa = document.getElementById("kidReportWa");
     var copy = document.getElementById("kidReportCopy");
@@ -116,7 +142,7 @@
     if (root.RafiqUI && root.RafiqUI.showSheet) root.RafiqUI.showSheet("sheetKidReport");
   }
 
-  var api = { build: build, whatsappUrl: whatsappUrl, kidName: kidName, open: open };
+  var api = { build: build, whatsappUrl: whatsappUrl, kidName: kidName, open: open, renderSheet: renderSheet };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.RafiqKidReport = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
