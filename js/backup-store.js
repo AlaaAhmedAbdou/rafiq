@@ -39,7 +39,8 @@
     { id: "family", name: "الأهل وصلة الرحم" },
     { id: "reminders", name: "التنبيهات" },
     { id: "voice", name: "التسجيلات الصوتية (الأسماء والمواعيد)" },
-    { id: "scan", name: "صفحات السكانر (الأقسام والمواعيد)" }
+    { id: "scan", name: "صفحات السكانر (الأقسام والمواعيد)" },
+    { id: "life", name: "مساحتي الثانية (الصندوق والعبادات والوعود والصحة والدوا والفلوس والرسومات والتعلّم واللعبة)" }
   ];
 
   function kidList() {
@@ -48,6 +49,36 @@
   }
 
   /* ---------- التجميع ---------- */
+  var LIFE_KEYS = [
+    "rafiq.inbox.v1", "rafiq.worship.v1", "rafiq.promises.v1", "rafiq.health.v1",
+    "rafiq.meds.v1", "rafiq.wallet.v1", "rafiq.drawings.v1", "rafiq.learning.v1", "rafiq.game.v1"
+  ];
+  function readRaw(key) {
+    try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  /* دمج بيضيف بس: مفيش حاجة عندك بتتمسح */
+  function mergeAddOnly(cur, inc) {
+    if (Array.isArray(inc)) {
+      var base = Array.isArray(cur) ? cur.slice() : [];
+      var seen = {};
+      base.forEach(function (x) { if (x && x.id) seen[x.id] = true; });
+      inc.forEach(function (x) {
+        if (x && x.id) { if (!seen[x.id]) { base.push(x); seen[x.id] = true; } }
+        else base.push(x);
+      });
+      return base;
+    }
+    if (inc && typeof inc === "object") {
+      var out = cur && typeof cur === "object" && !Array.isArray(cur) ? Object.assign({}, cur) : {};
+      Object.keys(inc).forEach(function (k) {
+        if (out[k] === undefined) out[k] = inc[k];
+        else out[k] = mergeAddOnly(out[k], inc[k]);
+      });
+      return out;
+    }
+    return cur === undefined ? inc : cur;
+  }
+
   function build() {
     var data = { kids: [], perKid: {} };
     ["traits", "habits", "notes", "goals"].forEach(function (id) { data.perKid[id] = []; });
@@ -90,6 +121,12 @@
       var sc = root.RafiqScan || (typeof RafiqScan !== "undefined" ? RafiqScan : null);
       data.scan = sc && sc.payload ? sc.payload() : null;
     } catch (e) { data.scan = null; }
+    /* مساحتي الثانية: كل مفاتيح بياناتي الشخصية */
+    data.life = {};
+    LIFE_KEYS.forEach(function (k) {
+      var v = readRaw(k);
+      if (v !== null && v !== undefined) data.life[k] = v;
+    });
     return {
       app: APP,
       kind: "backup",
@@ -186,6 +223,28 @@
     if (id === "voice") {
       var vi = data.voice && data.voice.data && Array.isArray(data.voice.data.items) ? data.voice.data.items.length : 0;
       return { rows: [["تسجيلات", n(vi)]], total: vi };
+    }
+    if (id === "life") {
+      var LB = data.life && typeof data.life === "object" ? data.life : {};
+      function cntOf(key, field) {
+        var doc = LB[key];
+        if (!doc || typeof doc !== "object") return 0;
+        if (Array.isArray(doc)) return doc.length;
+        return field && Array.isArray(doc[field]) ? doc[field].length : 0;
+      }
+      var cInbox = cntOf("rafiq.inbox.v1", "items");
+      var cWorship = LB["rafiq.worship.v1"] && LB["rafiq.worship.v1"].days ? Object.keys(LB["rafiq.worship.v1"].days).length : 0;
+      var cP = cntOf("rafiq.promises.v1", "items");
+      var cH = cntOf("rafiq.health.v1", "items");
+      var cM = cntOf("rafiq.meds.v1", "meds");
+      var cW = cntOf("rafiq.wallet.v1", "items");
+      var cD = cntOf("rafiq.drawings.v1", "items");
+      var cLearn = cntOf("rafiq.learning.v1", "items");
+      var cGame = LB["rafiq.game.v1"] ? 1 : 0;
+      return {
+        rows: [["صندوق", n(cInbox)], ["وعود", n(cP)], ["صحة", n(cH)], ["دوا", n(cM)], ["فلوس", n(cW)], ["رسومات", n(cD)], ["تعلّم", n(cLearn)]],
+        total: cInbox + cWorship + cP + cH + cM + cW + cD + cLearn + cGame
+      };
     }
     if (id === "reminders") {
       return { rows: [["التنبيهات", data.reminders ? "موجودة" : "مفيش"]], total: data.reminders ? 1 : 0 };
@@ -315,6 +374,18 @@
         localStorage.setItem("rafiq.reminders.v1", JSON.stringify(data.reminders));
         out.done.push("التنبيهات");
       } catch (e) { /* مش مشكلة */ }
+    }
+    if (want("life") && data.life && typeof data.life === "object") {
+      var lifeTouched = 0;
+      LIFE_KEYS.forEach(function (k) {
+        var inc = data.life[k];
+        if (inc === null || inc === undefined) return;
+        var cur = readRaw(k);
+        var merged = mergeAddOnly(cur, inc);
+        if (!merged) return;
+        try { localStorage.setItem(k, JSON.stringify(merged)); lifeTouched++; } catch (e) { /* مساحة مليانة */ }
+      });
+      if (lifeTouched) out.done.push("بياناتي الشخصية (" + n(lifeTouched) + " قسم)");
     }
     if (want("voice") && data.voice) {
       var vr = root.RafiqVoice || (typeof RafiqVoice !== "undefined" ? RafiqVoice : null);
