@@ -370,6 +370,38 @@
     </div>
   </div>
 
+  <div class="view" id="viewMyMoney" hidden>
+    <div class="view-back"><button class="link-btn" type="button" data-back="overview">‹ نظرة</button></div>
+    <section class="card">
+      <div class="card-head">
+        <h2>فلوسي</h2>
+        <span class="count" id="mmCount">—</span>
+      </div>
+      <div class="home-stats" id="mmTiles"></div>
+      <p class="hint" id="mmLine">—</p>
+    </section>
+    <section class="card">
+      <div class="card-head">
+        <h2>حركة جديدة</h2>
+        <div class="head-actions" id="mmKinds"></div>
+      </div>
+      <form id="mmForm" autocomplete="off">
+        <div class="two">
+          <label class="field"><span>المبلغ (ج)</span><input id="mmAmount" type="text" inputmode="decimal" placeholder="٠" aria-label="المبلغ"></label>
+          <label class="field"><span>التصنيف</span><select id="mmCat" aria-label="التصنيف"></select></label>
+        </div>
+        <label class="field"><span>ملاحظة (اختياري)</span><input id="mmNote" type="text" maxlength="120" placeholder="مثال: مواصلات الأسبوع"></label>
+        <button class="btn primary wide" type="submit">سجّل الحركة</button>
+      </form>
+      <p class="hint">فلوسك انت لوحدك: مفيش أي حاجة هنا بتتخلط مع مصاريف البيت ولا فواتيره ولا الأقساط.</p>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>حركات الشهر</h2></div>
+      <ul class="home-list" id="mmList"></ul>
+      <p class="empty" id="mmEmpty" hidden>لسه مفيش حركات الشهر ده.</p>
+    </section>
+  </div>
+
   <div class="view" id="viewHealth" hidden>
     <div class="view-back"><button class="link-btn" type="button" data-back="overview">‹ نظرة</button></div>
     <section class="card">
@@ -1475,6 +1507,8 @@
 <script src="js/cal.js"></script>
 <script src="js/home-store.js"></script>
 <script src="js/debts-store.js"></script>
+<script src="js/mymoney-store.js"></script>
+<script src="js/mymoney.js"></script>
 <script src="js/health-store.js"></script>
 <script src="js/health.js"></script>
 <script src="js/work-store.js"></script>
@@ -1606,4 +1640,4 @@
 <script src="js/overview.js"></script>
 <script src="js/me.js"></script>
 </body>
-  </html>
+</html>
