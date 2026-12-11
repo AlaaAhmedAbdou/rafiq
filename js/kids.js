@@ -73,6 +73,7 @@
 
   /* ---------- قائمة الأولاد ---------- */
   function refreshKids() {
+    try { renderKidLayer(); } catch (e) {}
     var kids = K.listKids();
     var wrap = $("kidsList");
     wrap.textContent = "";
@@ -779,6 +780,135 @@
   if (saved && window.RafiqLock && window.RafiqLock.needsPin(saved)) saved = "overview";
   setTab(VIEWS[saved] ? saved : "today");
   refreshKids();
+
+  function kEl(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function kBtn(text, cls) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = cls || "mini";
+    b.textContent = text;
+    return b;
+  }
+  function kDate(dt) {
+    try { return new Intl.DateTimeFormat("ar-EG", { weekday: "short", day: "numeric", month: "short" }).format(dt); } catch (e) { return ""; }
+  }
+  /* ================== طبقة الأولاد: سلسلة أيام + شارات صغيرة + شريط أسبوعي ================== */
+  var KID_LAYER_KEY = "rafiq.kidlayer.v1";
+  var KID_BADGES = [3, 7, 14, 30];
+  var KID_REWARDS = [
+    "حكاية قبل النوم من اختياره",
+    "هو اللي يختار أكلة النهاردة",
+    "نلعب مع بعض ربع ساعة",
+    "مشوار صغير معاه لوحده",
+    "نقعد نتكلم شوية من غير موبايل",
+    "نعمل حاجة بيحبها سوا"
+  ];
+  function kidLayerDoc() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KID_LAYER_KEY) || "null");
+      if (!d || typeof d !== "object" || !d.kids || typeof d.kids !== "object") d = { kids: {} };
+      return d;
+    } catch (e) { return { kids: {} }; }
+  }
+  function saveKidLayer(d) { try { localStorage.setItem(KID_LAYER_KEY, JSON.stringify(d)); } catch (e) {} }
+  function kDayKey(dt) {
+    var d = dt || new Date();
+    return d.getFullYear() + "-" + (d.getMonth() + 1 < 10 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate();
+  }
+  function kidLayerOf(d, id) {
+    if (!d.kids[id]) d.kids[id] = { days: {}, badges: [] };
+    if (!d.kids[id].days) d.kids[id].days = {};
+    if (!Array.isArray(d.kids[id].badges)) d.kids[id].badges = [];
+    return d.kids[id];
+  }
+  function kidStreak(rec) {
+    var days = rec.days || {}, n = 0, cur = new Date();
+    if (!days[kDayKey(cur)]) cur.setDate(cur.getDate() - 1);
+    while (days[kDayKey(cur)]) { n++; cur.setDate(cur.getDate() - 1); }
+    return n;
+  }
+  function syncKidBadges(rec) {
+    var have = {}, n = kidStreak(rec), added = [];
+    rec.badges.forEach(function (b) { if (b && b.title) have[b.title] = true; });
+    KID_BADGES.forEach(function (t) {
+      var title = "سلسلة " + num(t) + " يوم";
+      if (n >= t && !have[title]) { rec.badges.push({ title: title, at: new Date().toISOString() }); added.push(title); }
+    });
+    return added;
+  }
+  function kidWeekDays() {
+    var out = [], now = new Date(), start = new Date(now);
+    start.setDate(now.getDate() - ((now.getDay() + 1) % 7));
+    for (var i = 0; i < 7; i++) { var d = new Date(start); d.setDate(start.getDate() + i); out.push(d); }
+    return out;
+  }
+  function renderKidLayer() {
+    var box = $("kidLayer");
+    if (!box) return;
+    var kids = [];
+    try { kids = K.listKids() || []; } catch (e) { kids = []; }
+    var d = kidLayerDoc();
+    box.textContent = "";
+    var head = kEl("div", "kid-head");
+    head.appendChild(kEl("b", null, "سلسلة أيام كل ولد"));
+    head.appendChild(kEl("small", "hint", "هادية — من غير درجات ولا مقارنة"));
+    box.appendChild(head);
+    if (!kids.length) {
+      box.appendChild(kEl("p", "hint", "أضف ولد الأول من فوق، وبعدها دوس «تمام النهاردة» كل يوم."));
+      return;
+    }
+    kids.forEach(function (kid) {
+      var rec = kidLayerOf(d, kid.id);
+      syncKidBadges(rec);
+      var row = kEl("div", "kid-row");
+      var top = kEl("div", "kid-top");
+      top.appendChild(kEl("b", "kid-name", kid.name));
+      var st = kidStreak(rec);
+      top.appendChild(kEl("span", "kid-streak", st ? num(st) + " يوم ورا بعض" : "لسه البداية"));
+      row.appendChild(top);
+
+      var wk = kEl("div", "kid-week");
+      var wd = kidWeekDays(), done = 0;
+      wd.forEach(function (dt) {
+        var on = !!rec.days[kDayKey(dt)];
+        if (on) done++;
+        var dot = kEl("i", "kid-dot" + (on ? " on" : "") + (kDayKey(dt) === kDayKey() ? " today" : ""));
+        dot.setAttribute("title", kDate(dt));
+        wk.appendChild(dot);
+      });
+      row.appendChild(wk);
+      row.appendChild(kEl("small", "kid-week-lbl", "الأسبوع ده: " + num(done) + " من ٧"));
+
+      var todayOn = !!rec.days[kDayKey()];
+      var mark = kBtn(todayOn ? "تمام النهاردة ✓" : "تمام النهاردة", "mini kid-mark" + (todayOn ? " on" : ""));
+      mark.type = "button";
+      mark.addEventListener("click", function () {
+        var dd = kidLayerDoc();
+        var rr = kidLayerOf(dd, kid.id);
+        var tk = kDayKey();
+        if (rr.days[tk]) delete rr.days[tk]; else rr.days[tk] = true;
+        var got = syncKidBadges(rr);
+        saveKidLayer(dd);
+        renderKidLayer();
+        if (got.length) toast("شارة جديدة لـ " + kid.name + ": " + got[got.length - 1]);
+      });
+      row.appendChild(mark);
+
+      if (rec.badges.length) {
+        var bg = kEl("div", "kid-badges");
+        rec.badges.slice(-4).forEach(function (b) { bg.appendChild(kEl("span", "kid-badge", b.title)); });
+        row.appendChild(bg);
+      }
+      var rIdx = (new Date().getDate() + String(kid.name).length) % KID_REWARDS.length;
+      row.appendChild(kEl("small", "kid-reward", "مكافأة الأسبوع (غير مادية): " + KID_REWARDS[rIdx]));
+      box.appendChild(row);
+    });
+  }
 
   window.RafiqKidsUI = { refresh: refreshKids, refreshKid: refreshKids, setTab: setTab, openKid: openKid };
 })();
