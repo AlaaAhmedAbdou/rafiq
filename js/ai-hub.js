@@ -397,8 +397,7 @@
           st.addTask(day, title); count++;
         } else if (a.type === "scheduled_task" && title) {
           if (root.RafiqTasks && root.RafiqTasks.add) {
-            root.RafiqTasks.add({
-              text: title,
+            root.RafiqTasks.add(title, {
               due: a.date || day,
               time: a.time || "",
               repeat: a.repeat || "none",
