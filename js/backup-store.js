@@ -20,8 +20,6 @@
   function F() { return root.RafiqFamily; }
   function Deb() { return root.RafiqDebts; }
   function Wk() { return root.RafiqWork; }
-  function Hl() { return root.RafiqHealth; }
-  function Mm() { return root.RafiqMyMoney; }
   function Rem() { return root.RafiqReminders; }
   function PT() { return root.RafiqTasks; }
 
@@ -37,8 +35,6 @@
     { id: "home", name: "البيت والميزانية" },
     { id: "debts", name: "الأقساط والديون" },
     { id: "work", name: "العمل (مهام ومتابعات)" },
-    { id: "health", name: "الصحة (وزن وضغط ونوم ودوا)" },
-    { id: "mymoney", name: "فلوسي (دخل ومصروف شخصي)" },
     { id: "car", name: "العربية" },
     { id: "family", name: "الأهل وصلة الرحم" },
     { id: "reminders", name: "التنبيهات" },
@@ -80,8 +76,6 @@
     if (Home() && Home().payload) data.home = Home().payload();
     if (Deb() && Deb().payload) data.debts = Deb().payload();
     if (Wk() && Wk().payload) data.work = Wk().payload();
-    if (Hl() && Hl().payload) data.health = Hl().payload();
-    if (Mm() && Mm().payload) data.mymoney = Mm().payload();
     if (Car() && Car().payload) data.car = Car().payload();
     if (F() && F().payload) data.family = F().payload();
     try {
@@ -179,16 +173,6 @@
       var wl = (wk.items || []);
       var wo = wl.filter(function (x) { return x.status !== "done"; }).length;
       return { rows: [["بنود", n(wl.length)], ["مفتوحة", n(wo)]], total: wl.length };
-    }
-    if (id === "health") {
-      var hl = data.health && data.health.data ? data.health.data : {};
-      var hr = (hl.readings || []).length, hm = (hl.meds || []).length;
-      return { rows: [["أيام مسجّلة", n(hr)], ["دوا", n(hm)]], total: hr + hm };
-    }
-    if (id === "mymoney") {
-      var mm = data.mymoney && data.mymoney.data ? data.mymoney.data : {};
-      var me2 = (mm.entries || []).length;
-      return { rows: [["حركات", n(me2)]], total: me2 };
     }
     if (id === "family") {
       var f = data.family && data.family.data ? data.family.data : {};
@@ -321,14 +305,6 @@
     if (want("work")) {
       var wkm = Wk();
       if (wkm && wkm.applyImport && data.work) { wkm.applyImport(data.work.data); out.done.push("العمل"); }
-    }
-    if (want("health")) {
-      var hlm = Hl();
-      if (hlm && hlm.applyImport && data.health) { hlm.applyImport(data.health.data); out.done.push("الصحة"); }
-    }
-    if (want("mymoney")) {
-      var mmm = Mm();
-      if (mmm && mmm.applyImport && data.mymoney) { mmm.applyImport(data.mymoney.data); out.done.push("فلوسي"); }
     }
     if (want("family")) {
       var fm = F();
