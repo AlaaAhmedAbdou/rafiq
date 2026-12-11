@@ -529,6 +529,28 @@
     if (!Array.isArray(d.hardcoreHabits)) d.hardcoreHabits = [];
     return d;
   }
+  /* شارات محفوظة بالتاريخ + معرض */
+  function badgesList() {
+    var g = gameDoc();
+    return Array.isArray(g.badges) ? g.badges : [];
+  }
+  function syncBadges(list) {
+    var g = gameDoc();
+    if (!Array.isArray(g.badges)) g.badges = [];
+    var have = {};
+    g.badges.forEach(function (b) { have[b.title] = true; });
+    var added = [];
+    (list || []).forEach(function (title) {
+      if (!title || have[title]) return;
+      var b = { id: uid("bd"), title: String(title).slice(0, 60), at: new Date().toISOString() };
+      g.badges.push(b);
+      have[title] = true;
+      added.push(b);
+    });
+    if (added.length) write(KEYS.game, g);
+    return added;
+  }
+
   function saveGame(patch) {
     var d = Object.assign({}, gameDoc(), patch || {});
     write(KEYS.game, d);
@@ -663,6 +685,8 @@
     if (medsTakenDays >= 5) badges.push("💚 منتظم في الدوا");
     if (walletCount >= 10) badges.push("💰 منظم فلوسه");
     if (familyLogs >= 5) badges.push("🤍 واصل أهله");
+    var newBadges = [];
+    try { newBadges = syncBadges(badges); } catch (e) { newBadges = []; }
 
     /* حالة إنذار آخر اليوم (بعد الساعة 9 مساءً في الوضع الحازم) */
     var hour = new Date().getHours();
@@ -681,7 +705,8 @@
       promisesOpen: promisesOpen, promisesDone: promisesDone,
       learningStreak: lStreak, fajrStreak: fajrStreak(),
       unpaidSadaqah: unpaidSadaqah, mode: g.mode,
-      healthCount: healthCount, medsTakenDays: medsTakenDays, walletCount: walletCount, familyLogs: familyLogs
+      healthCount: healthCount, medsTakenDays: medsTakenDays, walletCount: walletCount, familyLogs: familyLogs,
+      newBadges: newBadges, badgesSaved: badgesList()
     };
   }
 
@@ -787,6 +812,7 @@
     learningDoc: learningDoc, markLearnedToday: markLearnedToday, unmarkLearnedToday: unmarkLearnedToday,
     learningStreak: learningStreak, addCourse: addCourse, stepCourse: stepCourse, removeCourse: removeCourse,
     gameDoc: gameDoc, saveGame: saveGame, addSadaqahPledge: addSadaqahPledge, toggleSadaqahPaid: toggleSadaqahPaid,
+    badgesList: badgesList, syncBadges: syncBadges,
     updatePromise: updatePromise, updateHealth: updateHealth, updateMed: updateMed, updateWallet: updateWallet,
     medTimes: medTimes, slotState: slotState, setSlot: setSlot, dayMedLog: dayMedLog,
     personalMetrics: personalMetrics,
