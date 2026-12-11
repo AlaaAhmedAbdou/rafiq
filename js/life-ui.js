@@ -491,6 +491,42 @@
   }
 
   /* ================== 4ج. معرض الرسومات السريعة ================== */
+  function drawingName(d) {
+    var t = String((d && d.title) || "رسمة").replace(/[\\/:*?"<>|]/g, " ").trim().slice(0, 40) || "رسمة";
+    return "رسمة-" + t + ".png";
+  }
+  function downloadDrawing(d) {
+    try {
+      var a = document.createElement("a");
+      a.href = d.dataUrl;
+      a.download = drawingName(d);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast("نزّلت الرسمة على جهازك.");
+    } catch (e) { toast("مش قادر أنزّل الرسمة."); }
+  }
+  function shareDrawing(d) {
+    try {
+      if (navigator.canShare && window.File) {
+        var parts = String(d.dataUrl).split(",");
+        var mime = (/data:([^;]+)/.exec(parts[0]) || [])[1] || "image/png";
+        var bin = atob(parts[1] || "");
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        var file = new File([arr], drawingName(d), { type: mime });
+        if (navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: d.title || "رسمة" }).catch(function () { /* المستخدم قفل */ });
+          return;
+        }
+      }
+      downloadDrawing(d);
+      toast("المشاركة المباشرة مش متاحة هنا — نزّلتلك الصورة تبعتها بنفسك.");
+    } catch (e) {
+      downloadDrawing(d);
+    }
+  }
+
   function renderDrawings() {
     var wrap = $("keepDrawGallery");
     var life = L();
@@ -504,10 +540,22 @@
       img.src = d.dataUrl; img.alt = d.title;
       var foot = el("div", "dr-foot");
       foot.appendChild(el("small", null, d.title));
+      var acts = el("div", "dr-actions");
+      var dl = el("button", "mini", "نزّل");
+      dl.type = "button";
+      dl.setAttribute("aria-label", "نزّل الرسمة");
+      dl.addEventListener("click", function () { downloadDrawing(d); });
+      var sh = el("button", "mini", "شارك");
+      sh.type = "button";
+      sh.setAttribute("aria-label", "شارك الرسمة");
+      sh.addEventListener("click", function () { shareDrawing(d); });
+      acts.appendChild(dl);
+      acts.appendChild(sh);
       var del = el("button", "task-del", "✕");
       del.type = "button";
       del.addEventListener("click", function () { life.removeDrawing(d.id); renderDrawings(); });
-      foot.appendChild(del);
+      acts.appendChild(del);
+      foot.appendChild(acts);
       box.appendChild(img); box.appendChild(foot);
       wrap.appendChild(box);
     });
