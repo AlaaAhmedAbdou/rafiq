@@ -26,11 +26,27 @@
     if (window.RafiqLock && window.RafiqLock.markBackup) window.RafiqLock.markBackup();
   }
 
+  /* قبل أي تصدير: شاشة اختيار البيانات (وبتتحفظ) */
+  function withScope(kind, title, done) {
+    var SS = window.RafiqShareScope;
+    if (!SS || !SS.open) { done(null); return; }
+    SS.open({
+      kind: kind,
+      kidId: "me",
+      title: title,
+      confirmLabel: "كمّل التصدير",
+      note: "اللي مش متعلّم عليه مش هيتحط في الملف خالص.",
+      onDone: function (sel) { if (sel) done(sel); }
+    });
+  }
+
   function download() {
-    var p = B.build();
-    S.download(p, B.fileName());
-    markBackup();
-    toast("نزلت النسخة الشاملة — فيها كل حاجة.");
+    withScope("backup", "إيه اللي يتحط في النسخة الشاملة؟", function (sel) {
+      var p = sel ? B.buildFiltered(sel) : B.build();
+      S.download(p, B.fileName());
+      markBackup();
+      toast("نزلت النسخة الشاملة — فيها الأقسام اللي اخترتها.");
+    });
   }
 
   /* ---------- نسخة مشفرة بكلمة سر ---------- */
@@ -136,9 +152,11 @@
     });
   }
   function share() {
-    var p = B.build();
-    S.shareOrDownload(p, B.fileName(), "رفيق — نسخة شاملة").then(function (how) {
-      if (how === "downloaded") toast("المشاركة مش متاحة هنا، نزّلناها لك ملف.");
+    withScope("backup", "إيه اللي يتحط في النسخة اللي هتتبعت؟", function (sel) {
+      var p = sel ? B.buildFiltered(sel) : B.build();
+      S.shareOrDownload(p, B.fileName(), "رفيق — نسخة شاملة").then(function (how) {
+        if (how === "downloaded") toast("المشاركة مش متاحة هنا، نزّلناها لك ملف.");
+      });
     });
   }
 
