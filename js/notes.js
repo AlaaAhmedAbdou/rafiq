@@ -15,7 +15,9 @@
   function hideSheets() { if (UI.hideSheets) UI.hideSheets(); }
 
   var state = { kidId: null, view: "notes", tag: "all", day: null, draftTag: "ملاحظة", editId: null,
-    q: "", mode: "grid", draftColor: "none", draftTags: ["ملاحظة"], draftText: "", editText: "" };
+    q: "", mode: "grid", draftColor: "none", draftTags: ["ملاحظة"], draftText: "", editText: "",
+    draftImage: "", draftDraw: "", drawOn: false, editImageNow: "", editDrawNow: "" };
+  var pad = { cv: null, ctx: null, ink: "#3d3a33", drawing: false };
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -62,6 +64,11 @@
     state.draftTags = ["ملاحظة"];
     state.draftText = "";
     state.editText = "";
+    state.draftImage = "";
+    state.draftDraw = "";
+    state.drawOn = false;
+    state.editImageNow = "";
+    state.editDrawNow = "";
     render();
     showSheet("sheetKidNotes");
   }
@@ -99,6 +106,7 @@
       if (kid.me) renderKeep(body, kid);
       else renderNotes(body, kid);
     } else renderDiary(body, kid);
+    if (state.drawOn) setTimeout(mountPad, 0);
 
     var foot = el("div", "two nt-foot");
     var dataBtn = el("button", "btn", "بيانات الملاحظات");
@@ -215,6 +223,93 @@
     return b;
   }
 
+  function mediaShot(src, kind, removable) {
+    var box = el("div", "nt-media-shot");
+    var im = document.createElement("img");
+    im.src = src;
+    im.alt = kind === "draw" ? "رسمة مرفقة" : "صورة مرفقة";
+    box.appendChild(im);
+    if (removable) {
+      var rm = el("button", "nt-media-x", "✕");
+      rm.type = "button";
+      rm.dataset.act = "nt-media-del";
+      rm.dataset.kind = kind;
+      rm.setAttribute("aria-label", kind === "draw" ? "شيل الرسمة" : "شيل الصورة");
+      box.appendChild(rm);
+    }
+    return box;
+  }
+
+  function drawPad() {
+    var wrap = el("div", "nt-pad");
+    var cv = document.createElement("canvas");
+    cv.id = "ntCanvas";
+    cv.className = "nt-canvas";
+    cv.height = 220;
+    cv.setAttribute("aria-label", "ارسم بإيدك");
+    wrap.appendChild(cv);
+    var bar = el("div", "nt-pad-bar");
+    [["#3d3a33", "أسود"], ["#5C8A6B", "أخضر"], ["#B4655E", "أحمر"]].forEach(function (c, i) {
+      var b = el("button", "nt-pad-ink" + (i === 0 ? " on" : ""));
+      b.type = "button";
+      b.dataset.act = "nt-ink";
+      b.dataset.ink = c[0];
+      b.style.background = c[0];
+      b.setAttribute("aria-label", "لون " + c[1]);
+      bar.appendChild(b);
+    });
+    var clr = el("button", "nt-media-btn small", "امسح");
+    clr.type = "button";
+    clr.dataset.act = "nt-pad-clear";
+    bar.appendChild(clr);
+    var done = el("button", "nt-media-btn small primary", "خلصت");
+    done.type = "button";
+    done.dataset.act = "nt-pad-done";
+    bar.appendChild(done);
+    wrap.appendChild(bar);
+    return wrap;
+  }
+
+  function mountPad() {
+    var cv = $("ntCanvas");
+    if (!cv) return;
+    var w = cv.clientWidth || 300;
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(220 * dpr);
+    var ctx = cv.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = pad.ink;
+    pad.cv = cv;
+    pad.ctx = ctx;
+    function pt(e) {
+      var r = cv.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    cv.addEventListener("pointerdown", function (e) {
+      pad.drawing = true;
+      try { cv.setPointerCapture(e.pointerId); } catch (err) { /* مش مشكلة */ }
+      var p = pt(e);
+      pad.ctx.beginPath();
+      pad.ctx.moveTo(p.x, p.y);
+      e.preventDefault();
+    });
+    cv.addEventListener("pointermove", function (e) {
+      if (!pad.drawing) return;
+      var p = pt(e);
+      pad.ctx.lineTo(p.x, p.y);
+      pad.ctx.stroke();
+      e.preventDefault();
+    });
+    function stop() { pad.drawing = false; }
+    cv.addEventListener("pointerup", stop);
+    cv.addEventListener("pointercancel", stop);
+    cv.addEventListener("pointerleave", stop);
+  }
+
   function renderKeep(body, kid) {
     /* المحرر */
     var card = el("section", "card");
@@ -251,6 +346,26 @@
       tagsWrap.appendChild(b);
     });
     card.appendChild(tagsWrap);
+
+    var imgNow = state.editId ? (state.editImageNow || "") : state.draftImage;
+    var drwNow = state.editId ? (state.editDrawNow || "") : state.draftDraw;
+    var media = el("div", "nt-media");
+    var mrow = el("div", "nt-media-row");
+    var imgBtn = el("button", "nt-media-btn");
+    imgBtn.type = "button";
+    imgBtn.dataset.act = "nt-img";
+    imgBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l4.5-4.5 3 3L16 12l3 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>صورة</span>';
+    mrow.appendChild(imgBtn);
+    var drawBtn = el("button", "nt-media-btn" + (state.drawOn ? " on" : ""));
+    drawBtn.type = "button";
+    drawBtn.dataset.act = "nt-draw";
+    drawBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5l1-4L16.2 2.3a1.6 1.6 0 0 1 2.3 0l1.2 1.2a1.6 1.6 0 0 1 0 2.3L8.5 16.5l-4.5 1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14.5 4.5l4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>رسم بالإيد</span>';
+    mrow.appendChild(drawBtn);
+    media.appendChild(mrow);
+    if (imgNow) media.appendChild(mediaShot(imgNow, "image", true));
+    if (drwNow) media.appendChild(mediaShot(drwNow, "draw", true));
+    if (state.drawOn) media.appendChild(drawPad());
+    card.appendChild(media);
 
     var row = el("div", "two");
     var save = el("button", "btn primary", state.editId ? "حفظ التعديل" : "أضف الملاحظة");
@@ -349,6 +464,8 @@
     card.appendChild(top);
 
     if (n.text) card.appendChild(el("p", "nt-note-text", n.text));
+    if (n.image) card.appendChild(mediaShot(n.image, "image", false));
+    if (n.draw) card.appendChild(mediaShot(n.draw, "draw", false));
 
     if ((n.items || []).length) {
       var ul = el("ul", "nt-items");
@@ -585,9 +702,11 @@
     var ta = $("ntNewText");
     if (!kid || !ta) return;
     var text = ta.value.trim();
-    if (!text) { toast("اكتب الملاحظة الأول."); return; }
+    var img = state.editId ? (state.editImageNow || "") : state.draftImage;
+    var drw = state.editId ? (state.editDrawNow || "") : state.draftDraw;
+    if (!text && !img && !drw) { toast("اكتب حاجة، أو ضيف صورة أو رسمة."); return; }
     if (state.editId) {
-      var patch = { text: text };
+      var patch = { text: text, image: img, draw: drw };
       if (kid.me) {
         patch.tags = state.editTagsNow || ["ملاحظة"];
         patch.color = state.editColorNow || "none";
@@ -602,7 +721,7 @@
       state.editText = "";
       toast("اتحفظ التعديل.");
     } else {
-      var made = N.addNote(kid.id, text, kid.me ? (state.draftTags[0] || "ملاحظة") : state.draftTag);
+      var made = N.addNote(kid.id, text, kid.me ? (state.draftTags[0] || "ملاحظة") : state.draftTag, { image: img, draw: drw });
       if (!made) { toast("مش قادر أحفظ الملاحظة."); return; }
       if (kid.me) {
         N.setTags(kid.id, made.id, state.draftTags);
@@ -612,6 +731,9 @@
       state.draftTags = ["ملاحظة"];
       state.draftColor = "none";
       state.draftText = "";
+      state.draftImage = "";
+      state.draftDraw = "";
+      state.drawOn = false;
       toast("اتضافت الملاحظة.");
     }
     render();
@@ -689,6 +811,36 @@
           render();
           return;
         }
+        if (act === "nt-img") { if ($("ntImgInput")) $("ntImgInput").click(); return; }
+        if (act === "nt-draw") { state.drawOn = !state.drawOn; render(); return; }
+        if (act === "nt-media-del") {
+          if (b.dataset.kind === "draw") {
+            if (state.editId) state.editDrawNow = ""; else state.draftDraw = "";
+            state.drawOn = false;
+          } else if (state.editId) state.editImageNow = ""; else state.draftImage = "";
+          render();
+          return;
+        }
+        if (act === "nt-ink") {
+          pad.ink = b.dataset.ink;
+          if (pad.ctx) pad.ctx.strokeStyle = pad.ink;
+          Array.prototype.forEach.call(document.querySelectorAll(".nt-pad-ink"), function (x) { x.classList.toggle("on", x === b); });
+          return;
+        }
+        if (act === "nt-pad-clear") {
+          if (pad.cv && pad.ctx) pad.ctx.clearRect(0, 0, pad.cv.width, pad.cv.height);
+          return;
+        }
+        if (act === "nt-pad-done") {
+          if (!pad.cv) return;
+          var url = "";
+          try { url = pad.cv.toDataURL("image/jpeg", 0.72); } catch (err) { url = ""; }
+          if (state.editId) state.editDrawNow = url; else state.draftDraw = url;
+          state.drawOn = false;
+          render();
+          if (url) toast("اتحفظت الرسمة مع الملاحظة.");
+          return;
+        }
         if (act === "nt-mode") { state.mode = state.mode === "grid" ? "list" : "grid"; render(); return; }
         if (act === "nt-save") { saveNote(); return; }
         if (act === "nt-cancel") { state.editId = null; state.editTagNow = null; state.editTagsNow = null; state.editColorNow = null; state.editText = ""; render(); return; }
@@ -700,6 +852,8 @@
             state.editTagsNow = (cur.tags || [cur.tag]).slice();
             state.editColorNow = cur.color || "none";
             state.editText = cur.text;
+            state.editImageNow = cur.image || "";
+            state.editDrawNow = cur.draw || "";
           }
           render();
           return;
@@ -766,6 +920,35 @@
         render();
         var again2 = document.querySelector('.nt-item-add[data-id="' + form.dataset.id + '"] .nt-item-input');
         if (again2) again2.focus();
+      });
+    }
+    if ($("ntImgInput")) {
+      $("ntImgInput").addEventListener("change", function (e) {
+        var f = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!f) return;
+        if (!/^image\//.test(String(f.type || ""))) { toast("اختار صورة من الموبايل."); return; }
+        var rd = new FileReader();
+        rd.onload = function () {
+          var im = new Image();
+          im.onload = function () {
+            var max = 1000;
+            var sc = Math.min(1, max / Math.max(im.width || 1, im.height || 1));
+            var c = document.createElement("canvas");
+            c.width = Math.max(1, Math.round((im.width || 1) * sc));
+            c.height = Math.max(1, Math.round((im.height || 1) * sc));
+            c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+            var url = "";
+            try { url = c.toDataURL("image/jpeg", 0.72); } catch (err) { url = ""; }
+            if (!url) { toast("الصورة كبيرة أوي."); return; }
+            if (state.editId) state.editImageNow = url; else state.draftImage = url;
+            render();
+            toast("اتضافت الصورة.");
+          };
+          im.onerror = function () { toast("الصورة مش مقروءة."); };
+          im.src = String(rd.result || "");
+        };
+        rd.readAsDataURL(f);
       });
     }
     if ($("ntFileInput")) {
