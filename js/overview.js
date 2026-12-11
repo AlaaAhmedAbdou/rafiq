@@ -161,6 +161,7 @@
     habits: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 3.6v3M16 3.6v3M8 12.2l2.2 2.2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     traits: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h9M4.5 12h13M4.5 17h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18.2" cy="6.8" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.6" cy="17.2" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
     cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    health: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.4S3.6 15 3.6 9.6A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 8.4 2.7c0 5.4-8.4 10.8-8.4 10.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7.4 12.2h2.2l1.2-1.8 1.6 3.4 1.2-1.6h2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     work: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.4" y="7.6" width="17.2" height="11.6" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 7.6V6.2c0-.9.7-1.6 1.6-1.6h2.8c.9 0 1.6.7 1.6 1.6v1.4M3.4 12.4h17.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
   };
 
@@ -316,6 +317,22 @@
       }
     } catch (e) { /* مش مشكلة */ }
     wrap.appendChild(areaTile("العمل", "work", wkLine, ICONS.work));
+    made++;
+
+    /* الصحة — أرقام شخصية بس */
+    var hlLine2 = "لسه مفيش أرقام";
+    try {
+      var HL = window.RafiqHealth;
+      if (HL && HL.summary) {
+        var hs = HL.summary(now);
+        var hb = [];
+        if (hs.latest && hs.latest.weight) hb.push("وزن " + num0(hs.latest.weight.v));
+        if (hs.sleepAvg != null) hb.push("نوم " + num0(hs.sleepAvg) + " س");
+        if (hs.meds) hb.push("دوا " + num0(hs.takenToday) + "/" + num0(hs.meds));
+        if (hb.length) hlLine2 = hb.join(" · ");
+      }
+    } catch (e) { /* مش مشكلة */ }
+    wrap.appendChild(areaTile("الصحة", "health", hlLine2, ICONS.health));
     made++;
 
     var cnt = $("ovAreasCount");
