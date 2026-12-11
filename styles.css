@@ -1262,3 +1262,9 @@ body.sheet-open .keep-fab{display:none}
 /* ---------- إعدادات الذكاء: المزوّد السحابي متوقف ---------- */
 .ai-off{opacity:.5}
 .ai-off-chip{display:inline-block;margin-inline-start:6px;font-size:11px;padding:2px 8px;border-radius:999px;background:#f1e9d8;border:1px solid #e2dccd;color:#8a8172}
+
+/* ---------- إسناد المهمة لفرد من العيلة ---------- */
+.tk-who{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.tk-who-label{font-size:12px;color:#8a8172}
+.tk-who-select{width:100%}
+.tk-who-tag{background:#eef3ec;border-color:#cfdccd;color:#3c6047}
