@@ -347,16 +347,6 @@
       box.appendChild(kvRow("الفلوس", "مصروف " + n(Math.round(m.out)) + " ج · دخل " + n(Math.round(m.inn)) + " ج · فاضل " + n(Math.round(m.left)) + " ج"));
     }
     try {
-      var MM2 = window.RafiqMyMoney;
-      if (MM2 && MM2.summary) {
-        var ms3 = MM2.summary(new Date());
-        if (ms3.count) {
-          var mmL = Math.round(ms3.left);
-          box.appendChild(kvRow("فلوسي", "دخل " + n(Math.round(ms3.inn)) + " ج · مصروف " + n(Math.round(ms3.out)) + " ج · " + (mmL >= 0 ? "فاضل " + n(mmL) + " ج" : "زدت " + n(Math.abs(mmL)) + " ج")));
-        }
-      }
-    } catch (e) { /* مش مشكلة */ }
-    try {
       var WK = window.RafiqWork;
       if (WK && WK.summary) {
         var ws = WK.summary(new Date());
