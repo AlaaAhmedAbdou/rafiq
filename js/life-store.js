@@ -613,7 +613,7 @@
     var g = gameDoc();
     if (!Array.isArray(g.badges)) g.badges = [];
     var have = {};
-    g.badges.forEach(function (b) { have[b.title] = true; });
+    g.badges.forEach(function (b) { var t = (b && b.title) || (typeof b === "string" ? b : ""); if (t) have[t] = true; });
     var added = [];
     (list || []).forEach(function (title) {
       if (!title || have[title]) return;
