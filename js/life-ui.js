@@ -141,6 +141,33 @@
     }
     body.appendChild(meta);
 
+    /* خريطة السنة: XP كل شهر */
+    var yr = m.year;
+    if (yr && yr.months && yr.months.length) {
+      var yBox = el("div", "gm-year");
+      var yHead = el("div", "gm-year-head");
+      yHead.appendChild(el("b", "gm-year-title", "خريطة السنة " + arDigits(yr.y)));
+      yHead.appendChild(el("span", "gm-year-total", num(yr.total) + " XP السنة"));
+      yBox.appendChild(yHead);
+      var yGrid = el("div", "gm-year-grid");
+      var yMax = 1;
+      yr.months.forEach(function (mo) { if (mo.xp > yMax) yMax = mo.xp; });
+      yr.months.forEach(function (mo) {
+        var cell = el("div", "gm-year-cell" + (mo.current ? " is-now" : ""));
+        var bb = el("i", "gm-year-bar");
+        bb.style.height = Math.max(4, Math.round((mo.xp / yMax) * 44)) + "px";
+        cell.appendChild(bb);
+        cell.appendChild(el("small", "gm-year-xp", mo.xp ? num(mo.xp) : "·"));
+        cell.appendChild(el("small", "gm-year-mo", mo.label));
+        yGrid.appendChild(cell);
+      });
+      yBox.appendChild(yGrid);
+      yBox.appendChild(el("small", "gm-year-note", yr.best
+        ? ("أقوى شهر: " + yr.best.label + " · " + num(yr.best.xp) + " XP — الخريطة بتكبر كل ما تجمع نقاط")
+        : "الخريطة هتمتلي شهر ورا شهر — كل XP بتجمعه بيتسجل في شهره"));
+      body.appendChild(yBox);
+    }
+
     /* الشارات الحالية بتظهر في المعرض بتاريخها، فمش بنكرّرها تحته */
     if (m.badges.length && !saved.length) {
       var bWrap = el("div", "gm-badges");
@@ -192,6 +219,37 @@
 
       body.appendChild(stBox);
     }
+
+    /* احتفال محلي عند شارة جديدة أو ترقية مستوى */
+    var seenLvl = Number(g.seenLevel) || 0;
+    var celLines = [];
+    (m.newBadges || []).forEach(function (b) { celLines.push("شارة جديدة: " + ((b && b.title) ? b.title : String(b))); });
+    if (seenLvl && m.level > seenLvl) celLines.push("طلعت المستوى " + num(m.level) + " · " + m.title);
+    if (m.level !== seenLvl) { try { life.saveGame({ seenLevel: m.level }); } catch (e) {} }
+    if (celLines.length) celebrate(celLines);
+  }
+
+  /* ---------- احتفال محلي (كله على الجهاز، من غير نت) ---------- */
+  function celebrate(lines) {
+    if (document.querySelector(".gm-cel")) return;
+    var wrap = el("div", "gm-cel");
+    var card = el("div", "gm-cel-card");
+    card.appendChild(el("b", "gm-cel-title", "أحسنت 👏"));
+    (lines || []).forEach(function (t) { card.appendChild(el("span", "gm-cel-line", t)); });
+    card.appendChild(el("small", "gm-cel-hint", "دوس في أي مكان تكمل"));
+    wrap.appendChild(card);
+    var colors = ["#5C8A6B", "#d9b382", "#b7cdb9", "#e6c86e"];
+    for (var i = 0; i < 14; i++) {
+      var c = el("i", "gm-cel-conf");
+      c.style.left = (6 + Math.round(Math.random() * 88)) + "%";
+      c.style.animationDelay = (Math.random() * 1.2).toFixed(2) + "s";
+      c.style.background = colors[i % colors.length];
+      wrap.appendChild(c);
+    }
+    var close = function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); };
+    wrap.addEventListener("click", close);
+    setTimeout(close, 5200);
+    document.body.appendChild(wrap);
   }
 
   /* ---------- تعديل بند في مكانه بدل الحذف بس ---------- */
