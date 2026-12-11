@@ -1268,3 +1268,16 @@ body.sheet-open .keep-fab{display:none}
 .tk-who-label{font-size:12px;color:#8a8172}
 .tk-who-select{width:100%}
 .tk-who-tag{background:#eef3ec;border-color:#cfdccd;color:#3c6047}
+
+/* ---------- شاشة اختيار البيانات قبل الإرسال ---------- */
+.ss-wrap{position:fixed;inset:0;z-index:120;background:rgba(40,36,30,.42);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.ss-sheet{width:100%;max-width:520px;background:var(--paper,#f6f1e4);border:1.5px solid var(--line,#e2dccd);border-radius:22px 22px 0 0;padding:16px 16px 20px;box-shadow:0 -10px 30px rgba(0,0,0,.12);max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.ss-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ss-head b{font-size:16px}
+.ss-x{width:32px;height:32px;border-radius:999px;border:1.5px solid var(--line,#e2dccd);background:#fffdf6;color:#3d3a33;font-size:13px;cursor:pointer}
+.ss-note{font-size:12.5px;color:#8a8172;margin:0;line-height:1.6}
+.ss-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ss-item{display:flex;align-items:center;gap:8px;background:#fffdf6;border:1.5px solid var(--line,#e2dccd);border-radius:12px;padding:9px 11px;font-size:14px;cursor:pointer}
+.ss-item input{width:18px;height:18px;accent-color:#5C8A6B}
+.ss-acts{display:flex;gap:8px;margin-top:4px}
+.ss-acts .btn{flex:1}
