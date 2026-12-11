@@ -20,7 +20,7 @@
 
   /* ---------- تبويبات ---------- */
   var TAB_KEY = "rafiq.tab.v1";
-  var VIEWS = { today: "viewToday", overview: "viewOverview", me: "viewMe", kids: "viewKids", cal: "viewCal", home: "viewHome", car: "viewCar", family: "viewFamily", traits: "viewTraits", habits: "viewHabits", work: "viewWork", health: "viewHealth", mymoney: "viewMyMoney" };
+  var VIEWS = { today: "viewToday", overview: "viewOverview", me: "viewMe", kids: "viewKids", cal: "viewCal", home: "viewHome", car: "viewCar", family: "viewFamily", traits: "viewTraits", habits: "viewHabits", work: "viewWork" };
   function setTab(which, skipLock) {
     if (!VIEWS[which]) which = "today";
     /* القفل الاختياري: قسم مقفول بيطلب الرقم الأول */
@@ -53,8 +53,6 @@
     if (which === "traits" && window.RafiqTraitsUI) window.RafiqTraitsUI.refresh();
     if (which === "habits" && window.RafiqHabitsUI) window.RafiqHabitsUI.refresh();
     if (which === "work" && window.RafiqWorkUI) window.RafiqWorkUI.refresh();
-    if (which === "health" && window.RafiqHealthUI) window.RafiqHealthUI.refresh();
-    if (which === "mymoney" && window.RafiqMyMoneyUI) window.RafiqMyMoneyUI.refresh();
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
   }
 
