@@ -5,7 +5,8 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var AR = new Intl.NumberFormat("ar-EG");
-  function num(v) { return AR.format(v); }
+  /* الفاصلة العشرية العربية (٫) مش ليها شكل في الخط، فبنستخدم نقطة واضحة */
+  function num(v) { return AR.format(v).replace(/\u066B/g, "."); }
   function L() { return root.RafiqLife || null; }
   function toast(t, a, fn, ms) { if (root.RafiqUI && root.RafiqUI.toast) root.RafiqUI.toast(t, a, fn, ms); }
   function showSheet(id) { if (root.RafiqUI && root.RafiqUI.showSheet) root.RafiqUI.showSheet(id); }
