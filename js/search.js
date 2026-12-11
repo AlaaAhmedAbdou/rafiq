@@ -46,6 +46,28 @@
       });
     } catch (e) { /* مش مشكلة */ }
 
+    /* الصحة: الدوا والسجل */
+    try {
+      var HL = window.RafiqHealth;
+      if (HL) {
+        (HL.meds() || []).forEach(function (m) {
+          var bits = ["دوا"];
+          if (m.dose) bits.push(m.dose);
+          if (m.times && m.times.length) bits.push(m.times.join(" · "));
+          out.push({ group: "الصحة", text: m.name, sub: bits.join(" · "), tab: "health" });
+        });
+        (HL.readings() || []).slice(0, 60).forEach(function (r) {
+          var bits = [];
+          if (r.weight != null) bits.push(num(r.weight) + " كجم");
+          if (r.sys != null && r.dia != null) bits.push(num(r.sys) + "/" + num(r.dia));
+          if (r.sleep != null) bits.push(num(r.sleep) + " ساعة نوم");
+          if (r.note) bits.push(r.note);
+          if (!bits.length) return;
+          out.push({ group: "الصحة", text: bits.join(" · "), sub: arDate(r.date), tab: "health" });
+        });
+      }
+    } catch (e) { /* مش مشكلة */ }
+
     /* بنود العمل */
     try {
       var WK = window.RafiqWork;
