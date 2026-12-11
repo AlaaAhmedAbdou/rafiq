@@ -98,6 +98,24 @@
     meta.appendChild(el("span", "gm-pill", "🔥 الفجر: " + num(m.fajrStreak) + " يوم"));
     meta.appendChild(el("span", "gm-pill", "📚 التعلّم: " + num(m.learningStreak) + " يوم"));
 
+    /* تحدي الأسبوع */
+    var ch = m.challenge;
+    if (ch) {
+      var chBox = el("div", "gm-challenge" + (ch.done ? " is-done" : ""));
+      var chHead = el("div", "gm-ch-head");
+      chHead.appendChild(el("b", "gm-ch-title", "تحدي الأسبوع: " + ch.title));
+      chHead.appendChild(el("span", "gm-ch-xp", "+" + num(ch.xp) + " XP"));
+      chBox.appendChild(chHead);
+      chBox.appendChild(el("small", "gm-ch-desc", ch.desc));
+      var bar = el("div", "gm-ch-bar");
+      var fill = el("i", "gm-ch-fill");
+      fill.style.width = Math.round((ch.progress / ch.target) * 100) + "%";
+      bar.appendChild(fill);
+      chBox.appendChild(bar);
+      chBox.appendChild(el("small", "gm-ch-progress", ch.done ? "خلصته — خدت المكافأة 🎉" : num(ch.progress) + " من " + num(ch.target)));
+      meta.appendChild(chBox);
+    }
+
     /* معرض الشارات: محفوظة بالتاريخ */
     var saved = (m.badgesSaved || []);
     if (saved.length) {
