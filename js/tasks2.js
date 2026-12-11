@@ -18,7 +18,8 @@
     editId: null,
     more: false,
     newList: false,
-    form: { text: "", due: "", time: "", priority: 0, repeat: "none", remind: null, listId: "inbox" }
+    whoFilter: "",
+    form: { text: "", due: "", time: "", priority: 0, repeat: "none", remind: null, listId: "inbox", who: null }
   };
 
   function el(tag, cls, text) {
@@ -28,6 +29,25 @@
     return e;
   }
   function tk() { return T.todayKey(); }
+
+  /* الناس اللي ينفع تسند لها: أنا + الأولاد + قرايب العيلة */
+  function peopleList() {
+    var out = [{ key: "me", type: "me", id: "me", name: "أنا" }];
+    try {
+      (window.RafiqKids.listKids() || []).forEach(function (k) {
+        out.push({ key: "kid:" + k.id, type: "kid", id: k.id, name: k.name });
+      });
+    } catch (e) { /* مش مشكلة */ }
+    try {
+      var F = window.RafiqFamily;
+      var ppl = F && F.people ? F.people() : [];
+      ppl.forEach(function (p) {
+        out.push({ key: "family:" + p.id, type: "family", id: p.id, name: p.name });
+      });
+    } catch (e) { /* مش مشكلة */ }
+    return out;
+  }
+  function whoKey(w) { return w && w.id ? (w.type === "kid" ? "kid:" + w.id : (w.type === "family" ? "family:" + w.id : "me")) : ""; }
 
   var DAYS = ["الأحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"];
   function dayLabel(key) {
@@ -121,6 +141,25 @@
       var sum = el("p", "tk-sum", "الموعد: " + dayLabel(state.form.due) + (state.form.time ? " · " + timeLabel(state.form.time) : ""));
       form.appendChild(sum);
     }
+
+    var whoWrap = el("label", "tk-who");
+    whoWrap.appendChild(el("span", "tk-who-label", "مسندة لمين؟"));
+    var whoSel = el("select", "tk-date tk-who-select");
+    whoSel.id = "tkWho";
+    whoSel.setAttribute("aria-label", "مسندة لمين");
+    var noneOpt = document.createElement("option");
+    noneOpt.value = "";
+    noneOpt.textContent = "بدون إسناد";
+    whoSel.appendChild(noneOpt);
+    peopleList().forEach(function (p) {
+      var op = document.createElement("option");
+      op.value = p.key;
+      op.textContent = p.name;
+      whoSel.appendChild(op);
+    });
+    whoSel.value = whoKey(state.form.who);
+    whoWrap.appendChild(whoSel);
+    form.appendChild(whoWrap);
 
     var quick = el("div", "lg-toggle tk-quick");
     [["today", "النهاردة"], ["tomorrow", "بكرة"], ["none", "بدون تاريخ"]].forEach(function (q) {
@@ -231,6 +270,29 @@
 
   /* ---------- الفلتر والبحث ---------- */
   function renderFilters(host) {
+    var who = el("div", "lg-toggle tk-who-filter");
+    var allW = el("button", "hb-chip" + (state.whoFilter === "" ? " on" : ""), "كل الناس");
+    allW.type = "button";
+    allW.dataset.act = "tk-whofilter";
+    allW.dataset.v = "";
+    who.appendChild(allW);
+    var meW = el("button", "hb-chip" + (state.whoFilter === "me" ? " on" : ""), "مهامي");
+    meW.type = "button";
+    meW.dataset.act = "tk-whofilter";
+    meW.dataset.v = "me";
+    who.appendChild(meW);
+    var used = {};
+    T.all().forEach(function (t) { if (t.who && t.who.id) used[whoKey(t.who)] = t.who.name; });
+    peopleList().forEach(function (p) {
+      if (!used[p.key] || p.key === "me") return;
+      var b = el("button", "hb-chip" + (state.whoFilter === p.key ? " on" : ""), p.name);
+      b.type = "button";
+      b.dataset.act = "tk-whofilter";
+      b.dataset.v = p.key;
+      who.appendChild(b);
+    });
+    host.appendChild(who);
+
     var wrap = el("div", "lg-toggle tk-lists");
     var all = el("button", "hb-chip" + (state.list === "all" ? " on" : ""), "كل القوايم");
     all.type = "button";
@@ -275,6 +337,7 @@
     }
     var ln = el("span", "tk-tag", T.listName(t.listId));
     meta.appendChild(ln);
+    if (t.who && t.who.name) meta.appendChild(el("span", "tk-tag tk-who-tag", "مسندة لـ " + t.who.name));
     if (t.due) {
       var late = !t.done && t.due < tk();
       var dl = el("span", "tk-tag" + (late ? " tk-late" : ""), dayLabel(t.due) + (t.time ? " · " + timeLabel(t.time) : ""));
@@ -314,6 +377,9 @@
 
   function renderList(body) {
     var list = T.view(state.view, { list: state.list });
+    if (state.whoFilter) {
+      list = list.filter(function (t) { return whoKey(t.who) === state.whoFilter; });
+    }
     var card = el("section", "card");
     var head = el("div", "tr-axis-head");
     var titles = { today: "مهام النهاردة", upcoming: "المهام الجاية", all: "كل المهام", done: "اللي خلص" };
@@ -366,6 +432,15 @@
     var ta = $("tkNewText"), d = $("tkDate"), tm = $("tkTime");
     if (ta) state.form.text = ta.value;
     if (d) state.form.due = d.value;
+    var whoSelNow = $("tkWho");
+    if (whoSelNow) {
+      var wv = whoSelNow.value;
+      if (!wv) state.form.who = null;
+      else {
+        var whoHit = peopleList().filter(function (p) { return p.key === wv; })[0];
+        state.form.who = whoHit ? { type: whoHit.type, id: whoHit.id, name: whoHit.name } : null;
+      }
+    }
     if (tm) state.form.time = tm.value;
   }
   function save() {
@@ -378,7 +453,8 @@
       priority: state.form.priority || 0,
       repeat: state.form.repeat || "none",
       remind: state.form.due && state.form.time && state.form.remind !== null ? state.form.remind : null,
-      listId: state.form.listId || "inbox"
+      listId: state.form.listId || "inbox",
+      who: state.form.who || null
     };
     if (state.editId) {
       var upd = T.update(state.editId, patch);
@@ -436,6 +512,7 @@
         render();
         return;
       }
+      if (act === "tk-whofilter") { state.whoFilter = b.dataset.v || ""; render(); return; }
       if (act === "tk-listfilter") { state.list = b.dataset.v; state.openId = null; render(); return; }
       if (act === "tk-menu") {
         var idm = b.dataset.id;
@@ -471,7 +548,7 @@
         state.openId = null;
         state.form = {
           text: t.text, due: t.due || "", time: t.time || "", priority: t.priority,
-          repeat: t.repeat, remind: t.remind, listId: t.listId
+          repeat: t.repeat, remind: t.remind, listId: t.listId, who: t.who || null
         };
         render();
         var ta = $("tkNewText");
