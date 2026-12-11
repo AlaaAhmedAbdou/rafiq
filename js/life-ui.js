@@ -141,7 +141,8 @@
     }
     body.appendChild(meta);
 
-    if (m.badges.length) {
+    /* الشارات الحالية بتظهر في المعرض بتاريخها، فمش بنكرّرها تحته */
+    if (m.badges.length && !saved.length) {
       var bWrap = el("div", "gm-badges");
       m.badges.forEach(function (b) { bWrap.appendChild(el("span", "gm-badge", b)); });
       body.appendChild(bWrap);
