@@ -138,6 +138,25 @@
         return;
       }
 
+      /* 2ب. تذكير/مهمة بموعد: «فكرني/ذكرني/لازم» + وقت = مهمة، ومش مصروف إلا لو فيه مبلغ */
+      var remindWord = /فكرني|فكّرني|ذكرني|ذكّرني|نبهني|نبّهني|لازم/.test(s);
+      var clockWord = /الساعة|الساعه|\d{1,2}:\d{2}|بكرة|بكره|النهاردة|النهارده|بعد\s*\d+\s*(دقيقة|دقايق|ساعة|ساعات)/.test(s);
+      var moneyAmount = /\d+(?:\.\d+)?\s*(جنيه|ج\b|ريال|دولار|يورو)/.test(s);
+      if (remindWord && clockWord && !moneyAmount) {
+        var dd = new Date();
+        if (/بكرة|بكره/.test(s)) dd.setDate(dd.getDate() + 1);
+        var dk = dd.getFullYear() + "-" + String(dd.getMonth() + 1).padStart(2, "0") + "-" + String(dd.getDate()).padStart(2, "0");
+        var tm = "";
+        var hm = /(\d{1,2}):(\d{2})/.exec(s);
+        if (hm) tm = String(hm[1]).padStart(2, "0") + ":" + hm[2];
+        else {
+          var hr = /(?:الساعة|الساعه)\s*(\d{1,2})/.exec(s);
+          if (hr) { var hh = Number(hr[1]); if (hh >= 0 && hh <= 23) tm = String(hh).padStart(2, "0") + ":00"; }
+        }
+        actions.push({ type: "scheduled_task", title: seg, date: dk, time: tm, remind: tm ? 10 : null, repeat: "none" });
+        return;
+      }
+
       /* 3. مصروف عربية */
       if (/بنزين|تفويل|فوّ?لت|زيت|صيانة|كاوتش|غسيل عربية|عربية|رخصة/.test(s) && amt > 0) {
         actions.push({ type: "car_expense", title: seg, amount: amt });
@@ -731,7 +750,20 @@
     if ($("aiSetCustomModel")) $("aiSetCustomModel").value = cfg.customModel || "gpt-4o-mini";
     if ($("aiGeminiFields")) $("aiGeminiFields").hidden = true;
     if ($("aiCustomFields")) $("aiCustomFields").hidden = true;
-    if ($("aiSetProvider")) $("aiSetProvider").disabled = true;
+    if ($("aiSetProvider")) {
+      var provSel = $("aiSetProvider");
+      provSel.disabled = true;
+      var provWrap = provSel.closest ? (provSel.closest("label") || provSel.parentElement) : provSel.parentElement;
+      if (provWrap) {
+        provWrap.classList.add("ai-off");
+        if (!provWrap.querySelector(".ai-off-chip")) {
+          var offChip = document.createElement("span");
+          offChip.className = "ai-off-chip";
+          offChip.textContent = "متوقف";
+          provWrap.appendChild(offChip);
+        }
+      }
+    }
     var host = $("aiSetProvider") ? $("aiSetProvider").parentElement : null;
     if (host && !document.getElementById("aiLocalOnlyNote")) {
       var note = document.createElement("p");
