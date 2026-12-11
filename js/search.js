@@ -156,7 +156,15 @@
         try { (window.RafiqKids.listKids() || []).forEach(function (k) { ids.push(k.id); }); } catch (e) { /* مش مشكلة */ }
         ids.forEach(function (id) {
           (N.notes(id) || []).forEach(function (x) {
-            out.push({ group: "الملاحظات", text: String(x.text || "").slice(0, 90), sub: id === "me" ? "ملاحظاتي" : "ملاحظات ولد", tab: id === "me" ? "me" : "kids" });
+            var sub = id === "me" ? "ملاحظاتي" : "ملاحظات ولد";
+            var tab = id === "me" ? "me" : "kids";
+            var head = String(x.text || "").slice(0, 90);
+            if (!head && x.image) head = "ملاحظة بصورة";
+            if (!head && x.draw) head = "ملاحظة برسمة";
+            if (head) out.push({ group: "الملاحظات", text: head, sub: sub, tab: tab });
+            (x.items || []).forEach(function (it) {
+              out.push({ group: "الملاحظات", text: String(it.text || "").slice(0, 90), sub: sub, tab: tab });
+            });
           });
         });
       }
