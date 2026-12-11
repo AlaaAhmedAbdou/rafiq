@@ -68,8 +68,14 @@
       var rv = Number(x.remind);
       if (REMINDS.filter(function (r) { return r.v === rv; })[0]) rem = rv;
     }
+    var who = null;
+    if (x.who && typeof x.who === "object" && x.who.id) {
+      var wt = x.who.type === "kid" ? "kid" : (x.who.type === "family" ? "family" : "me");
+      who = { type: wt, id: clean(x.who.id, 40), name: clean(x.who.name, 60) || "شخص" };
+    }
     return {
       id: typeof x.id === "string" && x.id ? x.id.slice(0, 30) : newId("t"),
+      who: who,
       text: text,
       note: clean(x.note, 300),
       listId: clean(x.listId, 30) || "inbox",
