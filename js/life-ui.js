@@ -373,7 +373,29 @@
               toast(r ? "اتعدّل الدوا." : "اكتب اسم الدوا.");
             }, function () { renderHealth(); });
           });
+          var slotTimes = life.medTimes ? life.medTimes(m) : [];
+          if (slotTimes.length) {
+            chk.style.display = "none";
+            var sub = el("div", "med-slots");
+            slotTimes.forEach(function (t) {
+              var st = life.slotState(m.id, t, today);
+              var srow = el("div", "med-slot" + (st === "taken" ? " is-taken" : (st === "missed" ? " is-missed" : "")));
+              srow.appendChild(el("span", "med-slot-time", t));
+              var yes = el("button", "med-chip" + (st === "taken" ? " on" : ""), "خدت");
+              yes.type = "button";
+              yes.setAttribute("aria-pressed", st === "taken" ? "true" : "false");
+              yes.addEventListener("click", function () { life.setSlot(m.id, t, "taken", today); renderHealth(); toast("تم تسجيل جرعة " + t + " من " + m.name); });
+              var no = el("button", "med-chip" + (st === "missed" ? " on-missed" : ""), "فوّتت");
+              no.type = "button";
+              no.setAttribute("aria-pressed", st === "missed" ? "true" : "false");
+              no.addEventListener("click", function () { life.setSlot(m.id, t, "missed", today); renderHealth(); });
+              srow.appendChild(yes); srow.appendChild(no);
+              sub.appendChild(srow);
+            });
+            li.className = "task has-slots";
+          }
           li.appendChild(chk); li.appendChild(txt); li.appendChild(ed); li.appendChild(del);
+          if (typeof sub !== "undefined" && sub) li.appendChild(sub);
           medsWrap.appendChild(li);
         });
       }
