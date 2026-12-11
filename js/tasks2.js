@@ -8,6 +8,8 @@
   var AR = new Intl.NumberFormat("ar-EG");
   function num(v) { return AR.format(v); }
   function pad(v) { return String(v).padStart(2, "0"); }
+  /* أرقام عربية من غير ما نضيّع الصفر اللي في الأول */
+  function arDigits(v) { return String(v).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[Number(d)]; }); }
   function toast(t, a, fn) { if (UI.toast) UI.toast(t, a, fn); }
   function showSheet(id) { if (UI.showSheet) UI.showSheet(id); }
 
@@ -63,7 +65,7 @@
     var p = String(hm).split(":");
     var h = Number(p[0]) || 0, m = Number(p[1]) || 0;
     var h12 = h % 12 === 0 ? 12 : h % 12;
-    return num(h12) + ":" + pad(num(m)) + (h < 12 ? " ص" : " م");
+    return num(h12) + ":" + arDigits(pad(m)) + (h < 12 ? " ص" : " م");
   }
   function priName(v) {
     var hit = T.PRIORITIES.filter(function (p) { return p.v === Number(v); })[0];
