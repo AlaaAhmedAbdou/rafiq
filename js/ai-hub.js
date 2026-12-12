@@ -848,9 +848,13 @@
           var pick = document.createElement("select");
           pick.className = "ai-pick-sel";
           pick.setAttribute("aria-label", "سجّلها على سمة أو بند نقاط ولد");
+          var pickLab = document.createElement("p");
+          pickLab.className = "ai-pick-lab";
+          pickLab.textContent = "سجّلها كمان على سمة أو بند ولد؟";
+          pickRow.appendChild(pickLab);
           var o0 = document.createElement("option");
           o0.value = "";
-          o0.textContent = "سجّلها كمان على سمة أو بند ولد؟";
+          o0.textContent = "اختر…";
           pick.appendChild(o0);
           if (traitsList.length) {
             var g1 = document.createElement("optgroup");
