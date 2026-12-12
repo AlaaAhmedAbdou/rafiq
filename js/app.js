@@ -289,6 +289,8 @@
       ul.appendChild(li);
     });
 
+    var secSafety = S.lastSectionSafety ? S.lastSectionSafety() : null;
+    if ($("btnSectionSafety")) $("btnSectionSafety").hidden = !secSafety;
     var safety = S.lastSafety();
     if (safety) {
       $("safetyBlock").hidden = false;
@@ -495,6 +497,15 @@
       S.download(safety.payload, "rafiq-safety.json");
       toast("نزلت آخر نسخة أمان.");
     });
+    if ($("btnSectionSafety")) {
+      $("btnSectionSafety").addEventListener("click", function () {
+        var entry = S.lastSectionSafety ? S.lastSectionSafety() : null;
+        if (!entry) return;
+        if (!S.restoreSectionSafety(entry)) { toast("معرفناش نرجّع النسخة — المساحة مليانة."); return; }
+        renderAll();
+        toast("رجّعنا بيانات " + (entry.section === "kids" ? "الأولاد" : entry.section === "traits" ? "السمات" : entry.section === "habits" ? "العادات" : "البيت") + " زي ما كانت قبل الاسترجاع.");
+      });
+    }
 
     $("btnImport").addEventListener("click", function () { $("fileInput").click(); });
     $("btnImport2").addEventListener("click", function () { $("fileInput").click(); });
