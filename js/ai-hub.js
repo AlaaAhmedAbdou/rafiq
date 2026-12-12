@@ -66,6 +66,9 @@
     calendar_event: { label: "موعد بالتقويم", cls: "ai-t-cal" },
     kid_habit: { label: "الأولاد / العادات", cls: "ai-t-kid" },
     health_log: { label: "الصحة (وزن/ضغط/نوم/دوا)", cls: "ai-t-health" },
+    med_taken: { label: "الدوا (جرعة اتخدت)", cls: "ai-t-health" },
+    habit_done: { label: "العادة (عملتها)", cls: "ai-t-health" },
+    family_log: { label: "الأهل (زيارة/مكالمة)", cls: "ai-t-family" },
     learning_log: { label: "التعلّم", cls: "ai-t-learn" },
     journal: { label: "يومية / ملاحظة", cls: "ai-t-note" },
     sadaqah: { label: "صدقة التزام", cls: "ai-t-sadaqah" },
@@ -86,6 +89,9 @@
     promise: { where: "الوعود", xp: 25 },
     calendar_event: { where: "التقويم", xp: 0 },
     kid_habit: { where: "الأولاد · متابعة", xp: 0 },
+    family_log: { where: "أهلك · سجل التواصل", xp: 15 },
+    med_taken: { where: "صحتك · الدوا", xp: 8 },
+    habit_done: { where: "عاداتك", xp: 12 },
     health_log: { where: "صحتك · قياس صحي", xp: 10 },
     learning_log: { where: "التعلّم اليومي", xp: 20 },
     journal: { where: "يومياتك", xp: 0 },
@@ -233,17 +239,71 @@
         return;
       }
 
+      /* 6ب. أهل وصلة رحم: زيارة أو مكالمة */
+      var famHit = null;
+      try {
+        var famPeople = (root.RafiqFamily && root.RafiqFamily.people) ? (root.RafiqFamily.people() || []) : [];
+        for (var fi = 0; fi < famPeople.length; fi++) {
+          var pn = String(famPeople[fi].name || "").trim();
+          if (pn && s.indexOf(pn) >= 0) { famHit = famPeople[fi]; break; }
+        }
+      } catch (e) { famHit = null; }
+      if (/زرت|زور|اتصلت|كلمت|رننت|مكالمة|زيارة|عدت|شفت/.test(s)) {
+        if (famHit) {
+          actions.push({ type: "family_log", title: seg, person: famHit.name, personId: famHit.id, kind: /اتصلت|كلمت|رننت|مكالمة/.test(s) ? "call" : "visit" });
+        } else {
+          question = "مين اللي زورته أو كلمته؟ ضيفه في «أهلك» الأول عشان يتسجل في سجله.";
+          actions.push({ type: "inbox", title: seg });
+        }
+        return;
+      }
+
+      /* 6ج. دوا مأخوذ: «خدت الفيتامين» */
+      var medHit = null;
+      try {
+        var meds = (root.RafiqLife && root.RafiqLife.medsList) ? (root.RafiqLife.medsList() || []) : [];
+        for (var mi = 0; mi < meds.length; mi++) {
+          var mn = String(meds[mi].name || "").trim();
+          if (mn && s.indexOf(mn) >= 0) { medHit = meds[mi]; break; }
+        }
+      } catch (e) { medHit = null; }
+      if (medHit && /خدت|أخدت|اخدت|شربت|جرعة/.test(s)) {
+        actions.push({ type: "med_taken", title: medHit.name, medId: medHit.id });
+        return;
+      }
+
+      /* 6د. عادة: اسم العادة أو اسم بابها */
+      var habitHit = null, habitCat = "";
+      try {
+        var hb = root.RafiqHabits;
+        var all = (hb && hb.habits) ? (hb.habits() || []) : [];
+        for (var hi = 0; hi < all.length; hi++) {
+          var row = all[hi] || {};
+          var hObj = row.habit || row;
+          var hn = normalizeDigits(String((hObj && hObj.name) || "").trim());
+          var cn = normalizeDigits(String(row.catName || "").trim());
+          if (hn && s.indexOf(hn) >= 0) { habitHit = hObj; habitCat = row.catName || ""; break; }
+          if (!habitHit && cn && s.indexOf(cn) >= 0) { habitHit = hObj; habitCat = row.catName; }
+        }
+      } catch (e) { habitHit = null; }
+      if (habitHit && /عملت|خلصت|تممت|أتممت|اتمرنت|شربت|قرأت|قريت/.test(s)) {
+        actions.push({ type: "habit_done", title: habitHit.name, habitId: habitHit.id, habitCat: habitCat });
+        return;
+      }
+
       /* 7. صحة (وزن، ضغط، نوم، دواء، أعراض) */
       if (/وزن|وزني|ضغط|ضغطي|نمت|صداع|دواء|دوا|علاج|جرعة|سكر|حرارة|تعبان|أعراض|دكتور/.test(s) && !/ميعاد|موعد|بكرة|الساعة/.test(s)) {
         var wm = s.match(/(?:وزن|وزني)[^\d]{0,12}(\d{2,3}(?:\.\d+)?)/);
         var bpm = s.match(/(\d{2,3})\s*[\/\\]\s*(\d{2,3})/);
         var slm = s.match(/نمت[^\d]{0,10}(\d+(?:\.\d+)?)/);
+        var symm = s.match(/(صداع|دوخة|دوخه|مغص|كحة|كحه|سخونة|حرارة|إسهال|اسهال|أرق|ارق|تعبان)/);
         actions.push({
           type: "health_log",
           title: seg,
           weight: wm ? Number(wm[1]) : null,
           bp: bpm ? (bpm[1] + "/" + bpm[2]) : "",
-          sleep: slm ? Number(slm[1]) : null
+          sleep: slm ? Number(slm[1]) : null,
+          symptom: (symm && !wm && !bpm && !slm) ? symm[1] : ""
         });
         return;
       }
@@ -494,9 +554,19 @@
           } else if (root.RafiqLife) {
             root.RafiqLife.addInbox(title, "ai"); count++;
           }
+        } else if (a.type === "family_log" && root.RafiqFamily && a.personId) {
+          var fl = root.RafiqFamily.addLog(a.personId, a.kind === "call" ? "call" : "visit", a.date || day, title);
+          if (fl) count++;
+        } else if (a.type === "med_taken" && root.RafiqLife && root.RafiqLife.toggleMedTaken && a.medId) {
+          var dayK = day;
+          var takenNow = root.RafiqLife.isMedTaken ? root.RafiqLife.isMedTaken(a.medId, dayK) : false;
+          if (!takenNow) { root.RafiqLife.toggleMedTaken(a.medId, dayK); count++; }
+        } else if (a.type === "habit_done" && root.RafiqHabits && a.habitId) {
+          var doneNow = root.RafiqHabits.isDone ? root.RafiqHabits.isDone("me", day, a.habitId) : false;
+          if (!doneNow) { root.RafiqHabits.toggle("me", day, a.habitId); count++; }
         } else if (a.type === "health_log" && root.RafiqLife) {
           var hNote = (a.weight && /^وزن\s/.test(title)) ? "" : title; /* الوزن بيتكتب مرة واحدة بس */
-          root.RafiqLife.addHealth({ note: hNote, weight: a.weight, bp: a.bp, sleep: a.sleep, date: a.date || day }); count++;
+          root.RafiqLife.addHealth({ note: hNote, weight: a.weight, bp: a.bp, sleep: a.sleep, symptom: a.symptom, date: a.date || day }); count++;
         } else if (a.type === "learning_log" && root.RafiqLife) {
           root.RafiqLife.markLearnedToday(title, day); count++;
         } else if (a.type === "journal" && root.RafiqNotes && title) {
@@ -653,7 +723,8 @@
       if (dest) {
         var destLine = document.createElement("p");
         destLine.className = "ai-card-dest";
-        destLine.textContent = "هيتسجل مرة واحدة في: " + dest.where + (dest.xp ? " · و" + num(dest.xp) + " XP مرة واحدة" : "");
+        var destWho = a.person ? " · " + a.person : "";
+        destLine.textContent = "هيتسجل مرة واحدة في: " + dest.where + destWho + (dest.xp ? " · و" + num(dest.xp) + " XP مرة واحدة" : "");
         card.appendChild(destLine);
       }
 
