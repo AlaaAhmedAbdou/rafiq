@@ -291,6 +291,15 @@
     wrap.appendChild(areaTile("الأهداف", "me", goalLine, ICONS.goals));
     made++;
 
+    /* أهدافي — الجوانب والرؤية والأدوار */
+    var planLine = "٤ جوانب ورؤية اختيارية";
+    try {
+      var PL = window.RafiqPlan;
+      if (PL && PL.line) planLine = PL.line();
+    } catch (e) { /* مش مشكلة */ }
+    wrap.appendChild(areaTile("أهدافي", "plan", planLine, ICONS.goals));
+    made++;
+
     /* التقويم */
     var calLine = "مفيش مواعيد النهاردة";
     try {
