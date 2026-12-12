@@ -72,6 +72,27 @@
     inbox: { label: "الوارد للفرز", cls: "ai-t-inbox" }
   };
 
+  /* ---------- كل بند: بيتسجل فين، وكام XP بياخد مرة واحدة ---------- */
+  var TYPE_DEST = {
+    task: { where: "تاسكات النهاردة", xp: 15 },
+    scheduled_task: { where: "المهام والمواعيد", xp: 15 },
+    work: { where: "العمل", xp: 0 },
+    personal_expense: { where: "فلوسك · المصروف الشخصي", xp: 5 },
+    personal_income: { where: "فلوسك · الدخل", xp: 5 },
+    home_expense: { where: "البيت · مصروف الشهر", xp: 0 },
+    car_expense: { where: "العربية · مصاريفها", xp: 0 },
+    car_odometer: { where: "العربية · العداد", xp: 0 },
+    prayer_adhkar: { where: "ميقاتي · الصلاة والأذكار", xp: 10 },
+    promise: { where: "الوعود", xp: 25 },
+    calendar_event: { where: "التقويم", xp: 0 },
+    kid_habit: { where: "الأولاد · متابعة", xp: 0 },
+    health_log: { where: "صحتك · قياس صحي", xp: 10 },
+    learning_log: { where: "التعلّم اليومي", xp: 20 },
+    journal: { where: "يومياتك", xp: 0 },
+    sadaqah: { where: "الصدقات", xp: 0 },
+    inbox: { where: "الوارد للفرز", xp: 0 }
+  };
+
   /* ---------- أرقام عربية -> إنجليزية ---------- */
   function normalizeDigits(str) {
     return String(str || "").replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); });
@@ -130,6 +151,16 @@
           actions.push({ type: "prayer_adhkar", title: wObj ? wObj.label : wid, worshipId: wid });
         });
         return;
+      }
+
+      /* 1ب. الوزن: «وزنت ٨٠» — بنشوفه قبل قواعد الفلوس عشان ميتحسبش مصروف */
+      var wmEarly = s.match(/(?:وزن|وزني|وزنت)[^\d]{0,12}(\d{2,3}(?:\.\d+)?)/);
+      if (wmEarly && !/ميعاد|موعد|بكرة|الساعة/.test(s)) {
+        var wv = Number(wmEarly[1]);
+        if (wv >= 20 && wv <= 300) {
+          actions.push({ type: "health_log", title: "وزن " + num(wv) + " كجم", weight: wv, amount: 0 });
+          return;
+        }
       }
 
       /* 2. عداد العربية */
@@ -590,6 +621,23 @@
         card.appendChild(numIn);
       }
 
+      if (a.type === "health_log") {
+        var wIn = document.createElement("input");
+        wIn.type = "number"; wIn.className = "ai-card-num";
+        wIn.value = a.weight || "";
+        wIn.placeholder = "الوزن (كجم) — لو مش وزن سيبها فاضية";
+        wIn.addEventListener("input", function () { pendingState.actions[idx].weight = wIn.value === "" ? null : Number(wIn.value); });
+        card.appendChild(wIn);
+      }
+
+      var dest = TYPE_DEST[a.type];
+      if (dest) {
+        var destLine = document.createElement("p");
+        destLine.className = "ai-card-dest";
+        destLine.textContent = "هيتسجل مرة واحدة في: " + dest.where + (dest.xp ? " · و" + num(dest.xp) + " XP مرة واحدة" : "");
+        card.appendChild(destLine);
+      }
+
       if (a.type === "promise") {
         var perIn = document.createElement("input");
         perIn.type = "text"; perIn.className = "ai-card-num";
@@ -789,7 +837,7 @@
       applyBtn.addEventListener("click", function () {
         var c = commitActions(pendingState.actions);
         hideSheets();
-        toast(c ? "تم حفظ وتوزيع " + num(c) + " بند في أقسام رفيق." : "مفيش بنود اتحفظت.");
+        toast(c ? "اتسجلت مرة واحدة، واتوزعت لوحدها على " + num(c) + " مكان في رفيق." : "مفيش بنود اتحفظت.");
       });
     }
     var inboxBtn = $("aiConfirmInbox");
@@ -807,7 +855,8 @@
 
   root.RafiqAI = {
     getConfig: getConfig, saveConfig: saveConfig, parseLocal: parseLocal,
-    analyzeInput: analyzeInput, commitActions: commitActions, openDailyBrief: openDailyBrief
+    analyzeInput: analyzeInput, commitActions: commitActions, openDailyBrief: openDailyBrief,
+    openConfirm: openConfirm, TYPE_DEST: TYPE_DEST
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
