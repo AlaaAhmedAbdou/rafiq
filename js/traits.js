@@ -272,6 +272,13 @@
     ideasIn.placeholder = "إزاي تزرعها: أفكار عملية، كل فكرة في سطر (اختياري)";
     ideasIn.className = "tr-textarea";
     body.appendChild(ideasIn);
+    var kwIn = document.createElement("input");
+    kwIn.type = "text";
+    kwIn.id = "trAddKeywords";
+    kwIn.maxLength = 160;
+    kwIn.className = "home-inline-in";
+    kwIn.placeholder = "كلمات مفتاحية للتسجيل السريع (مثال: صبر، استحملت، هدي)";
+    body.appendChild(kwIn);
     var momentIn = document.createElement("input");
     momentIn.type = "text";
     momentIn.id = "trAddMoment";
@@ -307,6 +314,19 @@
         signsField.setAttribute("aria-label", "مظاهر التحقق");
         signsField.placeholder = "مظاهر التحقق، كل واحد في سطر";
         main.appendChild(signsField);
+
+        main.appendChild(el("span", "tr-sec-label", "كلمات مفتاحية"));
+        var kwField = document.createElement("input");
+        kwField.type = "text";
+        kwField.className = "home-inline-in";
+        kwField.value = (tr.keywords || []).join("، ");
+        kwField.dataset.act = "tr-edit-keywords";
+        kwField.dataset.trait = tr.id;
+        kwField.dataset.axis = ax.id;
+        kwField.maxLength = 160;
+        kwField.setAttribute("aria-label", "كلمات مفتاحية");
+        kwField.placeholder = "كلمات مفتاحية (مثال: صبر، استحملت)";
+        main.appendChild(kwField);
 
         main.appendChild(el("span", "tr-sec-label", "إزاي تزرعها"));
         var ideasField = document.createElement("textarea");
@@ -462,6 +482,11 @@
           if (state.kidId) render();
           return;
         }
+        if (t.dataset.act === "tr-edit-keywords") {
+          T.updateTrait(state.editStage, t.dataset.axis, t.dataset.trait, { keywords: String(t.value || "").split(/[،,\n]/) });
+          if (state.kidId) render();
+          return;
+        }
         if (t.dataset.act === "tr-edit-ideas") {
           var il = String(t.value || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
           T.updateTrait(state.editStage, t.dataset.axis, t.dataset.trait, { ideas: il });
@@ -481,7 +506,8 @@
         if (!String(name).trim()) { toast("اكتب اسم السمة."); return; }
         var lines = String($("trAddSigns").value || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
         var ideas = String($("trAddIdeas").value || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
-        var made = T.addTrait(state.editStage, $("trAddAxis").value, name, lines);
+        var kws = String(($("trAddKeywords") && $("trAddKeywords").value) || "").split(/[،,\n]/);
+        var made = T.addTrait(state.editStage, $("trAddAxis").value, name, lines, kws);
         if (!made) { toast("السمة ما اتسجلتش."); return; }
         if (ideas.length || $("trAddMoment").value.trim()) {
           T.updateTrait(state.editStage, $("trAddAxis").value, made.id, { ideas: ideas, moment: $("trAddMoment").value });
