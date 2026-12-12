@@ -114,6 +114,24 @@
     return "";
   }
 
+  /* كلمات مفتاحية: توحيد الهمزات والتاء المربوطة وشيل «ال» من أول الكلمة */
+  function arNormWord(w) {
+    var x = String(w == null ? "" : w);
+    x = x.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "");
+    x = x.replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي");
+    x = x.replace(/^ال/, "");
+    return x.trim();
+  }
+  function normKeywords(v) {
+    var out = [], seen = {};
+    (Array.isArray(v) ? v : String(v || "").split(/[،,\n]/)).forEach(function (w) {
+      var k = arNormWord(w).slice(0, 30);
+      if (!k || seen[k]) return;
+      seen[k] = true;
+      out.push(k);
+    });
+    return out.slice(0, 20);
+  }
   function system() {
     var sys = read(KEY, null);
     if (!sys || !Array.isArray(sys.items) || !Array.isArray(sys.rewards)) {
@@ -316,6 +334,7 @@
       points: Math.max(0, Math.round(Number(o.points) || 0)),
       rule: RULES.some(function (r) { return r.id === o.rule; }) ? o.rule : "once",
       kind: o.kind === "note" ? "note" : "action",
+      keywords: normKeywords(o && o.keywords),
       createdAt: new Date().toISOString()
     };
     sys.items.push(item);
@@ -332,6 +351,7 @@
       if (patch.points != null) it.points = Math.max(0, Math.round(Number(patch.points) || 0));
       if (patch.rule != null && RULES.some(function (r) { return r.id === patch.rule; })) it.rule = patch.rule;
       if (patch.kind != null) it.kind = patch.kind === "note" ? "note" : "action";
+      if (patch.keywords != null) it.keywords = normKeywords(patch.keywords);
       it.updatedAt = new Date().toISOString();
       save(sys);
       return it;
@@ -757,7 +777,7 @@
   var api = {
     VERSION: VERSION, CATEGORIES: CATEGORIES, RULES: RULES,
     DEFAULT_ITEMS: DEFAULT_ITEMS, DEFAULT_REWARDS: DEFAULT_REWARDS,
-    ruleLabel: ruleLabel, ruleUnit: ruleUnit, entryTotal: entryTotal,
+    ruleLabel: ruleLabel, ruleUnit: ruleUnit, entryTotal: entryTotal, arNormWord: arNormWord, normKeywords: normKeywords,
     system: system, save: save, seedIfEmpty: seedIfEmpty,
     addItem: addItem, updateItem: updateItem, removeItem: removeItem, restoreItem: restoreItem,
     addReward: addReward, updateReward: updateReward, removeReward: removeReward, restoreReward: restoreReward,
