@@ -618,6 +618,31 @@
     <p class="empty" id="kidsEmpty">لسه مفيش أولاد. اضغط «أضف ولد» واكتب اسمه.</p>
   </div>
 
+  <div class="view" id="viewPlan" hidden>
+    <div class="view-back"><button class="link-btn" type="button" data-back="overview">‹ نظرة</button></div>
+    <section class="card">
+      <div class="card-head">
+        <h2>أهدافي</h2>
+      </div>
+      <p class="hint" id="planLine">—</p>
+      <p class="hint">٤ جوانب ثابتة بتتجدد بجرعة صغيرة كل أسبوع. الرؤية سطرين لكل جانب، واختيارية. الأدوار وسم بس — من غير وزن ولا ترتيب.</p>
+    </section>
+    <div class="plan-grid" id="planSides"></div>
+    <section class="card">
+      <div class="card-head">
+        <h2>أهدافك الحالية</h2>
+      </div>
+      <div id="planGoals"></div>
+      <p class="hint">أهدافك الشخصية بتعيش هنا. أهداف الأولاد في قسمهم زي ما هي.</p>
+    </section>
+    <section class="card">
+      <div class="card-head">
+        <h2>الأدوار</h2>
+      </div>
+      <div id="planRoles"></div>
+    </section>
+  </div>
+
   <div class="view" id="viewTraits" hidden>
     <div class="view-back"><button class="link-btn" type="button" data-back="overview">‹ نظرة</button></div>
     <section class="card">
@@ -1642,6 +1667,8 @@
 <script src="js/tasks2.js"></script>
 <script src="js/goals-store.js"></script>
 <script src="js/goals.js"></script>
+<script src="js/plan-store.js"></script>
+<script src="js/plan.js"></script>
 <script src="js/reminders-store.js"></script>
 <script src="js/reminders.js"></script>
 <section class="sheet" id="sheetVoice" hidden aria-labelledby="voiceTitle" role="dialog" aria-modal="true">
