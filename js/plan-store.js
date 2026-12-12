@@ -4,9 +4,11 @@
 (function (root) {
   "use strict";
 
-  var VERSION = 3;
+  var VERSION = 4;
   var KEY = "rafiq.plan.v1";
   var MAX_GOALS = 3;
+  var MAX_YEARLY = 5;
+  var MAX_MONTHLY = 2;
   var STATES = [
     { id: "done", name: "تم" },
     { id: "part", name: "جزئي" },
@@ -34,6 +36,15 @@
     x.setDate(x.getDate() - back);
     return x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate());
   }
+  function monthKey(d) {
+    var x = d instanceof Date ? d : new Date();
+    return x.getFullYear() + "-" + pad(x.getMonth() + 1);
+  }
+  function monthLabel(key) {
+    var p = String(key || "").split("-");
+    if (p.length !== 2) return "";
+    return ar(Number(p[1])) + "/" + ar(Number(p[0]));
+  }
   function weekLabel(key) {
     var p = String(key || "").split("-");
     if (p.length !== 3) return "";
@@ -53,7 +64,10 @@
       plan: clean(g.plan, 160),
       state: isState(g.state) ? g.state : "",
       reason: clean(g.reason, 120),
-      moved: !!g.moved
+      moved: !!g.moved,
+      outcome: clean(g.outcome, 160),
+      obstacle: clean(g.obstacle, 160),
+      monthlyId: typeof g.monthlyId === "string" && g.monthlyId ? g.monthlyId.slice(0, 30) : ""
     };
   }
   function normDose(d) {
@@ -63,8 +77,36 @@
     };
   }
 
+  function normYearly(y) {
+    if (!y || typeof y !== "object") return null;
+    var title = clean(y.title, 120);
+    if (!title) return null;
+    return {
+      id: typeof y.id === "string" && y.id ? y.id.slice(0, 30) : newId(),
+      title: title,
+      side: sideById(y.side) ? y.side : "body",
+      measure: clean(y.measure, 120),
+      done: !!y.done
+    };
+  }
+  function normMonthly(m) {
+    if (!m || typeof m !== "object") return null;
+    var title = clean(m.title, 120);
+    if (!title) return null;
+    return {
+      id: typeof m.id === "string" && m.id ? m.id.slice(0, 30) : newId(),
+      title: title,
+      side: sideById(m.side) ? m.side : "body",
+      yearlyId: typeof m.yearlyId === "string" ? m.yearlyId.slice(0, 30) : "",
+      month: /^\d{4}-\d{2}$/.test(m.month || "") ? m.month : monthKey(new Date()),
+      done: !!m.done
+    };
+  }
+
   function normDoc(doc) {
-    var out = { version: VERSION, sides: {}, roles: [], weeks: {} };
+    var out = { version: VERSION, sides: {}, roles: [], weeks: {}, yearly: [], monthly: [] };
+    out.yearly = (doc && Array.isArray(doc.yearly) ? doc.yearly : []).map(normYearly).filter(Boolean).slice(0, MAX_YEARLY);
+    out.monthly = (doc && Array.isArray(doc.monthly) ? doc.monthly : []).map(normMonthly).filter(Boolean).slice(0, 12);
     SIDES.forEach(function (s) {
       var v = doc && doc.sides && doc.sides[s.id] && doc.sides[s.id].vision;
       out.sides[s.id] = { vision: clean(v, 200) };
@@ -180,6 +222,46 @@
     return write(d);
   }
 
+  /* ---------- السلم: سنوي ← شهري ---------- */
+  function addYearly(data) {
+    var d = read();
+    if (d.yearly.length >= MAX_YEARLY) return d;
+    var y = normYearly(data);
+    if (!y) return d;
+    d.yearly.push(y);
+    return write(d);
+  }
+  function updateYearly(id, patch) {
+    var d = read();
+    d.yearly = d.yearly.map(function (y) {
+      if (y.id !== id) return y;
+      return normYearly(Object.assign({}, y, patch || {}, { id: id })) || y;
+    });
+    return write(d);
+  }
+  function removeYearly(id) {
+    var d = read();
+    d.yearly = d.yearly.filter(function (y) { return y.id !== id; });
+    d.monthly = d.monthly.map(function (m) { return m.yearlyId === id ? Object.assign({}, m, { yearlyId: "" }) : m; });
+    return write(d);
+  }
+  function addMonthly(data) {
+    var d = read();
+    if (d.monthly.filter(function (m) { return m.month === (data && data.month || monthKey(new Date())); }).length >= MAX_MONTHLY) return d;
+    var m = normMonthly(data);
+    if (!m) return d;
+    d.monthly.push(m);
+    return write(d);
+  }
+  function removeMonthly(id) {
+    var d = read();
+    d.monthly = d.monthly.filter(function (m) { return m.id !== id; });
+    return write(d);
+  }
+  function monthlyOf(yearlyId) {
+    return read().monthly.filter(function (m) { return m.yearlyId === yearlyId; });
+  }
+
   /* ---------- المراجعة الأسبوعية وقرار النقل ---------- */
   function nextWeekKey(key) {
     var p = String(key || weekStart(new Date())).split("-");
@@ -262,6 +344,9 @@
     saveVision: saveVision, addRole: addRole, removeRole: removeRole,
     addGoal: addGoal, updateGoal: updateGoal, removeGoal: removeGoal, setGoalState: setGoalState, setDose: setDose,
     saveReview: saveReview, carryOver: carryOver, nextWeekKey: nextWeekKey, weekHistory: weekHistory,
+    MAX_YEARLY: MAX_YEARLY, MAX_MONTHLY: MAX_MONTHLY, monthKey: monthKey, monthLabel: monthLabel,
+    addYearly: addYearly, updateYearly: updateYearly, removeYearly: removeYearly,
+    addMonthly: addMonthly, removeMonthly: removeMonthly, monthlyOf: monthlyOf,
     stateName: stateName, sideName: function (id) { var s = sideById(id); return s ? s.name : ""; },
     line: line, payload: payload
   };
