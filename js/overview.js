@@ -335,7 +335,7 @@
   function hhmm(mins) {
     var h = Math.floor(mins / 60) % 24, m = mins % 60;
     var h12 = h % 12 === 0 ? 12 : h % 12;
-    return num0(h12) + ":" + String(m).padStart(2, "0") + (h < 12 ? " ص" : " م");
+    return num0(h12) + ":" + (m < 10 ? "٠" : "") + num0(m) + (h < 12 ? " ص" : " م");
   }
   function clockAr(mins) { return num0(Math.floor(mins / 60)) + ":" + AR2.format(mins % 60); }
   function tasksWord(c) {
