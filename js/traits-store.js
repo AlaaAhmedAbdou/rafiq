@@ -1724,6 +1724,24 @@
   function normIdeas(v) {
     return (Array.isArray(v) ? v : []).map(function (x) { return clean(x, 180); }).filter(Boolean).slice(0, 6);
   }
+  /* كلمات مفتاحية للتسجيل السريع: بنوحّد الهمزات والتاء المربوطة وبنشيل «ال» من الأول */
+  function arNormWord(w) {
+    var x = String(w == null ? "" : w);
+    x = x.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "");
+    x = x.replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي");
+    x = x.replace(/^ال/, "");
+    return x.trim();
+  }
+  function normKeywords(v) {
+    var out = [], seen = {};
+    (Array.isArray(v) ? v : String(v || "").split(/[،,\n]/)).forEach(function (w) {
+      var k = arNormWord(w).slice(0, 30);
+      if (!k || seen[k]) return;
+      seen[k] = true;
+      out.push(k);
+    });
+    return out.slice(0, 20);
+  }
   function normTrait(t) {
     if (!t || typeof t !== "object") return null;
     var name = clean(t.name, 80);
@@ -1733,7 +1751,8 @@
       name: name,
       signs: normSigns(t.signs),
       ideas: normIdeas(t.ideas),
-      moment: clean(t.moment, 200)
+      moment: clean(t.moment, 200),
+      keywords: normKeywords(t.keywords)
     };
   }
   function normGeneral(list) {
@@ -1838,8 +1857,8 @@
   }
 
   /* ---------- تعديل المحتوى ---------- */
-  function addTrait(stageId, axisId, name, signs) {
-    var t = normTrait({ name: name, signs: signs });
+  function addTrait(stageId, axisId, name, signs, keywords) {
+    var t = normTrait({ name: name, signs: signs, keywords: keywords });
     if (!t) return null;
     var lib = readLib();
     var st = null;
@@ -2133,7 +2152,7 @@
   }
 
   var api = {
-    VERSION: VERSION, AXES: AXES, STATES: STATES,
+    VERSION: VERSION, AXES: AXES, STATES: STATES, arNormWord: arNormWord, normKeywords: normKeywords,
     defaultStages: defaultStages, seedIfEmpty: seedIfEmpty, stages: stages, stageById: stageById, axisName: axisName, traitById: traitById,
     addTrait: addTrait, updateTrait: updateTrait, removeTrait: removeTrait, restoreTrait: restoreTrait, restoreDefaults: restoreDefaults,
     kidRead: kidRead, monthsSince: monthsSince, stageFromBirth: stageFromBirth, stageFor: stageFor, setBirth: setBirth, setStageChoice: setStageChoice,
