@@ -131,7 +131,7 @@
     out.textContent = "اطلع";
     out.addEventListener("click", function () { exitDemo(); });
     bar.appendChild(out);
-    document.body.appendChild(bar);
+    document.body.insertBefore(bar, document.body.firstChild);
     document.body.classList.add("demo-on");
   }
 
