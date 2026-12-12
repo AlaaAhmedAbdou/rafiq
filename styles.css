@@ -1341,3 +1341,6 @@ body.sheet-open .keep-fab{display:none}
 .kid-reward { font-size: 11px; color: #8a7f6d; }
 .kid-add { display: flex; gap: 6px; margin-top: 12px; }
 .kid-input { flex: 1; border: 1.5px solid #ddd2ba; border-radius: 10px; padding: 7px 10px; background: #fff; font-family: inherit; font-size: 13px; }
+
+/* مسافة تحت في اليومي ونظرة والبيت عشان زرار الإضافة العائم ما يغطّيش آخر حاجة */
+#viewToday, #viewOverview, #viewHome { padding-bottom: 104px; }
