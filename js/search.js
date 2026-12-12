@@ -20,7 +20,15 @@
 
   function pad(v) { return String(v).padStart(2, "0"); }
   /* التواريخ بأرقام عربي-هندية زي باقي التطبيق */
-  function arDate(k) { return String(k || "").replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[Number(d)]; }); }
+  function arDate(key) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(key || ""));
+    if (!m) return String(key || "");
+    try {
+      return new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" }).format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    } catch (e) { return String(key || ""); }
+  }
+  function arDigitsOnly(k) { return String(k || "").replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[Number(d)]; }); }
+
   function dateKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   function monthKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
 
