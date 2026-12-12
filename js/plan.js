@@ -8,6 +8,9 @@
   var $ = function (id) { return document.getElementById(id); };
   function toast(t) { if (UI.toast) UI.toast(t); }
 
+  var ARF = new Intl.NumberFormat("ar-EG");
+  function ar(v) { return ARF.format(v); }
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -323,7 +326,7 @@
       var main = el("span", "plan-week-row-main");
       main.appendChild(el("b", null, "أسبوع " + P.weekLabel(row.key)));
       var states = w.goals.map(function (g) { return stateName(g.state) || "لسه"; });
-      var sub = w.goals.length ? w.goals.length + " هدف · " + states.join(" · ") : "مفيش أهداف";
+      var sub = w.goals.length ? ar(w.goals.length) + " هدف · " + states.join(" · ") : "مفيش أهداف";
       main.appendChild(el("small", null, sub));
       b.appendChild(main);
       b.appendChild(el("span", "plan-week-row-go", "افتح"));
@@ -439,7 +442,7 @@
       var res = P.carryOver(key);
       render();
       if (!res || !res.moved) { toast("مفيش حاجة محتاجة نقل."); return; }
-      toast(res.moved === 1 ? "اتنقل هدف واحد لأسبوع " + P.weekLabel(res.week) + " ومكتوب جنبه «منقول»." : "اتنقلت " + res.moved + " أهداف لأسبوع " + P.weekLabel(res.week) + " ومكتوب جنبها «منقول».");
+      toast(res.moved === 1 ? "اتنقل هدف واحد لأسبوع " + P.weekLabel(res.week) + " ومكتوب جنبه «منقول»." : "اتنقلت " + ar(res.moved) + " أهداف لأسبوع " + P.weekLabel(res.week) + " ومكتوب جنبها «منقول».");
     });
   }
 
