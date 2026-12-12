@@ -438,13 +438,31 @@
     var doc = read(KEYS.drawings, { items: [] });
     return Array.isArray(doc.items) ? doc.items : [];
   }
+  var DRAW_MAX_ITEMS = 12;
+  var DRAW_MAX_BYTES = 1600000;
+  function trimDrawings(list) {
+    var kept = [], total = 0;
+    (list || []).some(function (x) {
+      if (!x) return false;
+      var sz = x.dataUrl ? x.dataUrl.length : 0;
+      if (kept.length && (kept.length >= DRAW_MAX_ITEMS || total + sz > DRAW_MAX_BYTES)) return true;
+      kept.push(x); total += sz;
+      return false;
+    });
+    return kept;
+  }
   function addDrawing(title, dataUrl) {
     if (!dataUrl || String(dataUrl).indexOf("data:image/") !== 0) return null;
     var item = { id: uid("dr"), title: clean(title, 80) || ("رسمة " + todayKey()), dataUrl: dataUrl, date: todayKey(), at: new Date().toISOString() };
     var list = drawingsList();
     list.unshift(item);
-    write(KEYS.drawings, { items: list.slice(0, 30) });
-    return item;
+    var kept = trimDrawings(list);
+    if (write(KEYS.drawings, { items: kept })) return item;
+    /* مساحة الجهاز ضيقة: نقلل عدد الرسومات المحفوظة ونحاول تاني */
+    for (var n = kept.length - 1; n >= 1; n--) {
+      if (write(KEYS.drawings, { items: kept.slice(0, n) })) return item;
+    }
+    return null;
   }
   function removeDrawing(id) {
     write(KEYS.drawings, { items: drawingsList().filter(function (x) { return x.id !== id; }) });
