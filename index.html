@@ -639,6 +639,20 @@
       <div id="planDoses"></div>
       <p class="hint">٣ أهداف أسبوع كحد أقصى، وكل هدف ليه جانب واحد ومقياس وخطوة قادمة. والجرعة حاجة صغيرة (٥ لـ٢٠ دقيقة) لكل جانب، متعلّقة بحاجة بتعملها كل يوم.</p>
     </section>
+    <section class="card">
+      <div class="card-head">
+        <h2>مراجعة الأسبوع</h2>
+      </div>
+      <div id="planReview"></div>
+      <button class="btn small" id="btnPlanCarry" type="button">انقل اللي ما اتعملش للأسبوع الجاي</button>
+      <p class="hint">٤ أسئلة، ١٥ دقيقة. الهدف اللي ما اتعملش بيتنقل للأسبوع الجاي بقرارك ومكتوب جنبه «منقول»، مش «متأخر». مفيش محاسبة هنا — دي قراءة للأسبوع.</p>
+    </section>
+    <section class="card">
+      <div class="card-head">
+        <h2>سجل الأسابيع</h2>
+      </div>
+      <div id="planHistory"></div>
+    </section>
     <div class="plan-grid" id="planSides"></div>
     <section class="card">
       <div class="card-head">
@@ -943,6 +957,15 @@
     <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
   </div>
   <div id="guideBody"></div>
+</section>
+
+<section class="sheet tall" id="sheetPlanWeek" hidden aria-labelledby="planWeekTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="planWeekTitle">صفحة الأسبوع</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="planWeekBody"></div>
 </section>
 
 <section class="sheet" id="sheetImport" hidden aria-labelledby="importTitle" role="dialog" aria-modal="true">
