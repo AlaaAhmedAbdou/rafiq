@@ -92,21 +92,22 @@
     actions.appendChild(btn("تقرير", "pt-report", { kid: doc.id }));
     wrap.appendChild(actions);
 
-    /* النجوم: كل نجمة بلونها وقيمتها */
-    if (sys.mode === "stars" && sys.stars.length) {
-      wrap.appendChild(el("div", "pt-sec-title", "النجوم"));
+    /* النجوم بقت عرض تقدّم بس: مش رصيد تاني ومش بتتسجل منها نقاط منفصلة */
+    var starProg = P.starProgress ? (P.starProgress(doc.id) || []) : [];
+    if (starProg.length) {
+      wrap.appendChild(el("div", "pt-sec-title", "نجاحات"));
       var strip = el("div", "pt-stars");
-      sys.stars.forEach(function (st) {
-        var b = btn("", "pt-log", { kid: doc.id, star: st.id });
-        b.className = "pt-star";
-        b.appendChild(starSvg(st.color));
+      starProg.forEach(function (x) {
+        var box = el("span", "pt-star");
+        box.appendChild(starSvg(x.color));
         var txt = el("span", "pt-star-txt");
-        txt.appendChild(el("b", null, st.name.replace("النجمة ", "")));
-        txt.appendChild(el("small", null, num(st.points) + " نقطة"));
-        b.appendChild(txt);
-        strip.appendChild(b);
+        txt.appendChild(el("b", null, String(x.name).replace("النجمة ", "")));
+        txt.appendChild(el("small", null, num(x.count) + " عمل"));
+        box.appendChild(txt);
+        strip.appendChild(box);
       });
       wrap.appendChild(strip);
+      wrap.appendChild(el("p", "pt-hint", "النجاحات دي عرض تقدّم بس. الرصيد واحد: " + num(b.points) + " نقطة."));
     }
 
     /* مستني الموافقة */
@@ -523,7 +524,7 @@
 
   /* ---------- شاشة نظام النقاط (الإعدادات) ---------- */
   function openSystem() {
-    state.tab = "stars";
+    state.tab = "items";
     state.starOpen = null;
     state.editItem = null;
     state.editReward = null;
@@ -537,14 +538,8 @@
     body.textContent = "";
     var sys = P.system();
 
-    var modeRow = el("div", "pt-mode");
-    modeRow.appendChild(el("span", "pt-mode-lbl", "النظام الفعّال"));
-    modeRow.appendChild(btn("النجوم", "pt-mode", { mode: "stars" }, sys.mode === "stars" ? "on" : ""));
-    modeRow.appendChild(btn("القوايم القديمة", "pt-mode", { mode: "lists" }, sys.mode === "lists" ? "on" : ""));
-    body.appendChild(modeRow);
-
     var tabs = el("div", "pt-tabs");
-    [["stars", "النجوم"], ["rewards", "المكافآت"], ["items", "القوايم القديمة"], ["money", "المصروف"], ["rules", "القواعد"]].forEach(function (t) {
+    [["rewards", "المكافآت"], ["items", "القايمة"], ["money", "المصروف"], ["rules", "القواعد"]].forEach(function (t) {
       var b = btn(t[1], "pt-tab", { tab: t[0] }, state.tab === t[0] ? "on" : "");
       b.setAttribute("aria-pressed", state.tab === t[0] ? "true" : "false");
       tabs.appendChild(b);
@@ -554,8 +549,7 @@
     var hint = el("p", "pt-hint", "القاعدة الأساس: الأقوال ١ والأفعال ١٠ — يعني القرآن ١ لكل آية، والعمل ١٠. القيم اللي في القايمة زي ما هي، وتقدر تغيّر أي رقم من هنا، والتغيير بيسري من ساعته على اللي جاي بس، والنقاط اللي اتكسبت قبل كده ما بتتغيرش.");
     body.appendChild(hint);
 
-    if (state.tab === "stars") body.appendChild(starsPanel(sys));
-    else if (state.tab === "items") body.appendChild(itemsPanel(sys));
+    if (state.tab === "items") body.appendChild(itemsPanel(sys));
     else if (state.tab === "money") body.appendChild(moneyPanel(sys));
     else if (state.tab === "rules") body.appendChild(rulesPanel());
     else body.appendChild(rewardsPanel(sys));
