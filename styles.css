@@ -765,6 +765,8 @@ body{zoom:var(--a11y-zoom,1)}
 .guide-row{border:1.5px dashed var(--hairline,#dfd7c4);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
 .guide-row b{font-size:13.5px}
 .guide-row small{font-size:12px;line-height:1.65;color:var(--muted,#6e665a)}
+a.btn{text-decoration:none}
+.guide-dl{margin-top:10px}
 
 /* مع الخط الأكبر: شريط المواقيت والتبويبات يحتاجون مساحة أكبر */
 :root[data-a11y-size="xl"] .strip .p-name{font-size:9px}
