@@ -54,11 +54,10 @@
       <div class="card-head">
         <div>
           <h2 id="aiHubTitle">صندوق الإدخال الواحد</h2>
-          <span class="ai-mode-badge" id="aiModeBadge">ذكي + محلي</span>
+          <span class="ai-mode-badge" id="aiModeBadge">محلي أوفلاين</span>
         </div>
         <div class="head-actions">
           <button class="link-btn" id="aiBriefBtn" type="button">لخّص يومي</button>
-          <button class="link-btn" id="aiOpenSettings" type="button">إعدادات الذكاء</button>
         </div>
       </div>
       <form class="add-row ai-capture-row" id="aiCaptureForm" autocomplete="off">
@@ -1746,43 +1745,6 @@
   <div id="aiBriefBody" class="ov-kv-list"></div>
 </section>
 
-<section class="sheet" id="sheetAISettings" hidden aria-labelledby="aiSetTitle" role="dialog" aria-modal="true">
-  <div class="sheet-grab"></div>
-  <div class="sheet-head">
-    <h2 id="aiSetTitle">إعدادات الذكاء الصوتي (1 + 3)</h2>
-    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
-  </div>
-  <p class="hint">المفاتيح بتتحفظ على جهازك فقط (<code>rafiq.ai.v1</code>) ولا تدخل في النسخة الاحتياطية العادية.</p>
-  <label class="field">
-    <span>وضع التشغيل</span>
-    <select id="aiSetMode">
-      <option value="hybrid">ذكي + محلي تلقائي (الطريقة 1 + 3 — موصى به)</option>
-      <option value="local">محلي فقط بدون API (الطريقة 3 — أوفلاين مجاني)</option>
-      <option value="manual">يدوي فقط من مكان واحد (بدون ذكاء)</option>
-    </select>
-  </label>
-  <label class="field">
-    <span>مزوّد الذكاء السحابي (الطريقة 1)</span>
-    <select id="aiSetProvider">
-      <option value="gemini">Gemini API (صوت مباشر بالعامية + JSON)</option>
-      <option value="custom">Custom OpenAI-Compatible Endpoint (OpenAI أو Proxy خاص)</option>
-    </select>
-  </label>
-  <div id="aiGeminiFields">
-    <label class="field"><span>Gemini API Key</span><input id="aiSetGeminiKey" type="password" autocomplete="off" placeholder="AIza…"></label>
-    <label class="field"><span>الموديل</span><input id="aiSetGeminiModel" type="text" value="gemini-2.5-flash"></label>
-  </div>
-  <div id="aiCustomFields" hidden>
-    <label class="field"><span>Endpoint Base URL</span><input id="aiSetCustomUrl" type="url" placeholder="https://api.openai.com/v1"></label>
-    <label class="field"><span>API Key</span><input id="aiSetCustomKey" type="password" autocomplete="off" placeholder="sk-…"></label>
-    <label class="field"><span>الموديل</span><input id="aiSetCustomModel" type="text" value="gpt-4o-mini"></label>
-  </div>
-  <div class="two" style="margin-top:12px">
-    <button class="btn primary" id="aiSetSave" type="button">حفظ الإعدادات</button>
-    <button class="btn" id="aiSetTest" type="button">اختبار الاتصال</button>
-  </div>
-</section>
-
 <div class="keep-fab" id="keepFab">
   <div class="keep-fab-menu" role="menu" aria-label="إضافة سريعة">
     <button type="button" class="keep-pill" data-keep="task">⏰ مهمة بموعد وتكرار</button>
@@ -1867,4 +1829,4 @@
 <script src="js/ai-hub.js"></script>
 <script src="js/life-ui.js"></script>
 </body>
-</html>
+          </html>
