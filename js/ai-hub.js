@@ -121,8 +121,12 @@
     }
 
     var ctx = buildContextHint();
+    /* بنقسم الجملة على الواو اللي بعدها فعل، وأسماء الأولاد بقت من بياناته */
+    var splitWords = "صرفت|دفعت|فوّ?لت|صليت|وعدت|وعدني|عندي|فكرني|فكّرني|نمت|اتعلمت|ذاكرت|العداد|زرت|زور|اتصلت|كلمت|خدت|أخدت|اخدت|عملت|قرأت|قريت|اتصدق|اتمرنت|خدت";
+    var kidNames = (ctx.kids || []).filter(Boolean).map(function (k) { return String(k).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+    if (kidNames.length) splitWords += "|" + kidNames.join("|");
     var parts = text
-      .split(/\n+|[،,؛;]+|\s+و(?=(?:صرفت|دفعت|فوّ?لت|صليت|وعدت|وعدني|عندي|فكرني|فكّرني|نمت|اتعلمت|ذاكرت|العداد|يوسف|سلمى))/)
+      .split(new RegExp("\\n+|[،,؛;]+|\\s+و(?=(?:" + splitWords + "))"))
       .map(function (p) { return p.trim(); })
       .filter(function (p) { return p.length >= 2; });
     if (!parts.length) parts = [text];
