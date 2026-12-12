@@ -11,6 +11,35 @@
     safety: "rafiq.safety.v1"
   };
 
+  /* أي فشل في الحفظ (مساحة مليانة مثلًا) لازم يوصل للمستخدم، مش يعدي في السكوت */
+  var storeWarnAt = 0;
+  function notifyStoreFail(key) {
+    var now = Date.now();
+    if (now - storeWarnAt < 4000) return;
+    storeWarnAt = now;
+    var msg = "مساحة الجهاز مليانة، آخر حاجة مش اتحفظت. امسح حاجات قديمة وجرب تاني.";
+    try {
+      if (root.RafiqUI && root.RafiqUI.toast) { root.RafiqUI.toast(msg); return; }
+    } catch (e) { /* مفيش واجهة لسه */ }
+    try { console.error("rafiq: فشل الحفظ في " + key); } catch (e) {}
+  }
+  (function wrapSetItem() {
+    try {
+      var proto = root.Storage && root.Storage.prototype;
+      if (!proto || proto.__rafiqWrapped) return;
+      var orig = proto.setItem;
+      proto.setItem = function (key, value) {
+        try {
+          return orig.call(this, key, value);
+        } catch (err) {
+          notifyStoreFail(key);
+          throw err;
+        }
+      };
+      proto.__rafiqWrapped = true;
+    } catch (e) { /* متصفح قديم */ }
+  })();
+
   var AR = new Intl.NumberFormat("ar-EG");
   function n(v) { return AR.format(v); }
 
