@@ -68,12 +68,79 @@
     health_log: { label: "الصحة (وزن/ضغط/نوم/دوا)", cls: "ai-t-health" },
     med_taken: { label: "الدوا (جرعة اتخدت)", cls: "ai-t-health" },
     habit_done: { label: "العادة (عملتها)", cls: "ai-t-health" },
+    trait_mark: { label: "سمة عند الولد", cls: "ai-t-kid" },
+    kid_point: { label: "نقاط الولد (بند)", cls: "ai-t-kid" },
     family_log: { label: "الأهل (زيارة/مكالمة)", cls: "ai-t-family" },
     learning_log: { label: "التعلّم", cls: "ai-t-learn" },
     journal: { label: "يومية / ملاحظة", cls: "ai-t-note" },
     sadaqah: { label: "صدقة التزام", cls: "ai-t-sadaqah" },
     inbox: { label: "الوارد للفرز", cls: "ai-t-inbox" }
   };
+
+  /* ---------- مطابقة عربية: توحيد الهمزات والتاء المربوطة، وشيل «ال/و/ب» من أول الكلمة ---------- */
+  function arNormText(v) {
+    var x = String(v == null ? "" : v);
+    x = x.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "");
+    x = x.replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي");
+    return x;
+  }
+  function arWordSet(text) {
+    var set = {};
+    arNormText(text).split(/[^\u0621-\u064A0-9]+/).forEach(function (w) {
+      if (!w) return;
+      set[w] = true;
+      var v = w;
+      ["وال", "بال", "كال", "فال", "ال", "و", "ب", "ك", "ف"].forEach(function (p) {
+        if (v.indexOf(p) === 0 && v.length > p.length + 1) set[v.slice(p.length)] = true;
+      });
+    });
+    return set;
+  }
+  /* مطابقة على كلمة كاملة، مش جزء من كلمة */
+  function keywordHit(text, keywords) {
+    var norm = arNormText(text);
+    var set = arWordSet(text);
+    var list = keywords || [];
+    for (var i = 0; i < list.length; i++) {
+      var k = arNormText(list[i]).trim();
+      if (!k) continue;
+      if (k.indexOf(" ") >= 0) { if (norm.indexOf(k) >= 0) return k; continue; }
+      if (set[k] || set["ال" + k]) return k;
+    }
+    return "";
+  }
+
+  /* كل سمات الأولاد (مع المحور والمرحلة) */
+  function allTraits() {
+    var out = [];
+    try {
+      var T = root.RafiqTraits;
+      if (!T || !T.stages) return out;
+      (T.stages() || []).forEach(function (st) {
+        (st.axes || []).forEach(function (ax) {
+          (ax.traits || []).forEach(function (tr) {
+            if (tr && tr.keywords && tr.keywords.length) {
+              out.push({ stageId: st.id, axisId: ax.id, id: tr.id, name: tr.name, keywords: tr.keywords });
+            }
+          });
+        });
+      });
+    } catch (e) { out = []; }
+    return out;
+  }
+
+  /* كل بنود نقاط الأولاد اللي ليها كلمات مفتاحية */
+  function allPointItems() {
+    var out = [];
+    try {
+      var P = root.RafiqPoints;
+      if (!P || !P.system) return out;
+      (P.system().items || []).forEach(function (it) {
+        if (it && it.keywords && it.keywords.length) out.push({ id: it.id, name: it.name, points: it.points, keywords: it.keywords });
+      });
+    } catch (e) { out = []; }
+    return out;
+  }
 
   /* ---------- كل بند: بيتسجل فين، وكام XP بياخد مرة واحدة ---------- */
   var TYPE_DEST = {
@@ -92,6 +159,8 @@
     family_log: { where: "أهلك · سجل التواصل", xp: 15 },
     med_taken: { where: "صحتك · الدوا", xp: 8 },
     habit_done: { where: "عاداتك", xp: 12 },
+    trait_mark: { where: "السمات", xp: 0 },
+    kid_point: { where: "نقاط الولد", xp: 0 },
     health_log: { where: "صحتك · قياس صحي", xp: 10 },
     learning_log: { where: "التعلّم اليومي", xp: 20 },
     journal: { where: "يومياتك", xp: 0 },
@@ -148,11 +217,31 @@
       if (/أذكار الصباح|اذكار الصباح|ورد الصبح/.test(s)) worshipHits.push("adhkar_am");
       if (/أذكار المساء|اذكار المساء|ورد المساء/.test(s)) worshipHits.push("adhkar_pm");
 
-      /* هل الجملة تخص طفل؟ */
+      /* هل الجملة تخص طفل؟ (بنعرف ده الأول عشان كلمات السمة والنقاط تحتاجه) */
       var matchedKid = null;
       ctx.kids.forEach(function (kn) {
         if (kn && s.indexOf(kn) >= 0) matchedKid = kn;
       });
+      /* كلمات مفتاحية: سمة أو بند نقاط ولد */
+      var traitHit = null;
+      var traits = allTraits();
+      for (var ti = 0; ti < traits.length; ti++) {
+        if (keywordHit(s, traits[ti].keywords)) { traitHit = traits[ti]; break; }
+      }
+      if (traitHit) {
+        actions.push({ type: "trait_mark", title: seg, traitId: traitHit.id, traitName: traitHit.name, axisId: traitHit.axisId, stageId: traitHit.stageId, kidName: matchedKid || "" });
+        return;
+      }
+      var pointHit = null;
+      var pitems = allPointItems();
+      for (var pi = 0; pi < pitems.length; pi++) {
+        if (keywordHit(s, pitems[pi].keywords)) { pointHit = pitems[pi]; break; }
+      }
+      if (pointHit && matchedKid) {
+        actions.push({ type: "kid_point", title: pointHit.name, itemId: pointHit.id, itemName: pointHit.name, kidName: matchedKid });
+        return;
+      }
+
       if (matchedKid) {
         actions.push({ type: "kid_habit", title: seg, kidName: matchedKid, amount: 0, person: matchedKid });
         return;
@@ -505,6 +594,16 @@
   }
 
   /* ================== تنفيذ الإجراءات بعد تأكيد المستخدم فقط ================== */
+  function kidIdByName(name) {
+    var kids = [];
+    try { kids = (root.RafiqKids && root.RafiqKids.listKids()) ? root.RafiqKids.listKids() : []; } catch (e) { kids = []; }
+    var nm = String(name || "").trim();
+    if (nm) {
+      for (var i = 0; i < kids.length; i++) if (String(kids[i].name).trim() === nm) return kids[i].id;
+    }
+    return kids.length ? kids[0].id : "me";
+  }
+
   function commitActions(actions) {
     var st = root.RafiqStore;
     var day = st && st.dayKey ? st.dayKey(new Date(), st.getSettings().dayStart) : (root.RafiqLife ? root.RafiqLife.todayKey() : new Date().toISOString().slice(0, 10));
@@ -565,6 +664,12 @@
           var dayK = day;
           var takenNow = root.RafiqLife.isMedTaken ? root.RafiqLife.isMedTaken(a.medId, dayK) : false;
           if (!takenNow) { root.RafiqLife.toggleMedTaken(a.medId, dayK); count++; }
+        } else if (a.type === "trait_mark" && root.RafiqTraits && a.traitId) {
+          var tKid = kidIdByName(a.kidName);
+          if (tKid && root.RafiqTraits.mark) { root.RafiqTraits.mark(tKid, a.traitId, "training"); count++; }
+        } else if (a.type === "kid_point" && root.RafiqPoints && a.itemId) {
+          var pKid = kidIdByName(a.kidName);
+          if (pKid) { var madeP = root.RafiqPoints.addEntry(pKid, a.itemId, 1); if (madeP) count++; }
         } else if (a.type === "habit_done" && root.RafiqHabits && a.habitId) {
           var doneNow = root.RafiqHabits.isDone ? root.RafiqHabits.isDone("me", day, a.habitId) : false;
           if (!doneNow) { root.RafiqHabits.toggle("me", day, a.habitId); count++; }
@@ -728,8 +833,61 @@
         var destLine = document.createElement("p");
         destLine.className = "ai-card-dest";
         var destWho = a.person ? " · " + a.person : "";
+        if (a.type === "trait_mark" && a.traitName) destWho = " · " + a.traitName + (a.kidName ? " عند " + a.kidName : "");
+        if (a.type === "kid_point" && a.itemName) destWho = " · " + a.itemName + (a.kidName ? " لـ" + a.kidName : "");
         destLine.textContent = "هيتسجل مرة واحدة في: " + dest.where + destWho + (dest.xp ? " · و" + num(dest.xp) + " XP مرة واحدة" : "");
         card.appendChild(destLine);
+      }
+
+      /* مفيش كلمة مطابقة؟ زرار صغير يختار منه السمة أو بند الولد */
+      if (a.type !== "trait_mark" && a.type !== "kid_point") {
+        var traitsList = allTraits(), itemsList = allPointItems();
+        if (traitsList.length || itemsList.length) {
+          var pickRow = document.createElement("div");
+          pickRow.className = "ai-card-pick";
+          var pick = document.createElement("select");
+          pick.className = "ai-pick-sel";
+          pick.setAttribute("aria-label", "سجّلها على سمة أو بند نقاط ولد");
+          var o0 = document.createElement("option");
+          o0.value = "";
+          o0.textContent = "سجّلها كمان على سمة أو بند ولد؟";
+          pick.appendChild(o0);
+          if (traitsList.length) {
+            var g1 = document.createElement("optgroup");
+            g1.label = "سمات";
+            traitsList.forEach(function (tr) {
+              var o = document.createElement("option");
+              o.value = "t|" + tr.id + "|" + tr.axisId + "|" + tr.stageId + "|" + tr.name;
+              o.textContent = tr.name;
+              g1.appendChild(o);
+            });
+            pick.appendChild(g1);
+          }
+          if (itemsList.length) {
+            var g2 = document.createElement("optgroup");
+            g2.label = "نقاط الأولاد";
+            itemsList.forEach(function (it) {
+              var o = document.createElement("option");
+              o.value = "p|" + it.id + "|" + it.name;
+              o.textContent = it.name;
+              g2.appendChild(o);
+            });
+            pick.appendChild(g2);
+          }
+          pick.addEventListener("change", function () {
+            var v = pick.value;
+            if (!v) return;
+            var parts = v.split("|");
+            if (parts[0] === "t") {
+              pendingState.actions[idx] = { type: "trait_mark", title: a.title, traitId: parts[1], axisId: parts[2], stageId: parts[3], traitName: parts[4], kidName: a.kidName || "" };
+            } else {
+              pendingState.actions[idx] = { type: "kid_point", title: parts[2], itemId: parts[1], itemName: parts[2], kidName: a.kidName || "" };
+            }
+            renderConfirmSheet();
+          });
+          pickRow.appendChild(pick);
+          card.appendChild(pickRow);
+        }
       }
 
       if (a.type === "promise") {
