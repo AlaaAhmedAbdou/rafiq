@@ -19,6 +19,8 @@
     if (window.RafiqNotesUI && window.RafiqNotesUI.open) window.RafiqNotesUI.open("me", view || "notes");
   }
   function openGoals() {
+    /* أهدافي بقت المكان الوحيد لأهدافك الشخصية */
+    if (window.RafiqKidsUI && window.RafiqKidsUI.setTab) { window.RafiqKidsUI.setTab("plan"); return; }
     if (window.RafiqGoalsUI && window.RafiqGoalsUI.open) window.RafiqGoalsUI.open("me");
   }
   function openTasks() {
