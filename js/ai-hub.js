@@ -486,7 +486,8 @@
             root.RafiqLife.addInbox(title, "ai"); count++;
           }
         } else if (a.type === "health_log" && root.RafiqLife) {
-          root.RafiqLife.addHealth({ note: title, weight: a.weight, bp: a.bp, sleep: a.sleep, date: a.date || day }); count++;
+          var hNote = (a.weight && /^وزن\s/.test(title)) ? "" : title; /* الوزن بيتكتب مرة واحدة بس */
+          root.RafiqLife.addHealth({ note: hNote, weight: a.weight, bp: a.bp, sleep: a.sleep, date: a.date || day }); count++;
         } else if (a.type === "learning_log" && root.RafiqLife) {
           root.RafiqLife.markLearnedToday(title, day); count++;
         } else if (a.type === "journal" && root.RafiqNotes && title) {
