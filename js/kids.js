@@ -168,6 +168,12 @@
       if (pb) body.appendChild(pb);
     }
 
+    /* نجوم التحفيز والمستويات */
+    if (window.RafiqKidStarsUI && window.RafiqKidStarsUI.kidBlock) {
+      var ksb = window.RafiqKidStarsUI.kidBlock(doc);
+      if (ksb) body.appendChild(ksb);
+    }
+
     /* التقويم والدروس */
     if (window.RafiqCalUI && window.RafiqCalUI.kidBlock) {
       var cb = window.RafiqCalUI.kidBlock(doc);
