@@ -11,6 +11,9 @@
   var ARF = new Intl.NumberFormat("ar-EG");
   function ar(v) { return ARF.format(v); }
 
+  /* تحويل هدف شخصي قديم لهدف أسبوع: الهدف القديم ما يتشالش غير لما التحويل يتعتمد */
+  var convert = null;
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -110,6 +113,116 @@
     return wrap;
   }
 
+  function renderYearly() {
+    var host = $("planYearly");
+    var lab = $("planYearLabel");
+    if (!host) return;
+    var doc = P.read();
+    if (lab) lab.textContent = ar(new Date().getFullYear());
+    host.textContent = "";
+    if (!doc.yearly.length) host.appendChild(el("p", "hint", "لسه مفيش أهداف سنة."));
+    doc.yearly.forEach(function (y) {
+      var row = el("div", "plan-goal-week");
+      var head = el("div", "plan-goal-week-head");
+      head.appendChild(el("b", "plan-goal-title", y.title));
+      head.appendChild(el("span", "plan-side-chip", P.sideName(y.side)));
+      var rm = el("button", "plan-chip-x", "✕");
+      rm.type = "button";
+      rm.setAttribute("aria-label", "شيل هدف السنة " + y.title);
+      rm.addEventListener("click", function () { P.removeYearly(y.id); render(); toast("اتشال هدف السنة."); });
+      head.appendChild(rm);
+      row.appendChild(head);
+      if (y.measure) row.appendChild(el("p", "plan-goal-meta", "المقياس: " + y.measure));
+      var kids = P.monthlyOf(y.id);
+      if (kids.length) row.appendChild(el("p", "plan-goal-meta", "منه في الشهر: " + kids.map(function (m) { return m.title; }).join(" · ")));
+      host.appendChild(row);
+    });
+    if (doc.yearly.length < P.MAX_YEARLY) {
+      var form = el("form", "plan-week-form");
+      form.autocomplete = "off";
+      var t = document.createElement("input");
+      t.type = "text"; t.maxLength = 120; t.placeholder = "نتيجة السنة…";
+      t.setAttribute("aria-label", "هدف سنوي جديد");
+      var sel = document.createElement("select");
+      sel.setAttribute("aria-label", "جانب هدف السنة");
+      P.SIDES.forEach(function (sd) { var o = document.createElement("option"); o.value = sd.id; o.textContent = sd.name; sel.appendChild(o); });
+      var m = document.createElement("input");
+      m.type = "text"; m.maxLength = 120; m.placeholder = "المقياس: بتعدّه إزاي؟";
+      m.setAttribute("aria-label", "مقياس هدف السنة");
+      var add = el("button", "btn small", "أضف هدف السنة");
+      add.type = "submit";
+      [t, sel, m, add].forEach(function (x) { form.appendChild(x); });
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!t.value.trim()) { toast("اكتب نتيجة السنة الأول."); return; }
+        P.addYearly({ title: t.value, side: sel.value, measure: m.value });
+        render();
+        toast("اتضاف هدف السنة.");
+      });
+      host.appendChild(form);
+    } else {
+      host.appendChild(el("p", "hint", "٥ أهداف سنة خلاص — شيل واحد لو عايز تغيّر."));
+    }
+  }
+
+  function renderMonthly() {
+    var host = $("planMonthly");
+    var lab = $("planMonthLabel");
+    if (!host) return;
+    var doc = P.read();
+    var mk = P.monthKey(new Date());
+    if (lab) lab.textContent = P.monthLabel(mk);
+    host.textContent = "";
+    var list = doc.monthly.filter(function (m) { return m.month === mk; });
+    if (!list.length) host.appendChild(el("p", "hint", "لسه مفيش أهداف للشهر ده."));
+    list.forEach(function (m) {
+      var row = el("div", "plan-goal-week");
+      var head = el("div", "plan-goal-week-head");
+      head.appendChild(el("b", "plan-goal-title", m.title));
+      head.appendChild(el("span", "plan-side-chip", P.sideName(m.side)));
+      var parent = doc.yearly.filter(function (y) { return y.id === m.yearlyId; })[0];
+      if (parent) head.appendChild(el("span", "plan-moved", "من " + parent.title));
+      var rm = el("button", "plan-chip-x", "✕");
+      rm.type = "button";
+      rm.setAttribute("aria-label", "شيل هدف الشهر " + m.title);
+      rm.addEventListener("click", function () { P.removeMonthly(m.id); render(); toast("اتشال هدف الشهر."); });
+      head.appendChild(rm);
+      row.appendChild(head);
+      host.appendChild(row);
+    });
+    if (list.length < P.MAX_MONTHLY) {
+      var form = el("form", "plan-week-form");
+      form.autocomplete = "off";
+      var t = document.createElement("input");
+      t.type = "text"; t.maxLength = 120; t.placeholder = "هدف الشهر…";
+      t.setAttribute("aria-label", "هدف شهري جديد");
+      var sel = document.createElement("select");
+      sel.setAttribute("aria-label", "هدف السنة اللي بيخدمه");
+      var opt0 = document.createElement("option");
+      opt0.value = ""; opt0.textContent = "من غير ربط";
+      sel.appendChild(opt0);
+      doc.yearly.forEach(function (y) { var o = document.createElement("option"); o.value = y.id; o.textContent = y.title; sel.appendChild(o); });
+      var sideSel = document.createElement("select");
+      sideSel.setAttribute("aria-label", "جانب هدف الشهر");
+      P.SIDES.forEach(function (sd) { var o = document.createElement("option"); o.value = sd.id; o.textContent = sd.name; sideSel.appendChild(o); });
+      var add = el("button", "btn small", "أضف هدف الشهر");
+      add.type = "submit";
+      [t, sel, sideSel, add].forEach(function (x) { form.appendChild(x); });
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!t.value.trim()) { toast("اكتب هدف الشهر الأول."); return; }
+        var parentSide = "";
+        doc.yearly.forEach(function (y) { if (y.id === sel.value) parentSide = y.side; });
+        P.addMonthly({ title: t.value, side: parentSide || sideSel.value, yearlyId: sel.value, month: mk });
+        render();
+        toast("اتضاف هدف الشهر.");
+      });
+      host.appendChild(form);
+    } else {
+      host.appendChild(el("p", "hint", "٢ أهداف شهر خلاص — شيل واحد لو عايز تغيّر."));
+    }
+  }
+
   function renderWeek() {
     var host = $("planWeekGoals");
     var lab = $("planWeekLabel");
@@ -140,6 +253,8 @@
       card.appendChild(head);
       if (g.measure) card.appendChild(el("p", "plan-goal-meta", "المقياس: " + g.measure));
       if (g.next) card.appendChild(el("p", "plan-goal-meta", "الخطوة القادمة: " + g.next));
+      if (g.outcome) card.appendChild(el("p", "plan-goal-meta", "النتيجة: " + g.outcome));
+      if (g.obstacle) card.appendChild(el("p", "plan-goal-meta", "العائق: " + g.obstacle));
       if (g.plan) card.appendChild(el("p", "plan-goal-plan", g.plan));
       card.appendChild(stateChips(g.state, function (next) {
         P.setGoalState(g.id, next, next === "done" ? "" : g.reason, key);
@@ -170,9 +285,16 @@
     if (w.goals.length < P.MAX_GOALS) {
       var form = el("form", "plan-week-form");
       form.autocomplete = "off";
+      if (convert) {
+        var note = el("p", "plan-convert-note");
+        note.appendChild(el("b", null, "تحويل هدف: " + convert.title));
+        if (convert.steps.length) note.appendChild(el("small", null, "خطواته: " + convert.steps.join(" · ")));
+        form.appendChild(note);
+      }
       var t = document.createElement("input");
       t.type = "text"; t.maxLength = 120; t.placeholder = "هدف الأسبوع…";
       t.setAttribute("aria-label", "هدف أسبوع جديد");
+      if (convert) t.value = convert.title;
       var sel = document.createElement("select");
       sel.setAttribute("aria-label", "جانب الهدف");
       P.SIDES.forEach(function (sd) {
@@ -186,16 +308,46 @@
       var nx = document.createElement("input");
       nx.type = "text"; nx.maxLength = 120; nx.placeholder = "الخطوة القادمة: إمتى وفين؟";
       nx.setAttribute("aria-label", "الخطوة القادمة");
+      var oc = document.createElement("input");
+      oc.type = "text"; oc.maxLength = 160; oc.placeholder = "WOOP — النتيجة: أحسن حاجة لو تم؟";
+      oc.setAttribute("aria-label", "نتيجة الهدف");
+      var ob = document.createElement("input");
+      ob.type = "text"; ob.maxLength = 160; ob.placeholder = "WOOP — العائق: أكبر حاجة جواك هتمنعك؟";
+      ob.setAttribute("aria-label", "عائق الهدف");
       var pl = document.createElement("input");
-      pl.type = "text"; pl.maxLength = 160; pl.placeholder = "لو … يبقى …";
+      pl.type = "text"; pl.maxLength = 160; pl.placeholder = "لو [العائق]، يبقى [الفعل]";
       pl.setAttribute("aria-label", "خطة لو يبقى");
+      var mSel = document.createElement("select");
+      mSel.setAttribute("aria-label", "تابع لهدف الشهر");
+      var m0 = document.createElement("option");
+      m0.value = ""; m0.textContent = "مش تابع لهدف شهر";
+      mSel.appendChild(m0);
+      P.read().monthly.filter(function (x) { return x.month === P.monthKey(new Date()); }).forEach(function (x) {
+        var o = document.createElement("option"); o.value = x.id; o.textContent = x.title; mSel.appendChild(o);
+      });
       var add = el("button", "btn small", "أضف الهدف");
       add.type = "submit";
-      [t, sel, m, nx, pl, add].forEach(function (x) { form.appendChild(x); });
+      if (convert) add.textContent = "اعتمد التحويل";
+      [t, sel, m, nx, oc, ob, pl, mSel, add].forEach(function (x) { form.appendChild(x); });
+      if (convert) {
+        var cancel = el("button", "link-btn", "إلغاء التحويل");
+        cancel.type = "button";
+        cancel.addEventListener("click", function () { convert = null; render(); });
+        form.appendChild(cancel);
+      }
       form.addEventListener("submit", function (e) {
         e.preventDefault();
         if (!t.value.trim()) { toast("اكتب هدف الأسبوع الأول."); return; }
-        P.addGoal({ title: t.value, side: sel.value, measure: m.value, next: nx.value, plan: pl.value }, key);
+        P.addGoal({ title: t.value, side: sel.value, measure: m.value, next: nx.value, outcome: oc.value, obstacle: ob.value, plan: pl.value, monthlyId: mSel.value }, key);
+        if (convert) {
+          var old = convert;
+          convert = null;
+          var G = window.RafiqGoals;
+          if (G && G.removeGoal) G.removeGoal("me", old.id);
+          render();
+          toast("الهدف بقى أسبوعي، واتشال من «أهدافك الحالية».");
+          return;
+        }
         render();
         toast("اتضاف هدف الأسبوع.");
       });
@@ -390,6 +542,20 @@
         toast("اتضافت الخطوة.");
       });
       row.appendChild(addRow);
+      var conv = el("button", "link-btn plan-convert", "حوّله لهدف أسبوع");
+      conv.type = "button";
+      conv.addEventListener("click", function () {
+        if (P.week(P.weekStart(new Date())).goals.length >= P.MAX_GOALS) {
+          toast("٣ أهداف أسبوع خلاص — شيل واحد الأول.");
+          return;
+        }
+        convert = { id: g.id, title: g.title, steps: (g.steps || []).map(function (st) { return st.text; }) };
+        render();
+        var wk = $("planWeekGoals");
+        if (wk && wk.scrollIntoView) wk.scrollIntoView({ block: "center" });
+        toast("كمّل الجانب والمقياس و«لو … يبقى …» وبعدها اعتمد التحويل.");
+      });
+      row.appendChild(conv);
       host.appendChild(row);
     });
 
@@ -423,6 +589,8 @@
   function render() {
     if (!$("planSides")) return;
     var doc = P.read();
+    renderYearly();
+    renderMonthly();
     renderWeek();
     renderDoses();
     renderReview();
