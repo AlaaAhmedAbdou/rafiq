@@ -1342,5 +1342,34 @@ body.sheet-open .keep-fab{display:none}
 .kid-add { display: flex; gap: 6px; margin-top: 12px; }
 .kid-input { flex: 1; border: 1.5px solid #ddd2ba; border-radius: 10px; padding: 7px 10px; background: #fff; font-family: inherit; font-size: 13px; }
 
+/* نجوم تحفيز الولد: مستويات وشكل بيكبر + تحدّي + مفاجأة */
+.kst-wrap { border: 1.5px solid #e2d8c2; border-radius: 16px; padding: 12px; background: #fdfaf1; margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.kst-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.kst-title { font-size: 15px; color: #3f5f4a; }
+.kst-count { font-size: 12px; color: #6f6455; background: #eef3ec; border-radius: 999px; padding: 2px 9px; }
+.kst-level { display: flex; align-items: center; gap: 12px; }
+.kst-plant { width: 72px; height: 72px; flex: 0 0 72px; background: #f3eddd; border-radius: 14px; border: 1.5px solid #e6dcc4; }
+.kst-level-txt { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.kst-level-name { font-size: 13.5px; color: #3f5f4a; }
+.kst-level-sub { font-size: 11px; color: #8a7f6d; }
+.kst-stars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.kst-star { display: flex; align-items: center; gap: 5px; border: 1px dashed #ddd2ba; border-radius: 10px; padding: 4px 6px; background: #fffdf7; }
+.kst-star.on { border-style: solid; border-color: #e6c86e; background: #fdf6e3; }
+.kst-star-svg { width: 16px; height: 16px; flex: 0 0 16px; }
+.kst-star small { font-size: 10px; color: #6f6455; line-height: 1.2; }
+.kst-challenge { border: 1.5px solid #e2d8c2; border-radius: 12px; padding: 9px 10px; background: #fffdf7; display: flex; flex-direction: column; gap: 6px; }
+.kst-challenge.is-done { border-color: #b7cdb9; background: #f2f7f1; }
+.kst-ch-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; color: #4a4033; }
+.kst-ch-xp { font-size: 11px; color: #5C8A6B; }
+.kst-ch-lbl { font-size: 10.5px; color: #8a7f6d; }
+.kst-week { display: flex; flex-direction: column; gap: 5px; }
+.kst-week-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 12.5px; color: #4a4033; }
+.kst-week-lbl { font-size: 10.5px; color: #8a7f6d; }
+.kst-surprise { border-top: 1px dashed #ddd2ba; padding-top: 9px; display: flex; flex-direction: column; gap: 6px; }
+.kst-sec-title { font-size: 12.5px; color: #3f5f4a; font-weight: 700; }
+.kst-hint { font-size: 11px; color: #8a7f6d; }
+.kst-picked { font-size: 12px; color: #3f5f4a; background: #eef3ec; border-radius: 10px; padding: 6px 9px; }
+.kst-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+
 /* مسافة تحت في اليومي ونظرة والبيت عشان زرار الإضافة العائم ما يغطّيش آخر حاجة */
 #viewToday, #viewOverview, #viewHome { padding-bottom: 104px; }
