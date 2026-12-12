@@ -816,6 +816,9 @@ a.btn{text-decoration:none}
 .plan-week-row-go{font-size:12px;color:var(--brand,#5C8A6B);font-weight:700;flex:0 0 auto}
 .plan-page-h{font-size:13.5px;margin:14px 0 4px}
 #btnPlanCarry{margin-top:10px}
+.plan-convert{margin-top:8px;font-size:12.5px}
+.plan-convert-note{background:#fbf6e9;border:1.5px dashed #cfc3a8;border-radius:10px;padding:8px 10px;margin:0 0 4px;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.plan-convert-note small{font-size:12px;color:var(--muted,#6e665a)}
 .guide-dl{margin-top:10px}
 
 /* مع الخط الأكبر: شريط المواقيت والتبويبات يحتاجون مساحة أكبر */
