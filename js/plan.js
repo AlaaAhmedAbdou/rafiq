@@ -492,6 +492,78 @@
     });
   }
 
+  /* ---------- التقويم والتصدير ---------- */
+  var DAYS = [
+    { id: "6", name: "السبت" }, { id: "0", name: "الأحد" }, { id: "1", name: "الاثنين" },
+    { id: "2", name: "الثلاثاء" }, { id: "3", name: "الأربعاء" }, { id: "4", name: "الخميس" }, { id: "5", name: "الجمعة" }
+  ];
+
+  function nextDateFor(dayId) {
+    var d = new Date();
+    var want = Number(dayId);
+    var diff = (want - d.getDay() + 7) % 7;
+    d.setDate(d.getDate() + diff);
+    var p = function (v) { return String(v).padStart(2, "0"); };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+
+  function meetingRow(label, dayKey, timeKey, calKey, title, hint) {
+    var st = P.settings();
+    var row = el("div", "plan-meet");
+    row.appendChild(el("b", "plan-meet-name", label));
+    var sel = document.createElement("select");
+    sel.setAttribute("aria-label", "يوم " + label);
+    DAYS.forEach(function (d) { var o = document.createElement("option"); o.value = d.id; o.textContent = d.name; sel.appendChild(o); });
+    sel.value = st[dayKey];
+    sel.addEventListener("change", function () { var p = {}; p[dayKey] = sel.value; P.saveSettings(p); });
+    var time = document.createElement("input");
+    time.type = "time";
+    time.value = st[timeKey];
+    time.setAttribute("aria-label", "وقت " + label);
+    time.addEventListener("change", function () { var p = {}; p[timeKey] = time.value || "09:00"; P.saveSettings(p); });
+    var btn = el("button", "btn small", st[calKey] ? "حدّث الموعد في التقويم" : "حطّه في التقويم");
+    btn.type = "button";
+    btn.addEventListener("click", function () {
+      var C = window.RafiqCal;
+      if (!C || !C.addFamilyEvent) { toast("التقويم مش متاح دلوقتي."); return; }
+      var s2 = P.settings();
+      var data = { title: title, date: nextDateFor(s2[dayKey]), time: s2[timeKey], repeat: "weekly", note: hint };
+      if (s2[calKey] && C.updateFamilyEvent) {
+        var upd = C.updateFamilyEvent(s2[calKey], data);
+        if (upd) { toast("اتحدّث موعد «" + label + "» في التقويم."); return; }
+      }
+      var made = C.addFamilyEvent(data);
+      if (!made) { toast("مقدرتش أضيف الموعد."); return; }
+      var p = {}; p[calKey] = made.id; P.saveSettings(p);
+      render();
+      toast("اتحط «" + label + "» في التقويم كل " + (DAYS.filter(function (d) { return d.id === s2[dayKey]; })[0] || { name: "" }).name + " الساعة " + s2[timeKey] + ".");
+    });
+    row.appendChild(sel);
+    row.appendChild(time);
+    row.appendChild(btn);
+    return row;
+  }
+
+  function renderMeetings() {
+    var host = $("planMeetings");
+    if (!host) return;
+    host.textContent = "";
+    host.appendChild(meetingRow("تخطيط الأسبوع", "planDay", "planTime", "calPlan", "تخطيط الأسبوع", "٣ أهداف أسبوع + جرعة لكل جانب + «لو … يبقى …»."));
+    host.appendChild(meetingRow("مراجعة الأسبوع", "reviewDay", "reviewTime", "calReview", "مراجعة الأسبوع", "٤ أسئلة + قرار النقل."));
+  }
+
+  function wireExport() {
+    var b = $("btnPlanExport");
+    if (!b || b.__wired) return;
+    b.__wired = true;
+    b.addEventListener("click", function () {
+      var S = window.RafiqStore;
+      if (!S || !S.download) { toast("التنزيل مش متاح دلوقتي."); return; }
+      S.download(P.payload(), P.fileName());
+      toast("نزل ملف قسم الأهداف.");
+    });
+  }
+
   /* أهدافك الشخصية: بتعيش هنا، والبيانات نفسها في تخزين رفيق القديم من غير أي مسح */
   function renderGoals() {
     var host = $("planGoals");
@@ -595,6 +667,7 @@
     renderDoses();
     renderReview();
     renderHistory();
+    renderMeetings();
     renderSides(doc);
     renderGoals();
     renderRoles(doc);
@@ -615,7 +688,7 @@
   }
 
   window.RafiqPlanUI = { refresh: render };
-  function boot() { render(); wireCarry(); }
+  function boot() { render(); wireCarry(); wireExport(); }
   if (document.readyState !== "loading") boot();
   else document.addEventListener("DOMContentLoaded", boot);
 })();
