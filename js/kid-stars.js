@@ -268,9 +268,9 @@
       lines.push("خلصت أسبوعك كله ١٠٠٪");
       r.weekCelebrated = wk;
     }
-    if (starsNow >= 5 && starsNow % 5 === 0 && Number(r.lastLevelShown || 0) !== starsNow) {
+    if (lv.level > Number(r.lastLevel || 1)) {
       lines.push("مستوى جديد: " + num(lv.level) + " · " + lv.title);
-      r.lastLevelShown = starsNow;
+      r.lastLevel = lv.level;
     }
     if (!lines.length) return;
     r.seen = starsNow;
