@@ -64,51 +64,123 @@
     var today = "";
     try { today = root.RafiqStore.dayKey(new Date(), root.RafiqStore.getSettings().dayStart); } catch (e) { today = new Date().toISOString().slice(0, 10); }
     function guard(fn) { try { fn(); } catch (e) { /* بنكمل الباقي */ } }
+    function dayAgo(n) {
+      var d = new Date();
+      d.setDate(d.getDate() - n);
+      try { return root.RafiqStore.dayKey(d, root.RafiqStore.getSettings().dayStart); } catch (e) { return d.toISOString().slice(0, 10); }
+    }
 
-    guard(function () { if (root.RafiqStore) root.RafiqStore.addTask(today, "مراجعة تقرير الأسبوع"); });
-    guard(function () { if (root.RafiqTasks) root.RafiqTasks.add("اجتماع مع العميل", { due: today, time: "10:00" }); });
-
-    var kidId = null;
-    guard(function () {
-      if (!root.RafiqKids) return;
-      var k = root.RafiqKids.addKid("يوسف");
-      kidId = k && k.id;
-      if (!kidId) return;
-      var t = root.RafiqKids.addTask(kidId, { title: "واجب الرياضة", type: "daily", points: 10 });
-      if (t) {
-        root.RafiqKids.markDone(kidId, t.id, today);
-        root.RafiqKids.approve(kidId, t.id, today);
-      }
+    /* --- مهام اليومي: نشاط على ٦ أيام من الأسبوع ده --- */
+    var dayPlan = [
+      { n: 0, tasks: ["مراجعة تقرير الأسبوع", "مكالمة العميل", "تمرين ٢٠ دقيقة", "قراءة ١٠ دقايق", "تسجيل مصروف اليوم", "متابعة الواجبات", "مراجعة خطة الغد", "ترتيب المكتب"], done: 8, mood: "good" },
+      { n: 1, tasks: ["تقرير الجودة", "مكالمة العميل", "تمرين ٢٠ دقيقة", "قراءة ١٠ دقايق"], done: 3, mood: "ok" },
+      { n: 2, tasks: ["متابعة المصنع", "تمرين ٢٠ دقيقة", "قراءة ١٠ دقايق", "دفع فاتورة"], done: 4, mood: "great" },
+      { n: 3, tasks: ["اجتماع الفريق", "تمرين ٢٠ دقيقة", "قراءة ١٠ دقايق"], done: 2, mood: "good" },
+      { n: 4, tasks: ["مراجعة الخطة", "تمرين ٢٠ دقيقة", "قراءة ١٠ دقايق"], done: 3, mood: "ok" },
+      { n: 5, tasks: ["مكالمة العميل", "تمرين ٢٠ دقيقة"], done: 2, mood: "low" }
+    ];
+    dayPlan.forEach(function (d) {
+      var key = dayAgo(d.n);
+      var ids = [];
+      guard(function () {
+        if (!root.RafiqStore) return;
+        d.tasks.forEach(function (t) {
+          var made = root.RafiqStore.addTask(key, t);
+          if (made && made.id) ids.push(made.id);
+        });
+        ids.slice(0, d.done).forEach(function (id) {
+          try { root.RafiqStore.toggleTask(key, id); } catch (e) {}
+        });
+        if (d.mood && root.RafiqStore.setMood) root.RafiqStore.setMood(key, d.mood);
+      });
     });
-    guard(function () { if (root.RafiqPoints) root.RafiqPoints.seedIfEmpty(); });
+
+    /* --- عادات على كام يوم --- */
     guard(function () {
       if (!root.RafiqHabits) return;
       root.RafiqHabits.seedIfEmpty();
-      root.RafiqHabits.toggle("me", today, "fajr");
+      [0, 1, 2, 3, 4].forEach(function (n) {
+        try { root.RafiqHabits.toggle("me", dayAgo(n), "fajr"); } catch (e) {}
+      });
+      [0, 2, 4].forEach(function (n) {
+        try { root.RafiqHabits.toggle("me", dayAgo(n), "move"); } catch (e) {}
+      });
+      [1, 3].forEach(function (n) {
+        try { root.RafiqHabits.toggle("me", dayAgo(n), "read"); } catch (e) {}
+      });
     });
+
+    /* --- صحة على كام يوم --- */
+    guard(function () {
+      if (!root.RafiqLife) return;
+      [0, 2, 4, 6].forEach(function (n) {
+        root.RafiqLife.addHealth({ weight: Math.round((80 + n * 0.4) * 10) / 10, date: dayAgo(n) });
+      });
+      root.RafiqLife.addHealth({ bp: "120/80", date: dayAgo(1) });
+      root.RafiqLife.addHealth({ sleep: 7, date: dayAgo(0) });
+    });
+
+    /* --- فلوس شخصية --- */
+    guard(function () {
+      if (!root.RafiqLife) return;
+      [0, 1, 2, 3].forEach(function (n) {
+        root.RafiqLife.addWallet({ kind: "out", amount: 60 + n * 25, note: "مصروف تجربة", date: dayAgo(n) });
+      });
+      root.RafiqLife.addWallet({ kind: "in", amount: 1500, note: "دخل تجربة", date: dayAgo(3) });
+    });
+
+    /* --- أهل --- */
+    var momId = null, broId = null;
+    guard(function () {
+      if (!root.RafiqFamily) return;
+      var p = root.RafiqFamily.addPerson({ name: "أمي", relation: "mother" });
+      momId = p && p.id;
+      var p2 = root.RafiqFamily.addPerson({ name: "خالد", relation: "brother" });
+      broId = p2 && p2.id;
+      if (momId) root.RafiqFamily.addLog(momId, "visit", dayAgo(0), "زيارة تجربة");
+      if (broId) root.RafiqFamily.addLog(broId, "call", dayAgo(2), "مكالمة تجربة");
+      if (momId) root.RafiqFamily.addLog(momId, "call", dayAgo(5), "مكالمة تجربة");
+    });
+
+    /* --- بيت وعربية --- */
+    guard(function () { if (root.RafiqHome) [0, 3].forEach(function (n) { root.RafiqHome.addEntry({ kind: "out", amount: 250 + n * 40, category: "c-other", note: "مصروف بيت تجربة", date: dayAgo(n) }); }); });
+    guard(function () { if (root.RafiqCar) [0, 4].forEach(function (n) { root.RafiqCar.addExpense({ kind: "k-fuel", amount: 300, note: "بنزين تجربة", date: dayAgo(n) }); }); });
+
+    /* --- وعود وصدقة وتعلّم --- */
+    guard(function () {
+      if (!root.RafiqLife) return;
+      root.RafiqLife.addPromise({ text: "أبعت التقرير لأحمد", person: "أحمد", dir: "i_promised" });
+      root.RafiqLife.addSadaqahPledge("صدقة تجربة", 50);
+      [0, 1, 2].forEach(function (n) { try { root.RafiqLife.markLearnedToday("مراجعة سريعة", dayAgo(n)); } catch (e) {} });
+    });
+
+    /* --- ولد بمهام معتمدة على كام يوم --- */
+    guard(function () {
+      if (!root.RafiqKids) return;
+      var k = root.RafiqKids.addKid("يوسف");
+      var kidId = k && k.id;
+      if (!kidId) return;
+      var t = root.RafiqKids.addTask(kidId, { title: "واجب الرياضة", type: "daily", points: 10 });
+      var t2 = root.RafiqKids.addTask(kidId, { title: "ترتيب الأوضة", type: "daily", points: 10 });
+      var tw = root.RafiqKids.addTask(kidId, { title: "قراءة قصة", type: "weekly", points: 15 });
+      [0, 1, 2].forEach(function (n) {
+        [t, t2].forEach(function (task) {
+          if (!task) return;
+          try { root.RafiqKids.markDone(kidId, task.id, dayAgo(n)); root.RafiqKids.approve(kidId, task.id, dayAgo(n)); } catch (e) {}
+        });
+      });
+      if (tw) { try { root.RafiqKids.markDone(kidId, tw.id, today); root.RafiqKids.approve(kidId, tw.id, today); } catch (e) {} }
+      if (root.RafiqPoints) { try { root.RafiqPoints.seedIfEmpty(); } catch (e) {} }
+    });
+
+    /* --- سمات وملاحظات وأهداف --- */
     guard(function () {
       if (!root.RafiqTraits) return;
       root.RafiqTraits.seedIfEmpty();
       root.RafiqTraits.addGeneral("الأدب في الكلام", "بيتكلم بهدوء وبيسمع قبل ما يرد.");
     });
-    guard(function () {
-      if (!root.RafiqFamily) return;
-      var p = root.RafiqFamily.addPerson({ name: "أمي", relation: "mother" });
-      if (p) root.RafiqFamily.addLog(p.id, "visit", today, "زيارة تجربة");
-      var p2 = root.RafiqFamily.addPerson({ name: "خالد", relation: "brother" });
-      if (p2) root.RafiqFamily.addLog(p2.id, "call", today, "مكالمة تجربة");
-    });
-    guard(function () { if (root.RafiqHome) root.RafiqHome.addEntry({ kind: "out", amount: 250, category: "c-other", note: "بقالة تجربة", date: today }); });
-    guard(function () { if (root.RafiqCar) root.RafiqCar.addExpense({ kind: "k-fuel", amount: 300, note: "بنزين تجربة", date: today }); });
-    guard(function () {
-      if (!root.RafiqLife) return;
-      root.RafiqLife.addHealth({ weight: 80, date: today });
-      root.RafiqLife.addHealth({ sleep: 7, date: today });
-      root.RafiqLife.addWallet({ kind: "out", amount: 60, note: "قهوة تجربة", date: today });
-      root.RafiqLife.addPromise({ text: "أبعت التقرير لأحمد", person: "أحمد", dir: "i_promised" });
-      root.RafiqLife.addSadaqahPledge("صدقة تجربة", 50);
-    });
     guard(function () { if (root.RafiqNotes) root.RafiqNotes.addNote("me", "ملاحظة تجربة: أفكار الأسبوع", "يومية"); });
+    guard(function () { if (root.RafiqTasks) { root.RafiqTasks.add("اجتماع مع العميل", { due: today, time: "10:00" }); root.RafiqTasks.add("مراجعة عقد المورد", { due: dayAgo(-2), time: "12:00" }); } });
     guard(function () {
       if (!root.RafiqGoals) return;
       root.RafiqGoals.addGoal("me", { title: "أتعلم القيادة", area: "مهارة", steps: [{ text: "أقرأ كتاب المرور" }, { text: "درس عملي" }] });
