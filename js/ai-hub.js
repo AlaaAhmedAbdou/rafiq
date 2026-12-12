@@ -15,7 +15,7 @@
   /* ---------- إعدادات الذكاء (محلية فقط) ---------- */
   function getConfig() {
     var def = {
-      mode: "hybrid", /* hybrid | local | manual */
+      mode: "local", /* محلي فقط */
       provider: "gemini", /* gemini | custom */
       geminiKey: "",
       geminiModel: "gemini-2.5-flash",
@@ -705,7 +705,7 @@
       });
     } else if (!SpeechRec) {
       stopVoiceCapture(false);
-      toast("المتصفح مش بيدعم الإملاء الصوتي المباشر — اكتب هنا أو أضف Gemini Key للصوت.");
+      toast("المتصفح مش بيدعم الإملاء الصوتي المباشر — اكتب هنا بدل الصوت.");
     }
   }
 
@@ -738,50 +738,11 @@
     });
   }
 
-  /* ================== واجهة إعدادات الذكاء ================== */
-  function renderAISettings() {
-    var cfg = getConfig();
-    if ($("aiSetMode")) $("aiSetMode").value = cfg.mode;
-    if ($("aiSetProvider")) $("aiSetProvider").value = cfg.provider;
-    if ($("aiSetGeminiKey")) $("aiSetGeminiKey").value = cfg.geminiKey || "";
-    if ($("aiSetGeminiModel")) $("aiSetGeminiModel").value = cfg.geminiModel || "gemini-2.5-flash";
-    if ($("aiSetCustomUrl")) $("aiSetCustomUrl").value = cfg.customUrl || "";
-    if ($("aiSetCustomKey")) $("aiSetCustomKey").value = cfg.customKey || "";
-    if ($("aiSetCustomModel")) $("aiSetCustomModel").value = cfg.customModel || "gpt-4o-mini";
-    if ($("aiGeminiFields")) $("aiGeminiFields").hidden = true;
-    if ($("aiCustomFields")) $("aiCustomFields").hidden = true;
-    if ($("aiSetProvider")) {
-      var provSel = $("aiSetProvider");
-      provSel.disabled = true;
-      var provWrap = provSel.closest ? (provSel.closest("label") || provSel.parentElement) : provSel.parentElement;
-      if (provWrap) {
-        provWrap.classList.add("ai-off");
-        if (!provWrap.querySelector(".ai-off-chip")) {
-          var offChip = document.createElement("span");
-          offChip.className = "ai-off-chip";
-          offChip.textContent = "متوقف";
-          provWrap.appendChild(offChip);
-        }
-      }
-    }
-    var host = $("aiSetProvider") ? $("aiSetProvider").parentElement : null;
-    if (host && !document.getElementById("aiLocalOnlyNote")) {
-      var note = document.createElement("p");
-      note.id = "aiLocalOnlyNote";
-      note.className = "hint";
-      note.textContent = "الصندوق شغال محلي بالكامل: كل الكلام بيتحلل على جهازك، ومفيش أي بيانات بتتبعت لجوجل ولا لأي خدمة تانية.";
-      host.appendChild(note);
-    }
-    updateCaptureModeHint();
-  }
-
   function updateCaptureModeHint() {
     var cfg = getConfig();
     var chip = $("aiModeBadge");
     if (!chip) return;
-    if (cfg.mode === "manual") chip.textContent = "يدوي من مكان واحد";
-    else if (cfg.mode === "local") chip.textContent = "محلي أوفلاين";
-    else chip.textContent = hasCloudKey(cfg) ? "ذكي + محلي" : "محلي (أضف Key للذكاء)";
+    chip.textContent = cfg.mode === "manual" ? "يدوي من مكان واحد" : "محلي أوفلاين";
   }
 
   function wire() {
@@ -821,8 +782,6 @@
       var inp = $("aiCaptureInput");
       if (inp) { inp.scrollIntoView({ behavior: "smooth", block: "center" }); inp.focus(); }
     });
-    var openSet = $("aiOpenSettings");
-    if (openSet) openSet.addEventListener("click", function () { renderAISettings(); showSheet("sheetAISettings"); });
 
     /* بطاقة التأكيد */
     var applyBtn = $("aiConfirmApply");
@@ -843,65 +802,12 @@
       });
     }
 
-    /* إعدادات الذكاء */
-    var saveSet = $("aiSetSave");
-    if (saveSet) {
-      saveSet.addEventListener("click", function () {
-        saveConfig({
-          mode: $("aiSetMode") ? $("aiSetMode").value : "hybrid",
-          provider: $("aiSetProvider") ? $("aiSetProvider").value : "gemini",
-          geminiKey: $("aiSetGeminiKey") ? $("aiSetGeminiKey").value.trim() : "",
-          geminiModel: $("aiSetGeminiModel") ? $("aiSetGeminiModel").value.trim() || "gemini-2.5-flash" : "gemini-2.5-flash",
-          customUrl: $("aiSetCustomUrl") ? $("aiSetCustomUrl").value.trim() : "",
-          customKey: $("aiSetCustomKey") ? $("aiSetCustomKey").value.trim() : "",
-          customModel: $("aiSetCustomModel") ? $("aiSetCustomModel").value.trim() || "gpt-4o-mini" : "gpt-4o-mini"
-        });
-        updateCaptureModeHint();
-        hideSheets();
-        toast("تم حفظ إعدادات الذكاء على جهازك فقط.");
-      });
-    }
-    var provSel = $("aiSetProvider");
-    if (provSel) {
-      provSel.addEventListener("change", function () {
-        if ($("aiGeminiFields")) $("aiGeminiFields").hidden = provSel.value !== "gemini";
-        if ($("aiCustomFields")) $("aiCustomFields").hidden = provSel.value !== "custom";
-      });
-    }
-    var testBtn = $("aiSetTest");
-    if (testBtn) {
-      testBtn.addEventListener("click", function () {
-        var cfg = {
-          mode: "hybrid",
-          provider: $("aiSetProvider") ? $("aiSetProvider").value : "gemini",
-          geminiKey: $("aiSetGeminiKey") ? $("aiSetGeminiKey").value.trim() : "",
-          geminiModel: $("aiSetGeminiModel") ? $("aiSetGeminiModel").value.trim() || "gemini-2.5-flash" : "gemini-2.5-flash",
-          customUrl: $("aiSetCustomUrl") ? $("aiSetCustomUrl").value.trim() : "",
-          customKey: $("aiSetCustomKey") ? $("aiSetCustomKey").value.trim() : "",
-          customModel: $("aiSetCustomModel") ? $("aiSetCustomModel").value.trim() || "gpt-4o-mini" : "gpt-4o-mini"
-        };
-        if (!hasCloudKey(cfg)) { toast("أضف مفتاح الـ API الأول للاختبار."); return; }
-        testBtn.disabled = true;
-        var p = cfg.provider === "gemini"
-          ? callGemini(cfg, "صليت الفجر وصرفت ١٠٠ جنيه فطار", null)
-          : callCustomOpenAI(cfg, "صليت الفجر وصرفت ١٠٠ جنيه فطار");
-        p.then(function (r) {
-          testBtn.disabled = false;
-          toast("الاتصال نجح! استخرج " + num((r.actions || []).length) + " بند.");
-        }).catch(function (e) {
-          testBtn.disabled = false;
-          toast("فشل الاتصال: " + (e && e.message ? e.message : "تأكد من المفتاح والإنترنت"));
-        });
-      });
-    }
-
     updateCaptureModeHint();
   }
 
   root.RafiqAI = {
     getConfig: getConfig, saveConfig: saveConfig, parseLocal: parseLocal,
-    analyzeInput: analyzeInput, commitActions: commitActions, openDailyBrief: openDailyBrief,
-    openSettings: function () { renderAISettings(); showSheet("sheetAISettings"); }
+    analyzeInput: analyzeInput, commitActions: commitActions, openDailyBrief: openDailyBrief
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
