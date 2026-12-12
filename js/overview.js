@@ -282,15 +282,6 @@
     wrap.appendChild(areaTile("مساحتي", "me", meLine, ICONS.me));
     made++;
 
-    /* الأهداف */
-    var goalLine = "لسه مفيش أهداف";
-    try {
-      var gs = G && G.summary ? G.summary() : null;
-      if (gs && gs.active) goalLine = num0(gs.active) + " هدف نشط" + (gs.stepsTotal ? " · خطوات " + num0(gs.stepsDone) + " من " + num0(gs.stepsTotal) : "");
-    } catch (e) { /* مش مشكلة */ }
-    wrap.appendChild(areaTile("الأهداف", "me", goalLine, ICONS.goals));
-    made++;
-
     /* أهدافي — الجوانب والرؤية والأدوار */
     var planLine = "٤ جوانب ورؤية اختيارية";
     try {
@@ -329,7 +320,7 @@
 
     /* ---------- الأقسام تحت ٣ أبواب ---------- */
     var GROUPS = [
-      { title: "أنا", items: ["مساحتي", "العادات", "السمات", "أهدافي", "الأهداف"] },
+      { title: "أنا", items: ["مساحتي", "العادات", "السمات", "أهدافي"] },
       { title: "العيلة والبيت", items: ["الأولاد", "الأهل", "البيت", "العربية"] },
       { title: "الشغل والوقت", items: ["العمل", "التقويم"] }
     ];
