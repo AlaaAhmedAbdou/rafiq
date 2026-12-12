@@ -292,12 +292,16 @@
     var secSafety = S.lastSectionSafety ? S.lastSectionSafety() : null;
     if ($("btnSectionSafety")) $("btnSectionSafety").hidden = !secSafety;
     var safety = S.lastSafety();
-    if (safety) {
+    var secShow = secSafety;
+    if (safety || secShow) {
       $("safetyBlock").hidden = false;
-      var d = new Date(safety.at);
+      if ($("btnSafety")) $("btnSafety").hidden = !safety;
+      var pick = safety || secShow;
+      var d = new Date(pick.at);
       var dayTxt = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long" }).format(d);
       var timeTxt = new Intl.DateTimeFormat("ar-EG", { hour: "numeric", minute: "2-digit" }).format(d);
-      $("safetyNote").textContent = dayTxt + " · " + timeTxt + (safety.reason ? " · " + safety.reason : "");
+      var secName = pick.section === "kids" ? "الأولاد" : pick.section === "traits" ? "السمات" : pick.section === "habits" ? "العادات" : pick.section === "home" ? "البيت" : "";
+      $("safetyNote").textContent = dayTxt + " · " + timeTxt + (pick.reason ? " · " + pick.reason : (secName ? " · نسخة أمان قبل استرجاع " + secName : ""));
     } else {
       $("safetyBlock").hidden = true;
     }
@@ -378,6 +382,9 @@
 
   /* ---------- settings sheet ---------- */
   function renderSettingsSheet() {
+    var secS = S.lastSectionSafety ? S.lastSectionSafety() : null;
+    if ($("btnSectionSafety")) $("btnSectionSafety").hidden = !secS;
+    if (secS && $("safetyBlock")) $("safetyBlock").hidden = false;
     var sel = $("setCity");
     if (!sel.children.length) {
       P.CITIES.forEach(function (c) {
