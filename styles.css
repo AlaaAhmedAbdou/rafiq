@@ -1370,6 +1370,7 @@ body.sheet-open .keep-fab{display:none}
 .kst-hint { font-size: 11px; color: #8a7f6d; }
 .kst-picked { font-size: 12px; color: #3f5f4a; background: #eef3ec; border-radius: 10px; padding: 6px 9px; }
 .kst-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.ai-card-dest { font-size: 11px; color: #4a4033; background: #f3eddd; border: 1px solid #e6dcc4; border-radius: 8px; padding: 5px 8px; margin: 2px 0 0; }
 .gm-cel-title { display: flex; align-items: center; gap: 7px; }
 .gm-cel-line { display: flex; align-items: center; gap: 6px; text-align: start; }
 .gm-cel-ic { width: 18px; height: 18px; flex: 0 0 18px; }
