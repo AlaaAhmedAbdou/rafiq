@@ -187,6 +187,15 @@
       var g2 = root.RafiqGoals.addGoal("me", { title: "أخلص كتاب", area: "مهارة", steps: [{ text: "فصل ١" }] });
       if (g2) root.RafiqGoals.updateGoal("me", g2.id, { done: true });
     });
+    /* --- أهدافي: جوانب برؤية تجريبية وأدوار --- */
+    guard(function () {
+      if (!root.RafiqPlan) return;
+      root.RafiqPlan.saveVision("body", "أعيش يومي بجسم أقوى: مشي ٣ مرات في الأسبوع ونوم قبل ١٢.");
+      root.RafiqPlan.saveVision("social", "مكالمة أسبوعية لأمي وأبويا، وزيارة كل شهر.");
+      root.RafiqPlan.addRole("أب");
+      root.RafiqPlan.addRole("نفسي");
+      root.RafiqPlan.addRole("ابن");
+    });
     rawSet(SEEDED, "1");
   }
 
