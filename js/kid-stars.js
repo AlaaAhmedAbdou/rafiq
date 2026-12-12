@@ -233,12 +233,50 @@
   }
 
   /* ---------- احتفال محلي (نفس احتفال الكبار، كله على الجهاز) ---------- */
+  /* أيقونات مرسومة جوه التطبيق بدل الإيموجي، عشان الشكل يبقى واحد على أي جهاز */
+  function iconSvg(kind) {
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "gm-cel-ic");
+    svg.setAttribute("aria-hidden", "true");
+    function add(tag, attrs) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      svg.appendChild(n);
+      return n;
+    }
+    if (kind === "sun") {
+      add("circle", { cx: 12, cy: 12, r: 4.6, fill: "#e6b84a" });
+      for (var i = 0; i < 8; i++) {
+        var a = (Math.PI * 2 * i) / 8;
+        var x1 = 12 + Math.cos(a) * 7.2, y1 = 12 + Math.sin(a) * 7.2;
+        var x2 = 12 + Math.cos(a) * 9.6, y2 = 12 + Math.sin(a) * 9.6;
+        add("line", { x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1), stroke: "#d9a63a", "stroke-width": 1.7, "stroke-linecap": "round" });
+      }
+    } else if (kind === "castle") {
+      add("path", { d: "M3 20V9h4V6h3v3h4V6h3v3h4v11z", fill: "#b7cdb9", stroke: "#5C8A6B", "stroke-width": 1.4, "stroke-linejoin": "round" });
+      add("rect", { x: 10.4, y: 14, width: 3.2, height: 6, rx: 1, fill: "#5C8A6B" });
+    } else {
+      add("path", { d: "M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5 6.1 20.6l1.2-6.5L2.5 9.5l6.6-.9z", fill: "#e6b84a", stroke: "#c99a2e", "stroke-width": 1.2 });
+    }
+    return svg;
+  }
+
   function celebrate(lines) {
     if (!document.body || document.querySelector(".gm-cel")) return;
     var wrap = el("div", "gm-cel");
     var card = el("div", "gm-cel-card");
-    card.appendChild(el("b", "gm-cel-title", "أحسنت 👏"));
-    (lines || []).forEach(function (t) { card.appendChild(el("span", "gm-cel-line", t)); });
+    var title = el("b", "gm-cel-title");
+    title.appendChild(iconSvg("star"));
+    title.appendChild(el("span", null, "أحسنت"));
+    card.appendChild(title);
+    (lines || []).forEach(function (t) {
+      var o = (t && typeof t === "object") ? t : { text: String(t || ""), icon: "star" };
+      var line = el("span", "gm-cel-line");
+      line.appendChild(iconSvg(o.icon || "star"));
+      line.appendChild(el("span", null, o.text || ""));
+      card.appendChild(line);
+    });
     card.appendChild(el("small", "gm-cel-hint", "دوس في أي مكان تكمل"));
     wrap.appendChild(card);
     var colors = ["#5C8A6B", "#d9b382", "#b7cdb9", "#e6c86e"];
@@ -259,17 +297,17 @@
     var r = rec(kidId);
     var lines = [];
     var pend = Array.isArray(r.pending) ? r.pending.slice() : [];
-    pend.forEach(function (l) { lines.push("نجمة جديدة: " + l); });
+    pend.forEach(function (l) { lines.push({ icon: "star", text: "نجمة جديدة: " + l }); });
     if (pend.length) r.pending = [];
     var lv = levelOf(kidId);
     var starsNow = r.earned.length + challengeStarCount(r);
     var wk = weekKeyOf(new Date());
     if (s.stats.weekPct >= 100 && s.stats.weekTotal > 0 && r.weekCelebrated !== wk) {
-      lines.push("خلصت أسبوعك كله ١٠٠٪");
+      lines.push({ icon: "castle", text: "خلصت أسبوعك كله ١٠٠٪" });
       r.weekCelebrated = wk;
     }
     if (lv.level > Number(r.lastLevel || 1)) {
-      lines.push("مستوى جديد: " + num(lv.level) + " · " + lv.title);
+      lines.push({ icon: "sun", text: "مستوى جديد: " + num(lv.level) + " · " + lv.title });
       r.lastLevel = lv.level;
     }
     if (!lines.length) return;
@@ -394,7 +432,7 @@
     chFill.style.width = Math.max(4, ch.pct) + "%";
     chBar.appendChild(chFill);
     chBox.appendChild(chBar);
-    chBox.appendChild(el("small", "kst-ch-lbl", ch.done ? "خلصت التحدّي — خدت نجمة الأسبوع 👏" : "كمّل وهو بيتحرك لوحده"));
+    chBox.appendChild(el("small", "kst-ch-lbl", ch.done ? "خلصت التحدّي — خدت نجمة الأسبوع" : "كمّل وهو بيتحرك لوحده"));
     wrap.appendChild(chBox);
 
     var wkBox = el("div", "kst-week");
