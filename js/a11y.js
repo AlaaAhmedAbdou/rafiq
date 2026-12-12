@@ -88,9 +88,10 @@
       ul.appendChild(li);
     });
     body.appendChild(ul);
-    var dl = el("a", "btn small guide-dl", "نزّل دليل رفيق الكامل");
+    var dl = el("a", "btn small guide-dl", "افتح دليل رفيق الكامل");
     dl.href = "docs/rafiq-guide.html";
-    dl.setAttribute("download", "");
+    dl.target = "_blank";
+    dl.rel = "noopener";
     body.appendChild(dl);
     body.appendChild(el("p", "hint", "لو حابب تكبّر الخط: الإعدادات ← العرض والراحة ← كبير أو أكبر."));
   }
