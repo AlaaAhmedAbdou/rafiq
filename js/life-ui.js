@@ -981,10 +981,26 @@
       }
       var clr = $("keepDrawClear");
       if (clr) clr.addEventListener("click", function () { ctx.fillStyle = "#fffcf5"; ctx.fillRect(0, 0, cvs.width, cvs.height); });
+      function shrinkCanvas(c) {
+        try {
+          var w = c.width, h = c.height, max = 900;
+          if (w > max) { h = Math.round(h * max / w); w = max; }
+          var tmp = document.createElement("canvas");
+          tmp.width = w; tmp.height = h;
+          var tctx = tmp.getContext("2d");
+          tctx.fillStyle = "#fffcf5"; tctx.fillRect(0, 0, w, h);
+          tctx.drawImage(c, 0, 0, w, h);
+          return tmp.toDataURL("image/jpeg", 0.72);
+        } catch (e) { return c.toDataURL("image/png"); }
+      }
       var sv = $("keepDrawSave");
       if (sv) sv.addEventListener("click", function () {
         var title = $("keepDrawTitle") ? $("keepDrawTitle").value.trim() : "";
-        life.addDrawing(title, cvs.toDataURL("image/png"));
+        var saved = life.addDrawing(title, shrinkCanvas(cvs));
+        if (!saved) {
+          toast("مساحة الجهاز مليانة، الرسمة محصلتش. امسح رسمة قديمة من المعرض وجرب تاني.");
+          return;
+        }
         if ($("keepDrawTitle")) $("keepDrawTitle").value = "";
         ctx.fillStyle = "#fffcf5"; ctx.fillRect(0, 0, cvs.width, cvs.height);
         renderDrawings();
