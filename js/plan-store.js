@@ -4,7 +4,7 @@
 (function (root) {
   "use strict";
 
-  var VERSION = 4;
+  var VERSION = 5;
   var KEY = "rafiq.plan.v1";
   var MAX_GOALS = 3;
   var MAX_YEARLY = 5;
@@ -105,6 +105,15 @@
 
   function normDoc(doc) {
     var out = { version: VERSION, sides: {}, roles: [], weeks: {}, yearly: [], monthly: [] };
+    var st = (doc && doc.settings) || {};
+    out.settings = {
+      planDay: /^[0-6]$/.test(String(st.planDay)) ? String(st.planDay) : "6",
+      planTime: /^\d{2}:\d{2}$/.test(st.planTime || "") ? st.planTime : "09:00",
+      reviewDay: /^[0-6]$/.test(String(st.reviewDay)) ? String(st.reviewDay) : "5",
+      reviewTime: /^\d{2}:\d{2}$/.test(st.reviewTime || "") ? st.reviewTime : "20:00",
+      calPlan: typeof st.calPlan === "string" ? st.calPlan : "",
+      calReview: typeof st.calReview === "string" ? st.calReview : ""
+    };
     out.yearly = (doc && Array.isArray(doc.yearly) ? doc.yearly : []).map(normYearly).filter(Boolean).slice(0, MAX_YEARLY);
     out.monthly = (doc && Array.isArray(doc.monthly) ? doc.monthly : []).map(normMonthly).filter(Boolean).slice(0, 12);
     SIDES.forEach(function (s) {
@@ -305,6 +314,17 @@
     return Object.keys(d.weeks).sort().reverse().map(function (k) { return { key: k, week: d.weeks[k] }; });
   }
 
+  function settings() { return read().settings; }
+  function saveSettings(patch) {
+    var d = read();
+    d.settings = Object.assign({}, d.settings, patch || {});
+    return write(d);
+  }
+  function fileName() {
+    var d = new Date();
+    return "rafiq-أهدافي-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + ".json";
+  }
+
   function countText(n, one, two, many) {
     if (!n) return "";
     if (n === 1) return one;
@@ -347,6 +367,7 @@
     MAX_YEARLY: MAX_YEARLY, MAX_MONTHLY: MAX_MONTHLY, monthKey: monthKey, monthLabel: monthLabel,
     addYearly: addYearly, updateYearly: updateYearly, removeYearly: removeYearly,
     addMonthly: addMonthly, removeMonthly: removeMonthly, monthlyOf: monthlyOf,
+    settings: settings, saveSettings: saveSettings, fileName: fileName,
     stateName: stateName, sideName: function (id) { var s = sideById(id); return s ? s.name : ""; },
     line: line, payload: payload
   };
