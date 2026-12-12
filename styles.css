@@ -1375,6 +1375,9 @@ body.sheet-open .keep-fab{display:none}
 .demo-bar-btn { background: #fbf6e9; color: #3f5f4a; border: 0; border-radius: 999px; padding: 4px 12px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 body.demo-on .app { padding-top: 52px; }
 
+.ai-card-pick { margin-top: 6px; }
+.ai-pick-sel { width: 100%; border: 1.5px dashed #cfc3a8; border-radius: 10px; background: #fbf6e9; color: #4a4033; font-family: inherit; font-size: 12px; padding: 7px 9px; }
+
 .ai-card-dest { font-size: 11px; color: #4a4033; background: #f3eddd; border: 1px solid #e6dcc4; border-radius: 8px; padding: 5px 8px; margin: 2px 0 0; }
 .gm-cel-title { display: flex; align-items: center; gap: 7px; }
 .gm-cel-line { display: flex; align-items: center; gap: 6px; text-align: start; }
