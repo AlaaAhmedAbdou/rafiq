@@ -165,13 +165,23 @@
     var lines = hit.slice(0, 4).map(function (p) { return p.text + (p.person ? " — " + p.person : ""); });
     return { kind: "promises", title: hit.length === 1 ? "وعد مستني" : n(hit.length) + " وعود مستنية", body: lines.join(" · "), count: hit.length };
   }
+  /* وقت الدوا بأرقام عربية ومن غير ثواني: 9:00:00 ص -> ٩:٠٠ ص */
+  function arTime(raw) {
+    var mm = /^(\d{1,2}):(\d{2})/.exec(String(raw || ""));
+    if (!mm) return "";
+    var h = Number(mm[1]), mi = Number(mm[2]);
+    var h12 = h % 12 === 0 ? 12 : h % 12;
+    var digits = "٠١٢٣٤٥٦٧٨٩";
+    var d2 = function (v) { return String(v).padStart(2, "0").replace(/\d/g, function (x) { return digits[+x]; }); };
+    return d2(h12) + ":" + d2(mi) + (h < 12 ? " ص" : " م");
+  }
   function medsPending(now) {
     var L = root.RafiqLife;
     if (!L || !L.medsList || !L.isMedTaken) return null;
     var day = dateKey(now instanceof Date ? now : new Date());
     var hit = (L.medsList() || []).filter(function (m) { return m && m.name && !L.isMedTaken(m.id, day); });
     if (!hit.length) return null;
-    var lines = hit.slice(0, 4).map(function (m) { return m.name + (m.dose ? " " + m.dose : "") + (m.time ? " · " + m.time : ""); });
+    var lines = hit.slice(0, 4).map(function (m) { var t = arTime(m.time); return m.name + (m.dose ? " " + m.dose : "") + (t ? " · " + t : ""); });
     return { kind: "meds", title: hit.length === 1 ? "دوا لسه ما اتاخدش" : n(hit.length) + " أدوية لسه ما اتاخدتش", body: lines.join(" · "), count: hit.length };
   }
   function dueTasksPending(now) {
