@@ -521,6 +521,7 @@
   }
 
   function applyImport(payload, targetId) {
+    try { if (root.RafiqStore && root.RafiqStore.saveSectionSafety) root.RafiqStore.saveSectionSafety("kids", ["rafiq.kid."]); } catch (e) {}
     var doc = targetId ? getKid(targetId) : null;
     var created = false;
     if (!doc) {
