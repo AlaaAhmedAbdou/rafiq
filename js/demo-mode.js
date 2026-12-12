@@ -205,7 +205,7 @@
       root.RafiqPlan.addMonthly({ title: "أخلص الفصل الأول", side: "mind", yearlyId: ymind ? ymind.id : "", month: root.RafiqPlan.monthKey(new Date()) });
       var mn = root.RafiqPlan.read().monthly[0];
       root.RafiqPlan.addGoal({ title: "أخلص ٢٠ صفحة", side: "mind", measure: "٢٠ صفحة في الأسبوع", next: "السبت ٩ الصبح على المكتب", outcome: "أبقى فاهم الفصل قبل المحاضرة", obstacle: "التليفون والواتس", plan: "لو مسكت التليفون، يبقى أسيبه في أوضة تانية", monthlyId: mn ? mn.id : "" });
-      root.RafiqPlan.addGoal({ title: "أمشي ٣ مرات", side: "body", measure: "٣ مرات في الأسبوع", next: "السبت ٧ الصبح أمام البيت", outcome: "أحس جسمي أخف وأنايقظ", obstacle: "النوم المتأخر", plan: "لو جالي نوم، يبقى ألبس وأطلع ١٠ دقايق بس" });
+      root.RafiqPlan.addGoal({ title: "أمشي ٣ مرات", side: "body", measure: "٣ مرات في الأسبوع", next: "السبت ٧ الصبح أمام البيت", outcome: "أحس جسمي أخف وأنا يقظان", obstacle: "النوم المتأخر", plan: "لو جالي نوم، يبقى ألبس وأطلع ١٠ دقايق بس" });
       root.RafiqPlan.addGoal({ title: "مكالمة أسبوعية لأمي", side: "social", measure: "مكالمة واحدة", next: "الجمعة بعد المغرب", outcome: "أطمن عليهم وأسمع أخبارهم", obstacle: "زحمة آخر اليوم", plan: "لو اليوم اتزحم، يبقى أكلم صبح السبت" });
       var w = root.RafiqPlan.week(root.RafiqPlan.weekStart(new Date()));
       if (w.goals[0]) root.RafiqPlan.setGoalState(w.goals[0].id, "done");
