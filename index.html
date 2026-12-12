@@ -874,6 +874,13 @@
     <p class="hint">الرقم بيتحفظ كبصمة على الجهاز، مش كأرقام مكشوفة. ولو نسيته، مفيش استرجاع — بس بياناتك بتفضل زي ما هي.</p>
   </div>
 
+  <div class="sheet-block">
+    <h3>وضع التجربة</h3>
+    <p class="hint">بيانات وهمية في كل الأقسام عشان تجرب التطبيق من غير ما تلمس بياناتك. مساحة تخزين لوحدها: مابتدخلش في تقاريرك ولا في التصدير، ومسحها مابيمسحش أي حاجة حقيقية.</p>
+    <button class="btn small" id="btnDemoLoad" type="button">حمّل داتا تجربة</button>
+    <button class="btn small" id="btnDemoClear" type="button">امسح داتا التجربة</button>
+  </div>
+
   <button class="btn primary wide" type="button" data-close>تم</button>
 </section>
 
@@ -1594,6 +1601,7 @@
   <input type="file" id="hbFileInput" accept=".json,application/json" hidden>
 </section>
 
+<script src="js/demo-mode.js"></script>
 <script src="js/prayer.js"></script>
 <script src="js/store.js"></script>
 <script src="js/kids-store.js"></script>
