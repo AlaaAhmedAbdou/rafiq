@@ -102,6 +102,9 @@
 
     body.appendChild(el("p", "gm-msg", motivationMsg(m)));
 
+    /* XP «خطتي»: صغير على تسجيل الخطوة، وأكبر على إنجاز الهدف */
+    body.appendChild(el("p", "hint", "«خطتي»: " + num(m.planSteps || 0) + " خطوة مسجلة · " + num(m.planGoals || 0) + " هدف خلص = +" + num(m.planXp || 0) + " XP"));
+
     var meta = el("div", "gm-stats");
     meta.appendChild(el("span", "gm-pill", m.gardenStage));
     meta.appendChild(el("span", "gm-pill", "🔥 الفجر: " + num(m.fajrStreak) + " يوم"));
