@@ -124,6 +124,7 @@
       var head = el("div", "plan-goal-week-head");
       head.appendChild(el("b", "plan-goal-title", g.title));
       head.appendChild(el("span", "plan-side-chip", P.sideName(g.side)));
+      if (g.moved) head.appendChild(el("span", "plan-moved", "منقول"));
       var rm = el("button", "plan-chip-x", "✕");
       rm.type = "button";
       rm.setAttribute("aria-label", "شيل الهدف " + g.title);
@@ -230,6 +231,112 @@
     });
   }
 
+  /* ---------- المراجعة الأسبوعية + سجل الأسابيع ---------- */
+  var QUESTIONS = [
+    { id: "q1", label: "إيه اللي تم؟" },
+    { id: "q2", label: "إيه اللي اتعطل، وإيه العائق الحقيقي؟" },
+    { id: "q3", label: "إيه اللي هكمله الأسبوع الجاي، وإيه اللي هسيبه؟" },
+    { id: "q4", label: "مين جانب أو دور مالوش ولا حاجة الأسبوع ده؟" }
+  ];
+
+  function renderReview() {
+    var host = $("planReview");
+    if (!host) return;
+    var key = P.weekStart(new Date());
+    var w = P.week(key);
+    var rv = w.review || {};
+    host.textContent = "";
+    QUESTIONS.forEach(function (q) {
+      var block = el("div", "plan-q");
+      block.appendChild(el("label", "plan-q-label", q.label));
+      var ta = document.createElement("textarea");
+      ta.className = "plan-vision";
+      ta.rows = 2;
+      ta.maxLength = 600;
+      ta.value = rv[q.id] || "";
+      ta.setAttribute("aria-label", q.label);
+      ta.addEventListener("change", function () {
+        var patch = {};
+        patch[q.id] = ta.value;
+        P.saveReview(key, patch);
+        toast("اتحفظت إجابة السؤال.");
+      });
+      block.appendChild(ta);
+      host.appendChild(block);
+    });
+  }
+
+  function stateName(id) { return P.stateName(id); }
+
+  function weekPage(key) {
+    var body = $("planWeekBody");
+    if (!body) return;
+    var w = P.week(key);
+    body.textContent = "";
+    body.appendChild(el("p", "hint", "أسبوع " + P.weekLabel(key)));
+    if (!w.goals.length) body.appendChild(el("p", "hint", "مفيش أهداف مسجّلة في الأسبوع ده."));
+    w.goals.forEach(function (g) {
+      var row = el("div", "plan-goal");
+      var head = el("div", "plan-goal-week-head");
+      head.appendChild(el("b", "plan-goal-title", g.title));
+      head.appendChild(el("span", "plan-side-chip", P.sideName(g.side)));
+      if (g.moved) head.appendChild(el("span", "plan-moved", "منقول"));
+      row.appendChild(head);
+      if (g.measure) row.appendChild(el("p", "plan-goal-meta", "المقياس: " + g.measure));
+      row.appendChild(el("p", "plan-goal-meta", "الحالة: " + (stateName(g.state) || "لسه")));
+      if (g.reason) row.appendChild(el("p", "plan-goal-meta", "السبب: " + g.reason));
+      body.appendChild(row);
+    });
+    var doses = [];
+    P.SIDES.forEach(function (sd) {
+      var d = w.doses[sd.id] || { text: "", state: "" };
+      if (d.text) doses.push(sd.name + ": " + d.text + (d.state ? " (" + stateName(d.state) + ")" : ""));
+    });
+    if (doses.length) {
+      body.appendChild(el("h3", "plan-page-h", "جرعات الأسبوع"));
+      doses.forEach(function (t) { body.appendChild(el("p", "plan-goal-meta", t)); });
+    }
+    var rv = w.review || {};
+    var answered = QUESTIONS.filter(function (q) { return rv[q.id]; });
+    if (answered.length) {
+      body.appendChild(el("h3", "plan-page-h", "المراجعة"));
+      answered.forEach(function (q) {
+        body.appendChild(el("p", "plan-goal-meta", q.label));
+        body.appendChild(el("p", "plan-goal-plan", rv[q.id]));
+      });
+    }
+  }
+
+  function renderHistory() {
+    var host = $("planHistory");
+    if (!host) return;
+    host.textContent = "";
+    var hist = P.weekHistory();
+    if (!hist.length) {
+      host.appendChild(el("p", "hint", "لسه مفيش أسابيع محفوظة."));
+      return;
+    }
+    hist.forEach(function (row) {
+      var w = row.week;
+      var b = el("button", "plan-week-row");
+      b.type = "button";
+      var main = el("span", "plan-week-row-main");
+      main.appendChild(el("b", null, "أسبوع " + P.weekLabel(row.key)));
+      var states = w.goals.map(function (g) { return stateName(g.state) || "لسه"; });
+      var sub = w.goals.length ? w.goals.length + " هدف · " + states.join(" · ") : "مفيش أهداف";
+      main.appendChild(el("small", null, sub));
+      b.appendChild(main);
+      b.appendChild(el("span", "plan-week-row-go", "افتح"));
+      b.addEventListener("click", function () {
+        weekPage(row.key);
+        var t = $("planWeekTitle");
+        if (t) t.textContent = "أسبوع " + P.weekLabel(row.key);
+        if (UI.showSheet) UI.showSheet("sheetPlanWeek");
+      });
+      host.appendChild(b);
+    });
+  }
+
   /* أهدافك الشخصية: بتعيش هنا، والبيانات نفسها في تخزين رفيق القديم من غير أي مسح */
   function renderGoals() {
     var host = $("planGoals");
@@ -315,13 +422,29 @@
     var doc = P.read();
     renderWeek();
     renderDoses();
+    renderReview();
+    renderHistory();
     renderSides(doc);
     renderGoals();
     renderRoles(doc);
     renderLine();
   }
 
+  function wireCarry() {
+    var b = $("btnPlanCarry");
+    if (!b || b.__wired) return;
+    b.__wired = true;
+    b.addEventListener("click", function () {
+      var key = P.weekStart(new Date());
+      var res = P.carryOver(key);
+      render();
+      if (!res || !res.moved) { toast("مفيش حاجة محتاجة نقل."); return; }
+      toast(res.moved === 1 ? "اتنقل هدف واحد لأسبوع " + P.weekLabel(res.week) + " ومكتوب جنبه «منقول»." : "اتنقلت " + res.moved + " أهداف لأسبوع " + P.weekLabel(res.week) + " ومكتوب جنبها «منقول».");
+    });
+  }
+
   window.RafiqPlanUI = { refresh: render };
-  if (document.readyState !== "loading") render();
-  else document.addEventListener("DOMContentLoaded", render);
+  function boot() { render(); wireCarry(); }
+  if (document.readyState !== "loading") boot();
+  else document.addEventListener("DOMContentLoaded", boot);
 })();
