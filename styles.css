@@ -819,6 +819,11 @@ a.btn{text-decoration:none}
 .plan-convert{margin-top:8px;font-size:12.5px}
 .plan-convert-note{background:#fbf6e9;border:1.5px dashed #cfc3a8;border-radius:10px;padding:8px 10px;margin:0 0 4px;display:flex;flex-direction:column;gap:3px;font-size:13px}
 .plan-convert-note small{font-size:12px;color:var(--muted,#6e665a)}
+.plan-meet{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--hairline,#dfd7c4)}
+.plan-meet:last-child{border-bottom:0}
+.plan-meet-name{font-size:13.5px}
+.plan-meet select,.plan-meet input[type=time]{border:1.5px solid var(--hairline-strong);border-radius:10px;background:var(--card);padding:7px 9px;font-family:inherit;font-size:13px;color:var(--ink)}
+.plan-meet .btn{grid-column:1 / -1;justify-self:start;margin-top:4px}
 .guide-dl{margin-top:10px}
 
 /* مع الخط الأكبر: شريط المواقيت والتبويبات يحتاجون مساحة أكبر */
