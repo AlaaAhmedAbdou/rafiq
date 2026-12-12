@@ -522,9 +522,9 @@
       }
       list.slice(0, 8).forEach(function (x) {
         var li = el("li", "task");
-        var bits = [x.date];
+        var bits = [arFullDate(x.date)];
         if (x.weight != null) bits.push("وزن " + num(x.weight) + " كجم");
-        if (x.bp) bits.push("ضغط " + x.bp);
+        if (x.bp) bits.push("ضغط " + arDigits(x.bp));
         if (x.sleep != null) bits.push("نوم " + num(x.sleep) + " س");
         if (x.symptom) bits.push(x.symptom);
         if (x.note) bits.push(x.note);
