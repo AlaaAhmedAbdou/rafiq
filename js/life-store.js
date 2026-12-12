@@ -353,7 +353,7 @@
         }).join("") + "</ul>"
       : "";
     var rows = items.map(function (x) {
-      return "<tr><td>" + esc(x.date) + "</td><td>" + (x.weight != null ? esc(x.weight + " كجم") : "—") +
+      return "<tr><td>" + esc(arFullDate(x.date)) + "</td><td>" + (x.weight != null ? esc(x.weight + " كجم") : "—") +
         "</td><td>" + esc(x.bp || "—") + "</td><td>" + (x.sleep != null ? esc(x.sleep + " س") : "—") +
         "</td><td>" + esc(x.symptom || "—") + "</td><td>" + esc(x.note || "—") + "</td></tr>";
     }).join("");
@@ -832,6 +832,13 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
+  function arFullDate(key) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(key || ""));
+    if (!m) return String(key || "");
+    try {
+      return new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" }).format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    } catch (e) { return String(key || ""); }
+  }
   function exportObsidianMd() {
     var d = todayKey();
     var lines = [
@@ -843,7 +850,7 @@
       "tags: [rafiq, second-brain]",
       "---",
       "",
-      "# ملخص رفيق — " + d,
+      "# ملخص رفيق — " + arFullDate(d),
       ""
     ];
     try {
@@ -859,7 +866,7 @@
     if (prs.length) {
       lines.push("## الوعود المفتوحة");
       prs.forEach(function (p) {
-        lines.push("- " + (p.dir === "i_promised" ? "➡️ وعدتُ " : "⬅️ وعدني ") + "**" + p.person + "**: " + p.text + (p.due ? " (حتى " + p.due + ")" : ""));
+        lines.push("- " + (p.dir === "i_promised" ? "➡️ وعدتُ " : "⬅️ وعدني ") + "**" + p.person + "**: " + p.text + (p.due ? " (حتى " + arFullDate(p.due) + ")" : ""));
       });
       lines.push("");
     }
@@ -874,14 +881,14 @@
       var diary = N && N.diary ? (N.diary("me", 14) || []) : [];
       if (diary.length) {
         lines.push("## اليوميات");
-        diary.forEach(function (x) { lines.push("### " + x.date + "\n" + x.text + "\n"); });
+        diary.forEach(function (x) { lines.push("### " + arFullDate(x.date) + "\n" + x.text + "\n"); });
       }
     } catch (e) { /* مش مشكلة */ }
     var hl = healthList().slice(0, 14);
     if (hl.length) {
       lines.push("## المتابعة الصحية");
       hl.forEach(function (x) {
-        lines.push("- **" + x.date + "**: " + (x.weight != null ? "وزن " + x.weight + " كجم · " : "") + (x.bp ? "ضغط " + x.bp + " · " : "") + (x.sleep != null ? "نوم " + x.sleep + " س · " : "") + (x.symptom ? x.symptom + " · " : "") + (x.note || ""));
+        lines.push("- **" + arFullDate(x.date) + "**: " + (x.weight != null ? "وزن " + x.weight + " كجم · " : "") + (x.bp ? "ضغط " + x.bp + " · " : "") + (x.sleep != null ? "نوم " + x.sleep + " س · " : "") + (x.symptom ? x.symptom + " · " : "") + (x.note || ""));
       });
       lines.push("");
     }
