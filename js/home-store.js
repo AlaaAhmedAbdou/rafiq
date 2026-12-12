@@ -614,6 +614,7 @@
     return { addCategories: addC, addBills: addB, addEntries: addE, total: addC + addB + addE };
   }
   function applyImport(p) {
+    try { if (root.RafiqStore && root.RafiqStore.saveSectionSafety) root.RafiqStore.saveSectionSafety("home", ["rafiq.home.v1"]); } catch (e) {}
     var doc = read();
     var haveC = {}, haveB = {}, haveE = {};
     doc.categories.forEach(function (c) { haveC[c.id] = true; });
