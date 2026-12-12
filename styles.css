@@ -766,6 +766,25 @@ body{zoom:var(--a11y-zoom,1)}
 .guide-row b{font-size:13.5px}
 .guide-row small{font-size:12px;line-height:1.65;color:var(--muted,#6e665a)}
 a.btn{text-decoration:none}
+/* أهدافي: الجوانب والرؤية والأدوار */
+.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+@media (max-width:360px){.plan-grid{grid-template-columns:1fr}}
+.plan-side{background:var(--card);border:1.5px solid var(--hairline-strong);border-radius:14px;padding:10px 12px;box-shadow:0 2px 0 var(--paper-deep)}
+.plan-side-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.plan-side-name{font-size:14px}
+.plan-side-tag{font-size:11px;color:var(--muted,#6e665a)}
+.plan-vision{width:100%;border:1.5px dashed #cfc3a8;border-radius:10px;background:#fbf6e9;color:var(--ink);font-family:inherit;font-size:12.5px;line-height:1.7;padding:7px 9px;resize:vertical;min-height:76px}
+.plan-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.plan-chip{display:inline-flex;align-items:center;gap:6px;background:#f3eddd;border:1.5px solid var(--hairline-strong);border-radius:999px;padding:5px 10px;font-size:13px}
+.plan-chip-x{border:0;background:none;color:var(--muted,#6e665a);font-size:12px;cursor:pointer;padding:0 2px}
+.plan-role-form,.plan-goal-form,.plan-step-form{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.plan-role-form input,.plan-goal-form input,.plan-step-form input{flex:1 1 160px;min-width:0;border:1.5px solid var(--hairline-strong);border-radius:12px;background:var(--card);padding:9px 11px;font-family:inherit;font-size:13.5px;color:var(--ink)}
+.plan-goal{border:1.5px dashed var(--hairline,#dfd7c4);border-radius:12px;padding:10px 12px;margin:8px 0}
+.plan-goal.done{opacity:.75}
+.plan-goal-title{font-size:14px}
+.plan-steps{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.plan-step{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.plan-step input{width:18px;height:18px;flex:0 0 18px}
 .guide-dl{margin-top:10px}
 
 /* مع الخط الأكبر: شريط المواقيت والتبويبات يحتاجون مساحة أكبر */
