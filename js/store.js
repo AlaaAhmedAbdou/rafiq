@@ -422,6 +422,41 @@
     list.unshift({ at: new Date().toISOString(), reason: reason || "", payload: buildPayload("all") });
     write(K.safety, list.slice(0, 3));
   }
+  /* ---------- نسخة أمان للأقسام قبل أي استرجاع (أولاد، سمات، عادات، بيت) ---------- */
+  var SEC_SAFETY = "rafiq.safety.sections.v1";
+  function snapshotPrefixes(prefixes) {
+    var out = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k) continue;
+        for (var j = 0; j < (prefixes || []).length; j++) {
+          if (k.indexOf(prefixes[j]) === 0) { out[k] = localStorage.getItem(k); break; }
+        }
+      }
+    } catch (e) { /* مساحة مليانة */ }
+    return out;
+  }
+  function saveSectionSafety(section, prefixes) {
+    try {
+      var list = read(SEC_SAFETY, []);
+      if (!Array.isArray(list)) list = [];
+      list.unshift({ at: new Date().toISOString(), section: section, keys: snapshotPrefixes(prefixes) });
+      write(SEC_SAFETY, list.slice(0, 3));
+      return true;
+    } catch (e) { return false; }
+  }
+  function lastSectionSafety() {
+    var list = read(SEC_SAFETY, []);
+    return Array.isArray(list) && list.length ? list[0] : null;
+  }
+  function restoreSectionSafety(entry) {
+    if (!entry || !entry.keys) return false;
+    try {
+      Object.keys(entry.keys).forEach(function (k) { localStorage.setItem(k, entry.keys[k]); });
+      return true;
+    } catch (e) { return false; }
+  }
   function lastSafety() {
     var list = read(K.safety, []);
     return Array.isArray(list) && list.length ? list[0] : null;
@@ -465,6 +500,7 @@
     buildPayload: buildPayload, fileName: fileName,
     parseImport: parseImport, previewImport: previewImport, applyImport: applyImport,
     saveSafety: saveSafety, lastSafety: lastSafety, replaceAll: replaceAll,
+    saveSectionSafety: saveSectionSafety, lastSectionSafety: lastSectionSafety, restoreSectionSafety: restoreSectionSafety,
     download: download, shareOrDownload: shareOrDownload
   };
 
