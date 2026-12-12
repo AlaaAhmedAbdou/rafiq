@@ -387,6 +387,7 @@
     return { addDays: addDays_, addMarks: addMarks, overlapDays: change, total: addMarks };
   }
   function applyImport(p, kidId) {
+    try { if (root.RafiqStore && root.RafiqStore.saveSectionSafety) root.RafiqStore.saveSectionSafety("habits", ["rafiq.habits"]); } catch (e) {}
     var doc = kidRead(kidId);
     var addMarks = 0;
     Object.keys(p.log || {}).forEach(function (k) {
