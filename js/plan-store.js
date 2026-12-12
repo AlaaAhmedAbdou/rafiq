@@ -187,9 +187,9 @@
     SIDES.forEach(function (s) { if (d.sides[s.id].vision) vc++; });
     var w = weekOf(d);
     var bits = [];
+    if (w.goals.length) bits.push("أسبوع " + countText(w.goals.length, "هدف واحد", "هدفين", "أهداف"));
     bits.push(vc ? "رؤية " + countText(vc, "جانب واحد", "جانبين", "جوانب") : "لسه مفيش رؤية");
     bits.push(d.roles.length ? countText(d.roles.length, "دور واحد", "دورين", "أدوار") : "لسه مفيش أدوار");
-    if (w.goals.length) bits.push("أسبوع " + countText(w.goals.length, "هدف واحد", "هدفين", "أهداف"));
     return bits.join(" · ");
   }
   function payload() { return read(); }
