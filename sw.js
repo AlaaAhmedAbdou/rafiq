@@ -1,5 +1,5 @@
 /* رفيق — خدمة العمل بدون إنترنت */
-var CACHE = "rafiq-v54";
+var CACHE = "rafiq-v55";
 var SHELL = [
   "./",
   "./index.html",
