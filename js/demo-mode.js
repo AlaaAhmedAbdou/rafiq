@@ -195,6 +195,13 @@
       root.RafiqPlan.addRole("أب");
       root.RafiqPlan.addRole("نفسي");
       root.RafiqPlan.addRole("ابن");
+      root.RafiqPlan.addGoal({ title: "أمشي ٣ مرات", side: "body", measure: "٣ مرات في الأسبوع", next: "السبت ٧ الصبح أمام البيت", plan: "لو جالي نوم، يبقى ألبس وأطلع ١٠ دقايق بس" });
+      var wg = root.RafiqPlan.addGoal({ title: "أقرا ١٠ صفحات", side: "mind", measure: "١٠ صفحات", next: "بعد العشاء على السرير", plan: "لو التليفون شدّني، يبقى أحطه في الأوضة التانية" });
+      var w = root.RafiqPlan.week(root.RafiqPlan.weekStart(new Date()));
+      if (w.goals[0]) root.RafiqPlan.setGoalState(w.goals[0].id, "done");
+      root.RafiqPlan.setDose("body", { text: "مشي ٢٠ دقيقة بعد الفجر", state: "done" });
+      root.RafiqPlan.setDose("social", { text: "مكالمة ١٠ دقايق لأمي" });
+      if (wg) root.RafiqPlan.setGoalState(wg.id, "part", "اليومين اللي فاتوا اتزحموا");
     });
     rawSet(SEEDED, "1");
   }
