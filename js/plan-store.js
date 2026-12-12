@@ -4,7 +4,7 @@
 (function (root) {
   "use strict";
 
-  var VERSION = 2;
+  var VERSION = 3;
   var KEY = "rafiq.plan.v1";
   var MAX_GOALS = 3;
   var STATES = [
@@ -52,7 +52,8 @@
       next: clean(g.next, 120),
       plan: clean(g.plan, 160),
       state: isState(g.state) ? g.state : "",
-      reason: clean(g.reason, 120)
+      reason: clean(g.reason, 120),
+      moved: !!g.moved
     };
   }
   function normDose(d) {
@@ -86,7 +87,11 @@
       var goals = (Array.isArray(w.goals) ? w.goals : []).map(normGoal).filter(Boolean).slice(0, MAX_GOALS);
       var doses = {};
       SIDES.forEach(function (s) { doses[s.id] = normDose(w.doses && w.doses[s.id]); });
-      out.weeks[k] = { goals: goals, doses: doses };
+      var rv = w.review || {};
+      out.weeks[k] = {
+        goals: goals, doses: doses,
+        review: { q1: clean(rv.q1, 600), q2: clean(rv.q2, 600), q3: clean(rv.q3, 600), q4: clean(rv.q4, 600), at: rv.at || null }
+      };
     });
     return out;
   }
@@ -106,7 +111,7 @@
     if (!doc.weeks[k]) {
       var doses = {};
       SIDES.forEach(function (s) { doses[s.id] = { text: "", state: "" }; });
-      doc.weeks[k] = { goals: [], doses: doses };
+      doc.weeks[k] = { goals: [], doses: doses, review: { q1: "", q2: "", q3: "", q4: "", at: null } };
     }
     return doc.weeks[k];
   }
@@ -175,6 +180,49 @@
     return write(d);
   }
 
+  /* ---------- المراجعة الأسبوعية وقرار النقل ---------- */
+  function nextWeekKey(key) {
+    var p = String(key || weekStart(new Date())).split("-");
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    d.setDate(d.getDate() + 7);
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function saveReview(key, patch) {
+    var d = read();
+    var w = weekOf(d, key || weekStart(new Date()));
+    w.review = Object.assign({}, w.review || {}, patch || {});
+    w.review.q1 = clean(w.review.q1, 600);
+    w.review.q2 = clean(w.review.q2, 600);
+    w.review.q3 = clean(w.review.q3, 600);
+    w.review.q4 = clean(w.review.q4, 600);
+    w.review.at = new Date().toISOString();
+    return write(d);
+  }
+  /* اللي ما اتعملش ينتقل للأسبوع الجاي ومكتوب جنبه «منقول» — مش «متأخر» */
+  function carryOver(key) {
+    var d = read();
+    var from = weekOf(d, key || weekStart(new Date()));
+    var toKey = nextWeekKey(key);
+    var to = weekOf(d, toKey);
+    var moved = 0;
+    from.goals.forEach(function (g) {
+      if (g.state === "done") return;
+      var dup = to.goals.some(function (x) { return x.title === g.title && x.side === g.side; });
+      if (dup || to.goals.length >= MAX_GOALS) return;
+      to.goals.push({
+        id: newId(), title: g.title, side: g.side, measure: g.measure, next: g.next, plan: g.plan,
+        state: "", reason: "", moved: true
+      });
+      moved++;
+    });
+    write(d);
+    return { week: toKey, moved: moved };
+  }
+  function weekHistory() {
+    var d = read();
+    return Object.keys(d.weeks).sort().reverse().map(function (k) { return { key: k, week: d.weeks[k] }; });
+  }
+
   function countText(n, one, two, many) {
     if (!n) return "";
     if (n === 1) return one;
@@ -213,6 +261,7 @@
     read: read, weekStart: weekStart, weekLabel: weekLabel, week: week,
     saveVision: saveVision, addRole: addRole, removeRole: removeRole,
     addGoal: addGoal, updateGoal: updateGoal, removeGoal: removeGoal, setGoalState: setGoalState, setDose: setDose,
+    saveReview: saveReview, carryOver: carryOver, nextWeekKey: nextWeekKey, weekHistory: weekHistory,
     stateName: stateName, sideName: function (id) { var s = sideById(id); return s ? s.name : ""; },
     line: line, payload: payload
   };
