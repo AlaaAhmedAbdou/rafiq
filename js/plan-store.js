@@ -1,23 +1,69 @@
-/* رفيق — «أهدافي»: الجوانب الأربعة + الرؤية + الأدوار (بيانات).
-   مفيش أرقام إنجاز ولا نسب ولا خصم نقاط. كل حاجة على الجهاز.
-   المرحلة ١: الأوعية والرؤية بس. */
+/* رفيق — «أهدافي»: الجوانب الأربعة + الرؤية + الأدوار + الأسبوع (بيانات).
+   مفيش نسب إنجاز ولا خصم نقاط ولا سلاسل بتتكسر. كل حاجة على الجهاز.
+   مرحلة ١: الأوعية والرؤية. مرحلة ٢: ٣ أهداف أسبوع + جرعة لكل جانب + ٣ حالات. */
 (function (root) {
   "use strict";
 
-  var VERSION = 1;
+  var VERSION = 2;
   var KEY = "rafiq.plan.v1";
+  var MAX_GOALS = 3;
+  var STATES = [
+    { id: "done", name: "تم" },
+    { id: "part", name: "جزئي" },
+    { id: "later", name: "اتأجل" }
+  ];
   var SIDES = [
     { id: "body", name: "جسمي" },
     { id: "mind", name: "عقلي" },
     { id: "soul", name: "روحي" },
     { id: "social", name: "علاقاتي" }
   ];
+  var ARF = new Intl.NumberFormat("ar-EG");
+  function ar(v) { return ARF.format(v); }
   function clean(v, max) { return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/[ \t]+/g, " ").trim().slice(0, max); }
   function newId() { return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  function pad(v) { return String(v).padStart(2, "0"); }
   function sideById(id) { for (var i = 0; i < SIDES.length; i++) { if (SIDES[i].id === id) return SIDES[i]; } return null; }
+  function stateName(id) { for (var i = 0; i < STATES.length; i++) { if (STATES[i].id === id) return STATES[i].name; } return ""; }
+  function isState(id) { return id === "" || !!stateName(id); }
+
+  /* الأسبوع بيبدأ السبت زي باقي رفيق */
+  function weekStart(d) {
+    var x = d instanceof Date ? new Date(d.getFullYear(), d.getMonth(), d.getDate()) : new Date();
+    var back = (x.getDay() + 1) % 7;
+    x.setDate(x.getDate() - back);
+    return x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate());
+  }
+  function weekLabel(key) {
+    var p = String(key || "").split("-");
+    if (p.length !== 3) return "";
+    return ar(Number(p[2])) + "/" + ar(Number(p[1]));
+  }
+
+  function normGoal(g) {
+    if (!g || typeof g !== "object") return null;
+    var title = clean(g.title, 120);
+    if (!title) return null;
+    return {
+      id: typeof g.id === "string" && g.id ? g.id.slice(0, 30) : newId(),
+      title: title,
+      side: sideById(g.side) ? g.side : "body",
+      measure: clean(g.measure, 120),
+      next: clean(g.next, 120),
+      plan: clean(g.plan, 160),
+      state: isState(g.state) ? g.state : "",
+      reason: clean(g.reason, 120)
+    };
+  }
+  function normDose(d) {
+    return {
+      text: clean(d && d.text, 120),
+      state: d && isState(d.state) ? d.state : ""
+    };
+  }
 
   function normDoc(doc) {
-    var out = { version: VERSION, sides: {}, roles: [] };
+    var out = { version: VERSION, sides: {}, roles: [], weeks: {} };
     SIDES.forEach(function (s) {
       var v = doc && doc.sides && doc.sides[s.id] && doc.sides[s.id].vision;
       out.sides[s.id] = { vision: clean(v, 200) };
@@ -32,6 +78,16 @@
       out.roles.push({ id: typeof r.id === "string" && r.id ? r.id.slice(0, 30) : newId(), name: name });
     });
     out.roles = out.roles.slice(0, 6);
+
+    var weeks = doc && doc.weeks && typeof doc.weeks === "object" ? doc.weeks : {};
+    Object.keys(weeks).slice(-30).forEach(function (k) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+      var w = weeks[k] || {};
+      var goals = (Array.isArray(w.goals) ? w.goals : []).map(normGoal).filter(Boolean).slice(0, MAX_GOALS);
+      var doses = {};
+      SIDES.forEach(function (s) { doses[s.id] = normDose(w.doses && w.doses[s.id]); });
+      out.weeks[k] = { goals: goals, doses: doses };
+    });
     return out;
   }
 
@@ -45,19 +101,30 @@
     try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* مش مشكلة */ }
     return d;
   }
+  function weekOf(doc, key) {
+    var k = key || weekStart(new Date());
+    if (!doc.weeks[k]) {
+      var doses = {};
+      SIDES.forEach(function (s) { doses[s.id] = { text: "", state: "" }; });
+      doc.weeks[k] = { goals: [], doses: doses };
+    }
+    return doc.weeks[k];
+  }
 
+  /* ---------- الرؤية ---------- */
   function saveVision(sideId, text) {
     var d = read();
     if (!sideById(sideId)) return d;
     d.sides[sideId].vision = clean(text, 200);
     return write(d);
   }
+
+  /* ---------- الأدوار ---------- */
   function addRole(name) {
     var d = read();
     var n = clean(name, 24);
     if (!n || d.roles.length >= 6) return d;
-    var dup = d.roles.some(function (r) { return r.name === n; });
-    if (dup) return d;
+    if (d.roles.some(function (r) { return r.name === n; })) return d;
     d.roles.push({ id: newId(), name: n });
     return write(d);
   }
@@ -66,13 +133,48 @@
     d.roles = d.roles.filter(function (r) { return r.id !== id; });
     return write(d);
   }
-  function visionCount() {
-    var d = read(), c = 0;
-    SIDES.forEach(function (s) { if (d.sides[s.id].vision) c++; });
-    return c;
+
+  /* ---------- الأسبوع ---------- */
+  function week(key) {
+    var d = read();
+    return weekOf(d, key);
   }
-  var ARF = new Intl.NumberFormat("ar-EG");
-  function ar(v) { return ARF.format(v); }
+  function addGoal(data, key) {
+    var d = read();
+    var w = weekOf(d, key);
+    if (w.goals.length >= MAX_GOALS) return d;
+    var g = normGoal(data);
+    if (!g) return d;
+    w.goals.push(g);
+    return write(d);
+  }
+  function updateGoal(id, patch, key) {
+    var d = read();
+    var w = weekOf(d, key);
+    w.goals = w.goals.map(function (g) {
+      if (g.id !== id) return g;
+      return normGoal(Object.assign({}, g, patch || {}, { id: id })) || g;
+    });
+    return write(d);
+  }
+  function removeGoal(id, key) {
+    var d = read();
+    var w = weekOf(d, key);
+    w.goals = w.goals.filter(function (g) { return g.id !== id; });
+    return write(d);
+  }
+  function setGoalState(id, state, reason, key) {
+    return updateGoal(id, { state: isState(state) ? state : "", reason: reason || "" }, key);
+  }
+  function setDose(sideId, patch, key) {
+    var d = read();
+    var w = weekOf(d, key);
+    if (!sideById(sideId)) return d;
+    var cur = w.doses[sideId] || { text: "", state: "" };
+    w.doses[sideId] = normDose(Object.assign({}, cur, patch || {}));
+    return write(d);
+  }
+
   function countText(n, one, two, many) {
     if (!n) return "";
     if (n === 1) return one;
@@ -83,9 +185,11 @@
     var d = read();
     var vc = 0;
     SIDES.forEach(function (s) { if (d.sides[s.id].vision) vc++; });
+    var w = weekOf(d);
     var bits = [];
     bits.push(vc ? "رؤية " + countText(vc, "جانب واحد", "جانبين", "جوانب") : "لسه مفيش رؤية");
     bits.push(d.roles.length ? countText(d.roles.length, "دور واحد", "دورين", "أدوار") : "لسه مفيش أدوار");
+    if (w.goals.length) bits.push("أسبوع " + countText(w.goals.length, "هدف واحد", "هدفين", "أهداف"));
     return bits.join(" · ");
   }
   function payload() { return read(); }
@@ -105,8 +209,11 @@
   } catch (e) { /* مش مشكلة */ }
 
   root.RafiqPlan = {
-    VERSION: VERSION, KEY: KEY, SIDES: SIDES,
-    read: read, saveVision: saveVision, addRole: addRole, removeRole: removeRole,
-    visionCount: visionCount, line: line, payload: payload
+    VERSION: VERSION, KEY: KEY, SIDES: SIDES, STATES: STATES, MAX_GOALS: MAX_GOALS,
+    read: read, weekStart: weekStart, weekLabel: weekLabel, week: week,
+    saveVision: saveVision, addRole: addRole, removeRole: removeRole,
+    addGoal: addGoal, updateGoal: updateGoal, removeGoal: removeGoal, setGoalState: setGoalState, setDose: setDose,
+    stateName: stateName, sideName: function (id) { var s = sideById(id); return s ? s.name : ""; },
+    line: line, payload: payload
   };
 })(window);
