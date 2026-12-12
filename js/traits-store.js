@@ -2120,6 +2120,7 @@
     return { addMarks: add, changeMarks: change, total: add };
   }
   function applyImport(p, kidId) {
+    try { if (root.RafiqStore && root.RafiqStore.saveSectionSafety) root.RafiqStore.saveSectionSafety("traits", ["rafiq.traits"]); } catch (e) {}
     var doc = kidRead(kidId);
     var add = 0;
     Object.keys(p.marks || {}).forEach(function (k) {
