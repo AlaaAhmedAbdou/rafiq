@@ -122,7 +122,8 @@
     sys.items = sys.items.filter(function (x) { return x && typeof x === "object" && x.id; });
     sys.rewards = sys.rewards.filter(function (x) { return x && typeof x === "object" && x.id; });
     if (!sys.rate || typeof sys.rate !== "object") sys.rate = { enabled: false, pointsPerUnit: 400, unit: "جنيه" };
-    if (sys.mode !== "lists") sys.mode = "stars";
+    /* الرصيد واحد: قايمة المستخدم (كلمة ١ وفعل ١٠). النجوم بقت عرض تقدّم بس، مش رصيد تاني. */
+    sys.mode = "lists";
     if (!Array.isArray(sys.stars)) sys.stars = [];
     if (!Array.isArray(sys.starItems)) sys.starItems = [];
     if (!Array.isArray(sys.notes)) sys.notes = [];
@@ -245,11 +246,12 @@
     save(sys);
   }
 
-  function setMode(mode) {
+  /* الرصيد واحد بس: مفيش تبديل لنظام تاني */
+  function setMode() {
     var sys = system();
-    sys.mode = mode === "lists" ? "lists" : "stars";
+    sys.mode = "lists";
     save(sys);
-    return sys.mode;
+    return "lists";
   }
 
   /* القايمة الفعّالة حسب النظام المختار */
@@ -735,6 +737,23 @@
     return Math.max(0, cost - balance(id).points);
   }
 
+  /* نجاحات الولد: عرض تقدّم من السجل المعتمد، مش رصيد مالي منفصل */
+  function starProgress(id) {
+    var sys = system();
+    var pts = kidLog(id);
+    var map = {};
+    pts.log.forEach(function (e) {
+      if (!e || !e.star || !e.star.id) return;
+      if (e.status !== "approved") return;
+      if (!map[e.star.id]) map[e.star.id] = { id: e.star.id, name: e.star.name || "", color: e.star.color || "#5c8a6b", count: 0, points: 0 };
+      map[e.star.id].count += 1;
+      map[e.star.id].points += Number(e.total) || 0;
+    });
+    return sys.stars.map(function (st) {
+      return map[st.id] || { id: st.id, name: st.name, color: st.color, count: 0, points: 0 };
+    }).filter(function (x) { return x.count > 0; });
+  }
+
   var api = {
     VERSION: VERSION, CATEGORIES: CATEGORIES, RULES: RULES,
     DEFAULT_ITEMS: DEFAULT_ITEMS, DEFAULT_REWARDS: DEFAULT_REWARDS,
@@ -746,7 +765,7 @@
     kidLog: kidLog, addEntry: addEntry, addNoteEntry: addNoteEntry, approveEntry: approveEntry, removeEntry: removeEntry, restoreEntry: restoreEntry,
     starById: starById, starItemsOf: starItemsOf, setStarPoints: setStarPoints, renameStar: renameStar,
     addStarItem: addStarItem, updateStarItem: updateStarItem, removeStarItem: removeStarItem, restoreStarItem: restoreStarItem,
-    setMode: setMode, actions: actions, notesList: notesList, actionById: actionById,
+    setMode: setMode, starProgress: starProgress, actions: actions, notesList: notesList, actionById: actionById,
     reviewItems: reviewItems, reviewDay: reviewDay, toggleReview: toggleReview,
     moneySys: moneySys, jars: jars, jarById: jarById, setJar: setJar, addJar: addJar, removeJar: removeJar, restoreJar: restoreJar,
     moneyEntries: moneyEntries, moneyBalance: moneyBalance, addIncome: addIncome, addExpense: addExpense,
