@@ -327,6 +327,59 @@
     wrap.appendChild(areaTile("العمل", "work", wkLine, ICONS.work));
     made++;
 
+    /* ---------- الأقسام تحت ٣ أبواب ---------- */
+    var GROUPS = [
+      { title: "أنا", items: ["مساحتي", "العادات", "السمات", "أهدافي", "الأهداف"] },
+      { title: "العيلة والبيت", items: ["الأولاد", "الأهل", "البيت", "العربية"] },
+      { title: "الشغل والوقت", items: ["العمل", "التقويم"] }
+    ];
+    var tiles = [].slice.call(wrap.querySelectorAll(".ov-tile-card"));
+    if (tiles.length) {
+      var used = [];
+      GROUPS.forEach(function (g) {
+        var mine = tiles.filter(function (t) {
+          if (used.indexOf(t) >= 0) return false;
+          var nm = t.querySelector(".ov-tile-title");
+          return nm && g.items.indexOf(nm.textContent) >= 0;
+        });
+        if (!mine.length) return;
+        used = used.concat(mine);
+        var sec = document.createElement("section");
+        sec.className = "ov-group";
+        var head = document.createElement("div");
+        head.className = "ov-group-head";
+        var b = document.createElement("b");
+        b.textContent = g.title;
+        head.appendChild(b);
+        var c = document.createElement("span");
+        c.className = "ov-group-count";
+        c.textContent = num0(mine.length) + (mine.length === 1 ? " قسم" : " أقسام");
+        head.appendChild(c);
+        sec.appendChild(head);
+        var grid = document.createElement("div");
+        grid.className = "ov-grid";
+        mine.forEach(function (t) { grid.appendChild(t); });
+        sec.appendChild(grid);
+        wrap.appendChild(sec);
+      });
+      var rest = tiles.filter(function (t) { return used.indexOf(t) < 0; });
+      if (rest.length) {
+        var sec2 = document.createElement("section");
+        sec2.className = "ov-group";
+        var head2 = document.createElement("div");
+        head2.className = "ov-group-head";
+        var b2 = document.createElement("b");
+        b2.textContent = "أقسام تانية";
+        head2.appendChild(b2);
+        sec2.appendChild(head2);
+        var grid2 = document.createElement("div");
+        grid2.className = "ov-grid";
+        rest.forEach(function (t) { grid2.appendChild(t); });
+        sec2.appendChild(grid2);
+        wrap.appendChild(sec2);
+      }
+    }
+
     var cnt = $("ovAreasCount");
     if (cnt) cnt.textContent = made >= 3 && made <= 10 ? num0(made) + " أقسام" : num0(made) + " قسم";
   }
