@@ -97,6 +97,9 @@
   function normalizeDigits(str) {
     return String(str || "").replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); });
   }
+  function arDigits(v) {
+    return String(v == null ? "" : v).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; });
+  }
   function extractNumber(str) {
     var s = normalizeDigits(str);
     var m = s.match(/(\d+(?:\.\d+)?)/);
@@ -562,6 +565,21 @@
   /* ================== شاشة بطاقات التأكيد (Confirmation Cards) ================== */
   var pendingState = { actions: [], rawText: "", question: "", engine: "local" };
 
+  /* خانة رقم بأرقام عربية (بنقراها وبنحولها لرقم عند الحفظ) */
+  function numField(val, placeholder, onChange) {
+    var inp = document.createElement("input");
+    inp.type = "text";
+    inp.setAttribute("inputmode", "decimal");
+    inp.className = "ai-card-num";
+    inp.value = (val == null || val === "") ? "" : arDigits(val);
+    inp.placeholder = placeholder;
+    inp.addEventListener("input", function () {
+      var raw = normalizeDigits(inp.value).replace(/[^\d.]/g, "");
+      onChange(raw === "" ? null : Number(raw));
+    });
+    return inp;
+  }
+
   function renderConfirmSheet() {
     var body = $("aiConfirmList");
     var qBox = $("aiConfirmQuestion");
@@ -620,21 +638,15 @@
       card.appendChild(inp);
 
       if (a.type === "personal_expense" || a.type === "personal_income" || a.type === "home_expense" || a.type === "car_expense" || a.type === "car_odometer" || a.type === "sadaqah" || a.amount > 0) {
-        var numIn = document.createElement("input");
-        numIn.type = "number"; numIn.className = "ai-card-num";
-        numIn.value = a.amount || "";
-        numIn.placeholder = a.type === "car_odometer" ? "العداد (كم)" : "المبلغ (جنيه)";
-        numIn.addEventListener("input", function () { pendingState.actions[idx].amount = Number(numIn.value) || 0; });
-        card.appendChild(numIn);
+        card.appendChild(numField(a.amount || "", a.type === "car_odometer" ? "العداد (كم)" : "المبلغ (جنيه)", function (v) {
+          pendingState.actions[idx].amount = v || 0;
+        }));
       }
 
       if (a.type === "health_log") {
-        var wIn = document.createElement("input");
-        wIn.type = "number"; wIn.className = "ai-card-num";
-        wIn.value = a.weight || "";
-        wIn.placeholder = "الوزن (كجم) — لو مش وزن سيبها فاضية";
-        wIn.addEventListener("input", function () { pendingState.actions[idx].weight = wIn.value === "" ? null : Number(wIn.value); });
-        card.appendChild(wIn);
+        card.appendChild(numField(a.weight, "الوزن (كجم) — لو مش وزن سيبها فاضية", function (v) {
+          pendingState.actions[idx].weight = v;
+        }));
       }
 
       var dest = TYPE_DEST[a.type];
