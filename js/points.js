@@ -824,6 +824,14 @@
     });
     form.appendChild(kind);
 
+    var kws = document.createElement("input");
+    kws.type = "text";
+    kws.id = "ptItemKeywords";
+    kws.maxLength = 120;
+    kws.placeholder = "كلمات مفتاحية للتسجيل السريع (مثال: صلى، صلاة)";
+    kws.setAttribute("aria-label", "كلمات مفتاحية");
+    form.appendChild(kws);
+
     var submit = document.createElement("button");
     submit.type = "submit";
     submit.className = "pt-btn ok wide";
@@ -836,6 +844,7 @@
       pts.value = String(state.editItem.points);
       rule.value = state.editItem.rule;
       kind.value = state.editItem.kind;
+      kws.value = (state.editItem.keywords || []).join("، ");
       form.appendChild(btn("إلغاء التعديل", "pt-cancel-item", null, "wide"));
     }
     wrap.appendChild(form);
@@ -849,6 +858,7 @@
         ? "ملاحظة · مش بتدخل الرصيد"
         : (i.points ? num(i.points) + " نقطة " + P.ruleLabel(i.rule) : "بدون قيمة لسه") + " · " + i.category;
       txt.appendChild(el("small", null, meta));
+      if (i.keywords && i.keywords.length) txt.appendChild(el("small", null, "كلمات: " + i.keywords.join("، ")));
       li.appendChild(txt);
       var ops = el("span", "pt-row-ops");
       ops.appendChild(btn("تعديل", "pt-edit-item", { item: i.id }));
@@ -1112,7 +1122,8 @@
           category: $("ptItemCat").value,
           points: Number($("ptItemPoints").value) || 0,
           rule: $("ptItemRule").value,
-          kind: $("ptItemKind").value
+          kind: $("ptItemKind").value,
+          keywords: $("ptItemKeywords") ? $("ptItemKeywords").value : ""
         };
         if (!String(vals.name).trim()) { toast("اكتب اسم العمل الأول."); return; }
         if (state.editItem) { P.updateItem(state.editItem.id, vals); state.editItem = null; toast("اتحفظ التعديل"); }
