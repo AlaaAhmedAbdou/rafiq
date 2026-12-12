@@ -8,6 +8,14 @@
   /* الفاصلة العشرية العربية (٫) مش ليها شكل في الخط، فبنستخدم نقطة واضحة */
   function num(v) { return AR.format(v).replace(/\u066B/g, "."); }
   function arDigits(s) { return String(s).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
+  function arFullDate(key) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(key || ""));
+    if (!m) return String(key || "");
+    try {
+      return new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" }).format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    } catch (e) { return String(key || ""); }
+  }
+
   function L() { return root.RafiqLife || null; }
   function toast(t, a, fn, ms) { if (root.RafiqUI && root.RafiqUI.toast) root.RafiqUI.toast(t, a, fn, ms); }
   function showSheet(id) { if (root.RafiqUI && root.RafiqUI.showSheet) root.RafiqUI.showSheet(id); }
@@ -568,7 +576,7 @@
     items.slice(0, 10).forEach(function (x) {
       var li = el("li", "task");
       var sign = x.kind === "in" ? "+" : "−";
-      var txt = el("span", "task-text", sign + num(x.amount) + " ج · " + x.category + (x.note ? " — " + x.note : "") + " (" + x.date + ")");
+      var txt = el("span", "task-text", sign + num(x.amount) + " ج · " + x.category + (x.note ? " — " + x.note : "") + " (" + arFullDate(x.date) + ")");
       var del = el("button", "task-del", "✕");
       del.type = "button";
       del.addEventListener("click", function () { life.removeWallet(x.id); renderWallet(); });
