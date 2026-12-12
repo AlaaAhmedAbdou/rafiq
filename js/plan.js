@@ -35,7 +35,13 @@
       ta.className = "plan-vision";
       ta.rows = 2;
       ta.maxLength = 200;
-      ta.placeholder = "سطرين: شكل الجانب ده بعد ٣ سنين…";
+      var PH = {
+        body: "مثال: مشي ٣ مرات في الأسبوع ونوم قبل ١٢",
+        mind: "مثال: كتاب كل شهر",
+        soul: "مثال: ورد يومي بعد الفجر",
+        social: "مثال: مكالمة أسبوعية لأمي وأبوي"
+      };
+      ta.placeholder = PH[s.id] || "سطرين: شكل الجانب ده بعد ٣ سنين…";
       ta.value = doc.sides[s.id].vision || "";
       ta.setAttribute("aria-label", "رؤية جانب " + s.name);
       ta.addEventListener("change", function () {
@@ -147,7 +153,7 @@
       sel.setAttribute("aria-label", "جانب هدف السنة");
       P.SIDES.forEach(function (sd) { var o = document.createElement("option"); o.value = sd.id; o.textContent = sd.name; sel.appendChild(o); });
       var m = document.createElement("input");
-      m.type = "text"; m.maxLength = 120; m.placeholder = "المقياس: بتعدّه إزاي؟";
+      m.type = "text"; m.maxLength = 120; m.placeholder = "المقياس — مثال: ٣ مرات في الأسبوع";
       m.setAttribute("aria-label", "مقياس هدف السنة");
       var add = el("button", "btn small", "أضف هدف السنة");
       add.type = "submit";
@@ -303,19 +309,19 @@
         sel.appendChild(o);
       });
       var m = document.createElement("input");
-      m.type = "text"; m.maxLength = 120; m.placeholder = "المقياس: بتعدّه إزاي؟";
+      m.type = "text"; m.maxLength = 120; m.placeholder = "المقياس — مثال: ٣ مرات في الأسبوع";
       m.setAttribute("aria-label", "مقياس الهدف");
       var nx = document.createElement("input");
-      nx.type = "text"; nx.maxLength = 120; nx.placeholder = "الخطوة القادمة: إمتى وفين؟";
+      nx.type = "text"; nx.maxLength = 120; nx.placeholder = "الخطوة القادمة — مثال: السبت ٧ الصبح أمام البيت";
       nx.setAttribute("aria-label", "الخطوة القادمة");
       var oc = document.createElement("input");
-      oc.type = "text"; oc.maxLength = 160; oc.placeholder = "WOOP — النتيجة: أحسن حاجة لو تم؟";
+      oc.type = "text"; oc.maxLength = 160; oc.placeholder = "النتيجة — مثال: أبقى فاهم الفصل";
       oc.setAttribute("aria-label", "نتيجة الهدف");
       var ob = document.createElement("input");
-      ob.type = "text"; ob.maxLength = 160; ob.placeholder = "WOOP — العائق: أكبر حاجة جواك هتمنعك؟";
+      ob.type = "text"; ob.maxLength = 160; ob.placeholder = "العائق — مثال: التليفون والواتس";
       ob.setAttribute("aria-label", "عائق الهدف");
       var pl = document.createElement("input");
-      pl.type = "text"; pl.maxLength = 160; pl.placeholder = "لو [العائق]، يبقى [الفعل]";
+      pl.type = "text"; pl.maxLength = 160; pl.placeholder = "لو … يبقى … — مثال: لو جالي نوم، يبقى ألبس وأطلع ١٠ دقايق بس";
       pl.setAttribute("aria-label", "خطة لو يبقى");
       var mSel = document.createElement("select");
       mSel.setAttribute("aria-label", "تابع لهدف الشهر");
@@ -636,7 +642,7 @@
     var t = document.createElement("input");
     t.type = "text";
     t.maxLength = 120;
-    t.placeholder = "هدف جديد…";
+    t.placeholder = "مثال: أظبط ميزانية البيت";
     t.setAttribute("aria-label", "هدف شخصي جديد");
     var b = el("button", "btn small", "أضف هدف");
     b.type = "submit";
