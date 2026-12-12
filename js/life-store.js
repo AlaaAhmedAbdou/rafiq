@@ -747,6 +747,20 @@
     xp += Math.min(150, walletCount * 5);
     xp += Math.min(250, familyLogs * 15);
 
+    /* 6. «خطتي»: تسجيل الخطوة بيدّي XP صغير، وإنجاز الهدف كامل بيدّي XP أكبر.
+       كل خطوة وكل هدف بيتحسبوا مرة واحدة بس، ومفيش أي خصم. */
+    var planSteps = 0, planGoals = 0;
+    try {
+      var PG = root.RafiqGoals;
+      var planList = PG && PG.goals ? (PG.goals("me") || []) : [];
+      planList.forEach(function (pg) {
+        if (pg && pg.done) planGoals++;
+        ((pg && pg.steps) || []).forEach(function (ps) { if (ps && ps.done) planSteps++; });
+      });
+    } catch (e) { planSteps = 0; planGoals = 0; }
+    var planXp = (planSteps * 5) + (planGoals * 25);
+    xp += planXp;
+
     /* تحدي الأسبوع: مكافأة رمزية لما يخلص */
     var challenge = null;
     try { challenge = currentChallenge(); } catch (e) { challenge = null; }
@@ -830,6 +844,7 @@
       unpaidSadaqah: unpaidSadaqah, mode: g.mode,
       healthCount: healthCount, medsTakenDays: medsTakenDays, walletCount: walletCount, familyLogs: familyLogs,
       challenge: challenge,
+      planSteps: planSteps, planGoals: planGoals, planXp: planXp,
       year: { y: yKey, total: yearTotal, months: yearMonths, best: yearBest },
       newBadges: newBadges, badgesSaved: badgesList()
     };
