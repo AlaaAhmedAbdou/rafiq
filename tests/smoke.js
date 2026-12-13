@@ -83,4 +83,20 @@ const t8 = AI.parseLocal("لخص يومي");
 assert(t8.briefRequested === true, "t8 briefRequested");
 
 console.log("4) EGYPTIAN_NLP_OK: all 8 colloquial scenarios passed.");
+
+/* 5. اختبارات سُلّم المكافآت الشهرية وبونص الترحيل وجدول الـ ٧ أيام */
+vm.runInContext(fs.readFileSync(path.join(rootDir, "js/store.js"), "utf8"), ctx);
+vm.runInContext(fs.readFileSync(path.join(rootDir, "js/kids-store.js"), "utf8"), ctx);
+vm.runInContext(fs.readFileSync(path.join(rootDir, "js/stars.js"), "utf8"), ctx);
+vm.runInContext(fs.readFileSync(path.join(rootDir, "js/points-store.js"), "utf8"), ctx);
+const P = ctx.RafiqPoints;
+const kid = ctx.RafiqKids.addKid("يوسف");
+assert(Array.isArray(P.REWARD_TIERS) && P.REWARD_TIERS.length === 8, "8 reward tiers");
+const tf0 = P.tierFor(1450);
+assert(tf0.current.id === "t4" && tf0.current.rollover === 300 && tf0.toNext === 150, "tierFor 1450 -> t4, rollover 300");
+const bon = P.claimRolloverBonus(kid.id, 200, "١٠٠٠ – ١٣٠٠");
+assert(bon && bon.total === 200 && bon.status === "approved", "claimRolloverBonus");
+const wm = P.weekMatrix(kid.id);
+assert(wm.days.length === 7 && wm.weekTotal === 200 && wm.cumulative === 200, "weekMatrix 7 days");
+console.log("5) KIDS_TIERS_OK: 8 reward tiers, rollover bonus & 7-day matrix verified.");
 console.log("ALL_SMOKE_TESTS_PASSED (" + passed + " checks)");

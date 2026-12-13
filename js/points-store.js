@@ -88,8 +88,36 @@
     { name: "مبلغ من النقود", cost: null },
     { name: "مصروف جيب ٥٠ جنيه", cost: null },
     { name: "استبدال النقط بالفلوس", cost: null },
-    { name: "حضور حفلة مع صديق", cost: null }
+    { name: "حضور حفلة مع صديق", cost: null },
+    { name: "موعد عشاء خاص مع أمي", cost: 1300, priceFrom: "شريحة ١٣٠٠–١٦٠٠" },
+    { name: "موعد عشاء خاص مع أبي", cost: 1300, priceFrom: "شريحة ١٣٠٠–١٦٠٠" },
+    { name: "تخييم وفيلم في البيت من اختيار الطفل", cost: 700, priceFrom: "شريحة ٧٠٠–١٠٠٠" },
+    { name: "طلب صنع طبخة مفضلة", cost: 500, priceFrom: "شريحة ٥٠٠–٧٠٠" },
+    { name: "طلب صنع حلوى مفضلة", cost: 500, priceFrom: "شريحة ٥٠٠–٧٠٠" }
   ];
+
+  /* سُلّم المكافآت الشهرية المتدرّج (٨ شرائح) + بونص ترحيل للشهر الجاي */
+  var REWARD_TIERS = [
+    { id: "t0", min: 0, max: 499, label: "أقل من ٥٠٠", rollover: 0,
+      rewards: ["هدية بسيطة مثل قطعة حلوى صغيرة", "هدية بسيطة مثل بالون"] },
+    { id: "t1", min: 500, max: 699, label: "٥٠٠ – ٧٠٠", rollover: 0,
+      rewards: ["طلب صنع طبخة مفضلة", "طلب صنع حلوى مفضلة", "هدية بسيطة"] },
+    { id: "t2", min: 700, max: 999, label: "٧٠٠ – ١٠٠٠", rollover: 100,
+      rewards: ["تخييم وفيلم في البيت من اختيار الطفل", "شراء حلويات من البقالة", "سهر نص ساعة زيادة في العطلة", "+١٠٠ نجمة بونص للشهر الجاي"] },
+    { id: "t3", min: 1000, max: 1299, label: "١٠٠٠ – ١٣٠٠", rollover: 200,
+      rewards: ["رحلة إلى الحديقة", "شراء كتاب جديد", "سهر ساعة زيادة في العطلة", "+٢٠٠ نجمة بونص للشهر الجاي"] },
+    { id: "t4", min: 1300, max: 1599, label: "١٣٠٠ – ١٦٠٠", rollover: 300,
+      rewards: ["موعد عشاء خاص مع أمي", "موعد عشاء خاص مع أبي", "ساعة على الكمبيوتر", "+٣٠٠ نجمة بونص للشهر الجاي"] },
+    { id: "t5", min: 1600, max: 1999, label: "١٦٠٠ – ٢٠٠٠", rollover: 400,
+      rewards: ["شراء لعبة جديدة", "دعوة صديق لقضاء وقت معنا", "سهر ساعة زيادة يومين في الشهر", "+٤٠٠ نجمة بونص للشهر الجاي"] },
+    { id: "t6", min: 2000, max: 2499, label: "٢٠٠٠ – ٢٥٠٠", rollover: 500,
+      rewards: ["هدية بقيمة مشجعة", "الذهاب لمدينة الألعاب", "سهر ساعة زيادة ٣ أيام في الشهر", "+٥٠٠ نقطة بونص للشهر الجاي"] },
+    { id: "t7", min: 2500, max: null, label: "أكثر من ٢٥٠٠", rollover: 500,
+      rewards: ["مبلغ نقدي مشجع", "مكافأة كبيرة من اختيار الطفل", "+٥٠٠ نقطة بونص للشهر الجاي"] }
+  ];
+
+  /* قاعدة الأقوال = ١ / الأفعال = ١٠ */
+  var WORDS_VS_ACTIONS = { words: 1, actions: 10 };
 
   function read(key, fallback) {
     try {
@@ -757,6 +785,71 @@
     return Math.max(0, cost - balance(id).points);
   }
 
+  /* الشريحة الحالية والشريحة القادمة في سُلّم المكافآت الشهرية */
+  function tierFor(points) {
+    var p = Math.max(0, Number(points) || 0);
+    var cur = REWARD_TIERS[0], next = REWARD_TIERS[1] || null;
+    for (var i = 0; i < REWARD_TIERS.length; i++) {
+      var t = REWARD_TIERS[i];
+      if (p >= t.min && (t.max == null || p <= t.max)) {
+        cur = t;
+        next = REWARD_TIERS[i + 1] || null;
+        break;
+      }
+    }
+    var toNext = next ? Math.max(0, next.min - p) : 0;
+    var span = next ? Math.max(1, next.min - cur.min) : 1;
+    var pct = next ? Math.min(100, Math.round(((p - cur.min) / span) * 100)) : 100;
+    return { current: cur, next: next, toNext: toNext, pct: pct, points: p };
+  }
+
+  /* جدول الـ ٧ أيام الأخيرة للطفل (نقاط كل يوم + مجموع الأسبوع + التراكمي + بعد صرف الجوائز) */
+  function weekMatrix(kidId) {
+    var pts = kidLog(kidId);
+    var bal = balance(kidId);
+    var dayNames = ["الأحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"];
+    var days = [];
+    var byKey = {};
+    var now = new Date();
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      var k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      var row = { key: k, label: dayNames[d.getDay()], pts: 0 };
+      days.push(row);
+      byKey[k] = row;
+    }
+    pts.log.forEach(function (e) {
+      if (!e || e.kind === "note" || e.status !== "approved" || !e.at) return;
+      var k = String(e.at).slice(0, 10);
+      if (byKey[k]) byKey[k].pts += Number(e.total) || 0;
+    });
+    var weekTotal = days.reduce(function (s, x) { return s + x.pts; }, 0);
+    return { days: days, weekTotal: weekTotal, cumulative: bal.points, spent: bal.spent };
+  }
+
+  /* إضافة بونص ترحيل الشهر الجاي (إيجابي بالكامل بدون خصم) */
+  function claimRolloverBonus(kidId, bonusPts, tierLabel) {
+    var b = Math.max(1, Math.round(Number(bonusPts) || 0));
+    if (!kidId || !b) return null;
+    var pts = kidLog(kidId);
+    var entry = {
+      id: uid("e"),
+      itemId: "rollover",
+      name: "بونص ترحيل الشهر (" + (tierLabel || "") + ")",
+      category: "بونص",
+      points: b,
+      rule: "once",
+      count: 1,
+      total: b,
+      kind: "action",
+      status: "approved",
+      at: new Date().toISOString()
+    };
+    pts.log.push(entry);
+    saveKidPoints(kidId, pts);
+    return entry;
+  }
+
   /* نجاحات الولد: عرض تقدّم من السجل المعتمد، مش رصيد مالي منفصل */
   function starProgress(id) {
     var sys = system();
@@ -777,6 +870,8 @@
   var api = {
     VERSION: VERSION, CATEGORIES: CATEGORIES, RULES: RULES,
     DEFAULT_ITEMS: DEFAULT_ITEMS, DEFAULT_REWARDS: DEFAULT_REWARDS,
+    REWARD_TIERS: REWARD_TIERS, WORDS_VS_ACTIONS: WORDS_VS_ACTIONS,
+    tierFor: tierFor, weekMatrix: weekMatrix, claimRolloverBonus: claimRolloverBonus,
     ruleLabel: ruleLabel, ruleUnit: ruleUnit, entryTotal: entryTotal, arNormWord: arNormWord, normKeywords: normKeywords,
     system: system, save: save, seedIfEmpty: seedIfEmpty,
     addItem: addItem, updateItem: updateItem, removeItem: removeItem, restoreItem: restoreItem,

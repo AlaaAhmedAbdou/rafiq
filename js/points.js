@@ -196,6 +196,50 @@
       if (affordable.length) wrap.appendChild(el("p", "pt-hint", num(priced.length) + " من " + num(sys.rewards.length) + " مكافأة بسعرها"));
     }
 
+    /* سُلّم المكافآت الشهرية المتدرّج (٨ شرائح + جوائز الوقت الخاص + بونص ترحيل الشهر) */
+    if (P.tierFor) {
+      var tf = P.tierFor(b.points);
+      var tCard = el("div", "tier-card");
+      var tHead = el("div", "gm-top");
+      tHead.appendChild(el("b", null, "🏆 سُلّم المكافآت · شريحة " + tf.current.label));
+      tHead.appendChild(el("span", "gm-xp", tf.next ? "فاضل " + num(tf.toNext) + " نقطة" : "أعلى شريحة!"));
+      tCard.appendChild(tHead);
+      var tBar = el("div", "home-bar");
+      var tFill = el("i", "home-bar-fill");
+      tFill.style.width = Math.max(6, tf.pct) + "%";
+      tBar.appendChild(tFill);
+      tCard.appendChild(tBar);
+      var tList = el("ul", "tier-list");
+      (tf.current.rewards || []).forEach(function (rw) {
+        tList.appendChild(el("li", null, "• " + rw));
+      });
+      tCard.appendChild(tList);
+      if (tf.current.rollover > 0) {
+        tCard.appendChild(btn("🎁 احصل على بونص ترحيل الشهر (+" + num(tf.current.rollover) + " نقطة)", "pt-rollover", { kid: doc.id, bonus: String(tf.current.rollover), tier: tf.current.label }, "ok wide"));
+      }
+      wrap.appendChild(tCard);
+    }
+
+    /* جدول الـ ٧ أيام (ملخص أسبوعي سريع للطفل لوحده بدون مقارنة) */
+    if (P.weekMatrix) {
+      var wm = P.weekMatrix(doc.id);
+      var wCard = el("div", "tier-card");
+      var wHead = el("div", "gm-top");
+      wHead.appendChild(el("b", null, "📅 جدول الـ ٧ أيام"));
+      wHead.appendChild(el("span", "gm-xp", "الأسبوع: " + num(wm.weekTotal) + " نقطة"));
+      wCard.appendChild(wHead);
+      var wGrid = el("div", "wk7-grid");
+      wm.days.forEach(function (d) {
+        var cell = el("div", "wk7-day" + (d.pts > 0 ? " on" : ""));
+        cell.appendChild(el("small", null, d.label));
+        cell.appendChild(el("b", null, num(d.pts)));
+        wGrid.appendChild(cell);
+      });
+      wCard.appendChild(wGrid);
+      wCard.appendChild(el("p", "wk7-sum", "الرصيد المتاح: " + num(wm.cumulative) + " نقطة · اتصرف في جوائز: " + num(wm.spent) + " نقطة · قاعدة الأقوال ١ / الأفعال ١٠"));
+      wrap.appendChild(wCard);
+    }
+
     /* الملاحظات: بتتسجل ومش بتنقص رصيد */
     var notes = pend.log.filter(function (e) { return e.kind === "note"; }).slice(0, 3);
     if (notes.length) {
@@ -944,6 +988,12 @@
       if (act.indexOf("pt-") !== 0) return;
 
       if (act === "pt-log") { openLog(b.dataset.kid, b.dataset.star || null); return; }
+      if (act === "pt-rollover") {
+        var bon = Number(b.dataset.bonus) || 0;
+        var madeB = P.claimRolloverBonus && P.claimRolloverBonus(b.dataset.kid, bon, b.dataset.tier);
+        if (madeB) { refreshAll(); toast("مبروك! اتضاف بونص ترحيل الشهر (+" + num(bon) + " نقطة)."); }
+        return;
+      }
       if (act === "pt-claim") { openClaim(b.dataset.kid); return; }
       if (act === "pt-log-pick") {
         var it = itemById(b.dataset.item);
