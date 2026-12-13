@@ -203,24 +203,36 @@
 
   /* ---------- sheets ---------- */
   var openSheet = null;
+  var sheetGen = 0;
   function showSheet(id) {
     var sheet = $(id);
     if (!sheet) return;
+    sheetGen++;
+    Array.prototype.forEach.call(document.querySelectorAll(".sheet"), function (s) {
+      if (s !== sheet) { s.classList.remove("show"); s.hidden = true; }
+    });
     $("backdrop").hidden = false;
-    requestAnimationFrame(function () { $("backdrop").classList.add("show"); sheet.classList.add("show"); });
     sheet.hidden = false;
     document.body.classList.add("sheet-open");
     openSheet = sheet;
+    var gen = sheetGen;
+    requestAnimationFrame(function () {
+      if (gen !== sheetGen) return;
+      $("backdrop").classList.add("show");
+      sheet.classList.add("show");
+    });
     var focusable = sheet.querySelector("select, button, input");
     if (focusable && !/iPhone|iPad/.test(navigator.userAgent)) focusable.focus({ preventScroll: true });
   }
   function hideSheets() {
+    sheetGen++;
+    var gen = sheetGen;
     Array.prototype.forEach.call(document.querySelectorAll(".sheet"), function (s) {
       s.classList.remove("show");
-      setTimeout(function () { if (!s.classList.contains("show")) s.hidden = true; }, 240);
+      setTimeout(function () { if (gen === sheetGen && !s.classList.contains("show")) s.hidden = true; }, 240);
     });
     $("backdrop").classList.remove("show");
-    setTimeout(function () { $("backdrop").hidden = true; }, 220);
+    setTimeout(function () { if (gen === sheetGen) $("backdrop").hidden = true; }, 220);
     document.body.classList.remove("sheet-open");
     openSheet = null;
   }
@@ -524,10 +536,12 @@
     $("btnApplyImport").addEventListener("click", applyPendingImport);
 
     $("backdrop").addEventListener("click", hideSheets);
-    Array.prototype.forEach.call(document.querySelectorAll("[data-close]"), function (b) {
-      b.addEventListener("click", hideSheets);
+    document.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("[data-close]")) hideSheets();
     });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") hideSheets(); });
+    window.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && (openSheet || document.body.classList.contains("sheet-open"))) hideSheets();
+    }, true);
 
     $("setDayStart").addEventListener("change", function (e) {
       var oldKey = dayKey;

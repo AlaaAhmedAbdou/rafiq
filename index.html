@@ -248,6 +248,14 @@
       <p class="hint">المهام دي هي نفسها اللي في «مساحتي ‹ تاسكاتي» — أي حاجة تعلّم عليها هنا بتتعلّم هناك.</p>
     </section>
 
+    <section class="card" id="ovNext30Card">
+      <div class="card-head">
+        <h2>الـ ٣٠ يوم الجايين</h2>
+        <span class="count" id="ovNext30Count">٠</span>
+      </div>
+      <ul class="ov-kv-list" id="ovNext30List"></ul>
+    </section>
+
     <section class="card">
       <div class="card-head">
         <h2>اللي مستني</h2>
@@ -275,6 +283,7 @@
         <div class="head-actions">
           <button class="link-btn" id="meRepWeek" type="button" aria-pressed="true">الأسبوع</button>
           <button class="link-btn" id="meRepMonth" type="button" aria-pressed="false">الشهر</button>
+          <button class="link-btn" id="btnWeeklyReview" type="button">ملخص الجمعة</button>
         </div>
       </div>
       <div id="meReport"></div>
@@ -371,7 +380,7 @@
     <section class="card" id="meWalletCard">
       <div class="card-head">
         <h2>فلوسي الشخصية</h2>
-        <span class="count">منفصلة عن البيت</span>
+        <button class="link-btn" id="btnWalletSpend" type="button">صرفت في إيه؟</button>
       </div>
       <div class="home-stats" id="lifeWalletTiles"></div>
       <form class="life-mini-form" id="lifeWalletForm" autocomplete="off" style="margin-top:10px">
@@ -494,6 +503,7 @@
       <div class="cal-owners" id="calOwners" role="group" aria-label="لمين الموعد"></div>
       <p class="hint">مواعيد العيلة في مساحة لوحدها، ومواعيد كل ولد وحصصه جوه مساحته. مفيش أي حاجة بتطلع من التليفون.</p>
     </section>
+    <div class="cal-pr-blocks" id="calPrayerBlocks"></div>
     <div id="calBody"></div>
   </div>
 
@@ -503,6 +513,7 @@
       <div class="card-head">
         <h2>البيت</h2>
         <div class="head-actions">
+          <button class="link-btn" id="btnHomeSpend" type="button">صرفت في إيه؟</button>
           <button class="link-btn" id="btnHomeSettings" type="button">إعدادات البيت</button>
           <button class="link-btn" id="btnHomeData" type="button">البيانات</button>
         </div>
@@ -607,6 +618,7 @@
       <div class="card-head">
         <h2>الأولاد</h2>
         <div class="head-actions">
+          <button class="link-btn" id="btnKidMode" type="button">وضع الطفل 🔒</button>
           <button class="link-btn" id="btnPointSystem" type="button">نظام النقاط</button>
           <button class="link-btn" id="btnAddKid" type="button">أضف ولد</button>
         </div>
@@ -1927,8 +1939,38 @@
 <script src="js/heat.js"></script>
 <script src="js/overview.js"></script>
 <script src="js/me.js"></script>
+<div class="km-overlay" id="kidModeOverlay" hidden>
+  <div class="km-shell">
+    <div class="km-top">
+      <b>🌟 وضع الطفل</b>
+      <button type="button" class="btn small" id="btnKidModeExit">خروج لولي الأمر 🔒</button>
+    </div>
+    <div id="kidModeBody" class="km-body"></div>
+  </div>
+</div>
+
+<section class="sheet" id="sheetSpendBreakdown" hidden aria-labelledby="spendSheetTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="spendSheetTitle">صرفت في إيه؟</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="spendSheetBody" class="sp-list"></div>
+</section>
+
+<section class="sheet" id="sheetWeeklyReview" hidden aria-labelledby="weeklyRevTitle" role="dialog" aria-modal="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <h2 id="weeklyRevTitle">ملخص الأسبوع الشامل</h2>
+    <button class="icon-btn close" type="button" data-close aria-label="قفل">✕</button>
+  </div>
+  <div id="weeklyRevBody" class="ov-kv-list"></div>
+  <button type="button" class="btn primary wide" id="btnWeeklyRevMd">حفظ ملخص الأسبوع في Obsidian (.md)</button>
+</section>
+
 <script src="js/life-store.js"></script>
 <script src="js/ai-hub.js"></script>
 <script src="js/life-ui.js"></script>
+<script src="js/local-pro.js"></script>
 </body>
 </html>

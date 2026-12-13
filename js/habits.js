@@ -113,11 +113,12 @@
       });
     }
 
-    /* اسم الولد النشط: شارة واضحة، واختيار لو فيه أكتر من ولد */
-    var kidbar = el("div", "hb-kidbar");
-    kidbar.appendChild(el("span", "hb-kidtag", kid.name));
-    body.appendChild(kidbar);
-    if (kids.length > 1) {
+    /* اسم الولد النشط: شارة واضحة لو ولد واحد، ومبدّل لو فيه أكتر من ولد (بدون تكرار) */
+    if (kids.length === 1) {
+      var kidbar = el("div", "hb-kidbar");
+      kidbar.appendChild(el("span", "hb-kidtag", kid.name));
+      body.appendChild(kidbar);
+    } else if (kids.length > 1) {
       var chips = el("div", "hb-kids");
       kids.forEach(function (k) {
         var b = el("button", "hb-chip" + (k.id === kid.id ? " on" : ""), k.name);

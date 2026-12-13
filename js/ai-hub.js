@@ -168,17 +168,113 @@
     inbox: { where: "الوارد للفرز", xp: 0 }
   };
 
-  /* ---------- أرقام عربية -> إنجليزية ---------- */
+  /* ---------- تحويل الأرقام المنطوقة بالعامية المصرية + توحيد الأرقام ---------- */
   function normalizeDigits(str) {
     return String(str || "").replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); });
   }
   function arDigits(v) {
     return String(v == null ? "" : v).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; });
   }
+  function arWordRe(pattern) {
+    return new RegExp("(^|[^\\u0621-\\u064A])(?:" + pattern + ")(?=$|[^\\u0621-\\u064A])", "g");
+  }
+  function wordsToDigits(raw) {
+    var s = arNormText(normalizeDigits(raw));
+    var map = [
+      ["الفين\\s+ونص", "2500"], ["الفين", "2000"], ["الف\\s+ونص", "1500"], ["الف", "1000"],
+      ["تسعميه|تسعمايه", "900"], ["تمنميه|ثمانمايه", "800"], ["سبعميه|سبعمايه", "700"],
+      ["ستميه|ستمايه", "600"], ["خمسميه|خمسمايه", "500"], ["ربعميه|اربعمايه", "400"],
+      ["تلتميه|تلاتميه|ثلاثمايه", "300"], ["ميتين|مئتين", "200"],
+      ["ميه\\s+ونص", "150"], ["ميه|مايه", "100"],
+      ["تسعين", "90"], ["تمانين|ثمانين", "80"], ["سبعين", "70"], ["ستين", "60"],
+      ["خمسين", "50"], ["اربعين", "40"], ["تلاتين|ثلاثين", "30"], ["عشرين", "20"],
+      ["خمسطاشر", "15"], ["اتناشر", "12"], ["عشره|عشر", "10"],
+      ["تسعه|تسع", "9"], ["تمانيه|تمن|ثمان", "8"], ["سبعه|سبع", "7"],
+      ["سته|ست", "6"], ["خمسه|خمس", "5"], ["اربعه|اربع", "4"],
+      ["تلاته|تلات|ثلاث", "3"], ["اتنين|ساعتين", "2"]
+    ];
+    map.forEach(function (pair) {
+      s = s.replace(arWordRe(pair[0]), function (_, lead) { return lead + pair[1]; });
+    });
+    /* «7 ساعات ونص» -> 7.5 (ولما تيجي بعد «الساعه» نسيبها للوقت) */
+    s = s.replace(/(\d+)\s*(?:ساعه|ساعات)\s+ونص(?=$|[^\u0621-\u064A])/g, function (_, a) { return String(Number(a) + 0.5); });
+    return s;
+  }
   function extractNumber(str) {
-    var s = normalizeDigits(str);
-    var m = s.match(/(\d+(?:\.\d+)?)/);
+    var s = wordsToDigits(str);
+    /* تجاهل أرقام الساعة والضغط (مثلا 10:30 أو 120/80) لما بندور على مبلغ */
+    var cleaned = s.replace(/\d{1,2}:\d{2}/g, " ").replace(/\d{2,3}\s*(?:\/|\\|علي|على)\s*\d{2,3}/g, " ");
+    var m = cleaned.match(/(\d+(?:\.\d+)?)/);
     return m ? Number(m[1]) : 0;
+  }
+
+  /* ---------- تحليل التواريخ والأوقات بالعامية المصرية ---------- */
+  var EG_WEEKDAYS = [
+    { re: /(?:^|[^\u0621-\u064A])(?:الحد|الاحد)(?=$|[^\u0621-\u064A])/, day: 0 },
+    { re: /(?:^|[^\u0621-\u064A])(?:الاتنين|الاثنين)(?=$|[^\u0621-\u064A])/, day: 1 },
+    { re: /(?:^|[^\u0621-\u064A])(?:التلات|الثلاثاء)(?=$|[^\u0621-\u064A])/, day: 2 },
+    { re: /(?:^|[^\u0621-\u064A])(?:الاربع|الاربعاء)(?=$|[^\u0621-\u064A])/, day: 3 },
+    { re: /(?:^|[^\u0621-\u064A])الخميس(?=$|[^\u0621-\u064A])/, day: 4 },
+    { re: /(?:^|[^\u0621-\u064A])الجمعه(?=$|[^\u0621-\u064A])/, day: 5 },
+    { re: /(?:^|[^\u0621-\u064A])السبت(?=$|[^\u0621-\u064A])/, day: 6 }
+  ];
+  function nextWeekdayKey(targetDay) {
+    var now = new Date();
+    var diff = (targetDay - now.getDay() + 7) % 7;
+    if (diff === 0) diff = 7;
+    return shiftDayKey(diff);
+  }
+  function parseEgyptianDateTime(rawSeg, fallbackToday) {
+    var s = wordsToDigits(rawSeg);
+    var date = "";
+    var dmIso = s.match(/(\d{4}-\d{2}-\d{2})/);
+    var dmSlash = s.match(/\b(\d{1,2})\/(\d{1,2})\b/);
+    var afterDays = s.match(/بعد\s+(\d+)\s*(?:يوم|ايام)/);
+    if (dmIso) date = dmIso[1];
+    else if (afterDays) date = shiftDayKey(Number(afterDays[1]));
+    else if (/بعد\s+بكره/.test(s)) date = shiftDayKey(2);
+    else if (/بكره|غدا/.test(s)) date = shiftDayKey(1);
+    else if (/الاسبوع\s+الجاي/.test(s)) date = shiftDayKey(7);
+    else if (/الشهر\s+الجاي/.test(s)) date = shiftDayKey(30);
+    else if (/النهارده|اليوم/.test(s)) date = fallbackToday;
+    else if (dmSlash && Number(dmSlash[1]) <= 31 && Number(dmSlash[2]) <= 12) {
+      var yr = new Date().getFullYear();
+      date = yr + "-" + pad2(dmSlash[2]) + "-" + pad2(dmSlash[1]);
+    } else {
+      for (var wi = 0; wi < EG_WEEKDAYS.length; wi++) {
+        if (EG_WEEKDAYS[wi].re.test(s)) { date = nextWeekdayKey(EG_WEEKDAYS[wi].day); break; }
+      }
+    }
+
+    var time = "";
+    var isPm = /مساء|بالليل|بليل|العصر|المغرب|العشا|الضهر|الظهر|\bم\b/.test(s);
+    var isAm = /الصبح|صباحا|الفجر|\bص\b/.test(s);
+    var hm = s.match(/(\d{1,2}):(\d{2})/);
+    var hrOnly = s.match(/(?:الساعه|ساعه)\s*(\d{1,2})(?:\s+(ونص|وربع|الا\s+ربع))?/);
+    if (hm) {
+      var h1 = Number(hm[1]), m1 = Number(hm[2]);
+      if (isPm && h1 >= 1 && h1 < 12) h1 += 12;
+      if (isAm && h1 === 12) h1 = 0;
+      if (h1 >= 0 && h1 <= 23 && m1 >= 0 && m1 <= 59) time = pad2(h1) + ":" + pad2(m1);
+    } else if (hrOnly) {
+      var h2 = Number(hrOnly[1]), m2 = 0;
+      if (hrOnly[2]) {
+        if (/نص/.test(hrOnly[2])) m2 = 30;
+        else if (/الا\s+ربع/.test(hrOnly[2])) { h2 = (h2 + 23) % 24; m2 = 45; }
+        else if (/ربع/.test(hrOnly[2])) m2 = 15;
+      }
+      if (isPm && h2 >= 1 && h2 < 12) h2 += 12;
+      if (isAm && h2 === 12) h2 = 0;
+      if (h2 >= 0 && h2 <= 23) time = pad2(h2) + ":" + pad2(m2);
+    } else if (/بعد\s+الفجر/.test(s)) time = "06:00";
+    else if (/الصبح|صباحا/.test(s)) time = "09:00";
+    else if (/بعد\s+(?:الضهر|الظهر)/.test(s)) time = "13:30";
+    else if (/بعد\s+العصر/.test(s)) time = "16:00";
+    else if (/بعد\s+المغرب/.test(s)) time = "18:30";
+    else if (/بعد\s+العشا/.test(s)) time = "20:00";
+    else if (/بالليل|بليل/.test(s)) time = "21:00";
+
+    return { date: date, time: time, hasDate: !!date, hasTime: !!time };
   }
 
   /* ================== الطريقة 3: المحلل المحلي الذكي للعامية المصرية (مجاني + أوفلاين) ================== */
@@ -190,8 +286,8 @@
     }
 
     var ctx = buildContextHint();
-    /* بنقسم الجملة على الواو اللي بعدها فعل، وأسماء الأولاد بقت من بياناته */
-    var splitWords = "صرفت|دفعت|فوّ?لت|صليت|وعدت|وعدني|عندي|فكرني|فكّرني|نمت|اتعلمت|ذاكرت|العداد|زرت|زور|اتصلت|كلمت|خدت|أخدت|اخدت|عملت|قرأت|قريت|اتصدق|اتمرنت|خدت";
+    /* بنقسم الجملة على الواو اللي بعدها فعل أو وقت أو قياس، وأسماء الأولاد من بياناته */
+    var splitWords = "صرفت|دفعت|فوّ?لت|صليت|وعدت|وعدني|عندي|فكرني|فكّرني|ذكرني|ذكّرني|نبهني|نبّهني|لازم|نمت|اتعلمت|ذاكرت|العداد|زرت|زور|اتصلت|كلمت|خدت|أخدت|اخدت|عملت|قرأت|قريت|اتصدق|اتمرنت|بكرة|بكره|بعد\\s+بكرة|النهاردة|النهارده|ميعاد|موعد|اجتماع|وزن|وزني|وزنت|ضغط|ضغطي|جالي|قبضت|استلمت";
     var kidNames = (ctx.kids || []).filter(Boolean).map(function (k) { return String(k).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
     if (kidNames.length) splitWords += "|" + kidNames.join("|");
     var parts = text
@@ -204,8 +300,9 @@
     var question = "";
 
     parts.forEach(function (seg) {
-      var s = normalizeDigits(seg);
-      var amt = extractNumber(s);
+      var s = wordsToDigits(seg);
+      var amt = extractNumber(seg);
+      var dtInfo = parseEgyptianDateTime(seg, ctx.today);
 
       /* 1. صلوات وأذكار */
       var worshipHits = [];
@@ -271,54 +368,49 @@
         return;
       }
 
-      /* 2ب. تذكير/مهمة بموعد: «فكرني/ذكرني/لازم» + وقت = مهمة، ومش مصروف إلا لو فيه مبلغ */
-      var remindWord = /فكرني|فكّرني|ذكرني|ذكّرني|نبهني|نبّهني|لازم/.test(s);
-      var clockWord = /الساعة|الساعه|\d{1,2}:\d{2}|بكرة|بكره|النهاردة|النهارده|بعد\s*\d+\s*(دقيقة|دقايق|ساعة|ساعات)/.test(s);
+      /* 2ب. تذكير/مهمة بموعد أو تكرار: «فكرني/ذكرني/لازم» + وقت/تكرار */
+      var remindWord = /فكرني|ذكرني|نبهني|لازم/.test(s);
+      var hasRepeatEarly = /كل يوم|يوميا|ايام الشغل|كل اسبوع|اسبوعيا|كل جمعه|كل سبت|كل احد|كل حد|كل شهر|شهريا/.test(s);
       var moneyAmount = /\d+(?:\.\d+)?\s*(جنيه|ج\b|ريال|دولار|يورو)/.test(s);
-      if (remindWord && clockWord && !moneyAmount) {
-        var dd = new Date();
-        if (/بكرة|بكره/.test(s)) dd.setDate(dd.getDate() + 1);
-        var dk = dd.getFullYear() + "-" + String(dd.getMonth() + 1).padStart(2, "0") + "-" + String(dd.getDate()).padStart(2, "0");
-        var tm = "";
-        var hm = /(\d{1,2}):(\d{2})/.exec(s);
-        if (hm) tm = String(hm[1]).padStart(2, "0") + ":" + hm[2];
-        else {
-          var hr = /(?:الساعة|الساعه)\s*(\d{1,2})/.exec(s);
-          if (hr) { var hh = Number(hr[1]); if (hh >= 0 && hh <= 23) tm = String(hh).padStart(2, "0") + ":00"; }
-        }
-        actions.push({ type: "scheduled_task", title: seg, date: dk, time: tm, remind: tm ? 10 : null, repeat: "none" });
+      if (remindWord && (dtInfo.hasDate || dtInfo.hasTime || hasRepeatEarly) && !moneyAmount) {
+        var rep0 = /كل يوم|يوميا/.test(s) ? "daily"
+          : /ايام الشغل/.test(s) ? "weekdays"
+          : /كل اسبوع|اسبوعيا|كل جمعه|كل سبت|كل احد|كل حد/.test(s) ? "weekly"
+          : /كل شهر|شهريا/.test(s) ? "monthly" : "none";
+        var rem0 = /قبل يوم/.test(s) ? 1440 : /قبل ساعه/.test(s) ? 60 : /قبل نص ساعه|قبل 30/.test(s) ? 30 : /قبل 10|قبل عشر/.test(s) ? 10 : (dtInfo.time ? 10 : 0);
+        actions.push({ type: "scheduled_task", title: seg.replace(/^(?:فكرني|فكّرني|ذكرني|ذكّرني|نبهني|نبّهني)\s+/i, "") || seg, date: dtInfo.date || ctx.today, time: dtInfo.time, remind: rem0, repeat: rep0 });
         return;
       }
 
       /* 3. مصروف عربية */
-      if (/بنزين|تفويل|فوّ?لت|زيت|صيانة|كاوتش|غسيل عربية|عربية|رخصة/.test(s) && amt > 0) {
+      if (/بنزين|تفويل|فولت|زيت|صيانه|كاوتش|غسيل عربيه|ميكانيكي|كارته|باركنج|مخالفه|عربيه|سياره|رخصه/.test(s) && amt > 0) {
         actions.push({ type: "car_expense", title: seg, amount: amt });
         return;
       }
 
       /* 4. صدقة التزام */
-      if (/صدقة|اتصدق|تبرع/.test(s) && amt > 0) {
+      if (/صدقه|اتصدق|تبرع/.test(s) && amt > 0) {
         actions.push({ type: "sadaqah", title: seg, amount: amt });
         return;
       }
 
       /* 5. مصروف أو دخل شخصي (منفصل عن البيت) */
-      if (/شخصي|لنفسي|محفظتي|جيبي|قهوة|كافيه|فريلانس|استشارة/.test(s) && amt > 0) {
-        var isIn = /جالي|دخل|قبضت|استلمت|حولتلي|ربح/.test(s);
+      if (/شخصي|لنفسي|محفظتي|جيبي|قهوه|كافيه|شاي|حلاق|جيم|نادي|فريلانس|استشاره|مكافاه/.test(s) && amt > 0) {
+        var isIn = /جالي|دخل|قبضت|استلمت|حولتلي|ربح|مكافاه/.test(s);
         actions.push({ type: isIn ? "personal_income" : "personal_expense", title: seg, amount: amt });
         return;
       }
 
       /* 5أ. دخل شخصي: «قبضت ٥٠٠٠ مرتب» */
-      if (amt > 0 && /قبضت|استلمت|جالي|جالى|دخل|مرتب|راتب|ربح|حولتلي/.test(s) && !/فاتورة|كهربا|غاز|إيجار|بنزين/.test(s)) {
+      if (amt > 0 && /قبضت|استلمت|جالي|دخل|مرتب|راتب|ربح|حولتلي/.test(s) && !/فاتوره|كهربا|غاز|ايجار|بنزين/.test(s)) {
         actions.push({ type: "personal_income", title: seg, amount: amt });
         return;
       }
 
       /* 5ب. مصروف بيت أو فاتورة */
-      if (/صرفت|دفعت|فاتورة|كهربا|مايه|ميه|غاز|نت|انترنت|تليفون|خضار|سوبر ماركت|أكل|فطار|غدا|عشا|جنيه|ج\b/.test(s) && amt > 0) {
+      if (/صرفت|دفعت|اشتريت|جبت|حاسبت|كلفني|فاتوره|كهربا|مايه|ميه|غاز|نت|انترنت|تليفون|خضار|فاكهه|لحمه|فراخ|بقاله|ايجار|سوبر ماركت|اكل|فطار|غدا|عشا|جنيه|ج\b/.test(s) && amt > 0) {
         actions.push({ type: "home_expense", title: seg, amount: amt });
-        if (!/فاتورة|كهربا|مايه|ميه|غاز|نت|خضار|أكل|فطار|غدا|سوبر|بيت/.test(s)) {
+        if (!/فاتوره|كهربا|مايه|ميه|غاز|نت|خضار|فاكهه|لحمه|فراخ|بقاله|ايجار|اكل|فطار|غدا|سوبر|بيت/.test(s)) {
           question = "هل مبلغ " + num(amt) + " ج يخص مصروف البيت أم مصروفك الشخصي أم العربية؟ (تقدر تغيّر القسم من البطاقة)";
         }
         return;
@@ -384,12 +476,12 @@
         return;
       }
 
-      /* 7. صحة (وزن، ضغط، نوم، دواء، أعراض) */
-      if (/وزن|وزني|ضغط|ضغطي|نمت|صداع|دواء|دوا|علاج|جرعة|سكر|حرارة|تعبان|أعراض|دكتور/.test(s) && !/ميعاد|موعد|بكرة|الساعة/.test(s)) {
-        var wm = s.match(/(?:وزن|وزني)[^\d]{0,12}(\d{2,3}(?:\.\d+)?)/);
-        var bpm = s.match(/(\d{2,3})\s*[\/\\]\s*(\d{2,3})/);
+      /* 7. صحة (وزن، ضغط 120/80 أو 120 على 80، نوم، سكر، دواء، أعراض) */
+      if (/وزن|وزني|وزنت|ضغط|ضغطي|نمت|صداع|دواء|دوا|علاج|جرعه|سكر|حراره|تعبان|اعراض|برد|كحه|دوخه|مغص|ارق|دكتور/.test(s) && !/ميعاد|موعد|اجتماع/.test(s)) {
+        var wm = s.match(/(?:وزن|وزني|وزنت)[^\d]{0,12}(\d{2,3}(?:\.\d+)?)/);
+        var bpm = s.match(/(\d{2,3})\s*(?:\/|\\|علي)\s*(\d{2,3})/);
         var slm = s.match(/نمت[^\d]{0,10}(\d+(?:\.\d+)?)/);
-        var symm = s.match(/(صداع|دوخة|دوخه|مغص|كحة|كحه|سخونة|حرارة|إسهال|اسهال|أرق|ارق|تعبان)/);
+        var symm = s.match(/(صداع|دوخه|مغص|كحه|برد|سخونه|حراره|اسهال|ارق|تعبان)/);
         actions.push({
           type: "health_log",
           title: seg,
@@ -402,26 +494,24 @@
       }
 
       /* 8. تعلّم */
-      if (/اتعلمت|تعلمت|كورس|فيديو|ذاكرت|قرأت|قريت|يوتيوب/.test(s)) {
+      if (/اتعلمت|تعلمت|كورس|فيديو|ذاكرت|قرات|قريت|يوتيوب|درس/.test(s)) {
         actions.push({ type: "learning_log", title: seg });
         return;
       }
 
       /* 9. مهمة بموعد مستقبلي أو تكرار أو تنبيه */
-      var rep = /كل يوم|يوميًا|يوميا/.test(s) ? "daily"
-        : /أيام الشغل|ايام الشغل/.test(s) ? "weekdays"
-        : /كل أسبوع|كل اسبوع|أسبوعيًا|اسبوعيا|كل جمعة|كل سبت|كل أحد/.test(s) ? "weekly"
-        : /كل شهر|شهريًا|شهريا/.test(s) ? "monthly" : "none";
-      var rem = /قبل يوم/.test(s) ? 1440 : /قبل ساعة/.test(s) ? 60 : /قبل نص ساعة|قبل 30/.test(s) ? 30 : /قبل 10|قبل عشر/.test(s) ? 10 : /تنبيه|فكرني|فكّرني/.test(s) ? 0 : null;
-      var tm2 = s.match(/(\d{1,2}):(\d{2})/) || s.match(/الساعة\s*(\d{1,2})/);
-      var timeStr = tm2 ? (tm2[2] ? pad2(tm2[1]) + ":" + tm2[2] : pad2(tm2[1]) + ":00") : "";
-      var dm = s.match(/(\d{4}-\d{2}-\d{2})/);
-      var dueStr = dm ? dm[1] : (/بكرة/.test(s) ? tomorrowKey() : (/بعد بكرة/.test(s) ? shiftDayKey(2) : (rep !== "none" ? ctx.today : "")));
+      var rep = /كل يوم|يوميا/.test(s) ? "daily"
+        : /ايام الشغل/.test(s) ? "weekdays"
+        : /كل اسبوع|اسبوعيا|كل جمعه|كل سبت|كل احد|كل حد/.test(s) ? "weekly"
+        : /كل شهر|شهريا/.test(s) ? "monthly" : "none";
+      var rem = /قبل يوم/.test(s) ? 1440 : /قبل ساعه/.test(s) ? 60 : /قبل نص ساعه|قبل 30/.test(s) ? 30 : /قبل 10|قبل عشر/.test(s) ? 10 : /تنبيه|فكرني|ذكرني|نبهني/.test(s) ? 0 : null;
+      var timeStr = dtInfo.time;
+      var dueStr = dtInfo.date || (rep !== "none" ? ctx.today : "");
 
-      if (rep !== "none" || (dueStr && /فكرني|فكّرني|مهمة|تاسك|تنبيه/.test(s))) {
+      if (rep !== "none" || ((dtInfo.hasDate || dtInfo.hasTime) && /فكرني|ذكرني|نبهني|مهمه|تاسك|تنبيه|لازم/.test(s))) {
         actions.push({
           type: "scheduled_task",
-          title: seg.replace(/^(?:فكرني|فكّرني|ضيف مهمة|تاسك|مهمة)\s+/i, "") || seg,
+          title: seg.replace(/^(?:فكرني|فكّرني|ذكرني|ذكّرني|نبهني|نبّهني|ضيف مهمة|تاسك|مهمة)\s+/i, "") || seg,
           date: dueStr || ctx.today,
           time: timeStr,
           repeat: rep,
@@ -431,13 +521,13 @@
       }
 
       /* 9ب. مواعيد وتقويم */
-      if (/ميعاد|موعد|اجتماع|بكرة|الساعة|يوم السبت|يوم الأحد|يوم الاثنين|يوم الثلاثاء|يوم الأربعاء|يوم الخميس|يوم الجمعة/.test(s)) {
+      if (/ميعاد|موعد|اجتماع|كشف|مقابله/.test(s) || (dtInfo.hasDate && dtInfo.hasTime)) {
         actions.push({ type: "calendar_event", title: seg, time: timeStr, date: dueStr || ctx.today });
         return;
       }
 
       /* 10. شغل */
-      if (/شغل|عميل|تقرير|عرض|مشروع|مصنع|جودة|ايميل|إيميل/.test(s)) {
+      if (/شغل|عميل|تقرير|عرض|مشروع|مصنع|جوده|ايميل|مدير/.test(s)) {
         actions.push({ type: "work", title: seg });
         return;
       }
@@ -478,119 +568,10 @@
   }
   function tomorrowKey() { return shiftDayKey(1); }
 
-  /* ================== الطريقة 1: الذكاء السحابي (Gemini Audio/Text أو Custom OpenAI-Compatible) ================== */
-  function buildSystemPrompt(ctx) {
-    return [
-      "You are Rafiq's Egyptian-Arabic Life OS router. Parse the user's natural Egyptian Arabic speech or text into structured JSON actions.",
-      "Today's date: " + ctx.today + ". Kids names: " + (ctx.kids.join(", ") || "none") + ". Home bills: " + (ctx.bills.join(", ") || "none") + ".",
-      "Return ONLY valid JSON with shape:",
-      '{"transcript":"optional Arabic text if audio","briefRequested":false,"question":"optional single short Egyptian Arabic clarifying question if ambiguous, else empty string","actions":[{"type":"task|scheduled_task|work|personal_expense|personal_income|home_expense|car_expense|car_odometer|prayer_adhkar|promise|calendar_event|kid_habit|health_log|learning_log|journal|sadaqah|inbox","title":"short clean Arabic title","amount":0,"person":"","dir":"i_promised|promised_me","date":"YYYY-MM-DD","time":"HH:MM","repeat":"none|daily|weekdays|weekly|monthly","remind":null,"worshipId":"fajr|dhuhr|asr|maghrib|isha|adhkar_am|adhkar_pm","kidName":"","weight":null,"bp":"","sleep":null}]}',
-      "Rules: Split compound sentences into multiple actions. Use scheduled_task for future/recurring/reminder tasks. Keep personal_expense/personal_income strictly separate from home_expense. Extract weight (kg), bp (e.g. 120/80), sleep (hours) for health_log. Never invent fake numbers. If user asks to summarize their day ('لخص يومي'), set briefRequested:true."
-    ].join("\n");
-  }
-
-  function blobToBase64(blob) {
-    return new Promise(function (resolve, reject) {
-      var r = new FileReader();
-      r.onload = function () {
-        var s = String(r.result || "");
-        var idx = s.indexOf(",");
-        resolve(idx >= 0 ? s.slice(idx + 1) : s);
-      };
-      r.onerror = function () { reject(new Error("read failed")); };
-      r.readAsDataURL(blob);
-    });
-  }
-
-  function extractJsonBlock(text) {
-    var s = String(text || "").trim();
-    s = s.replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
-    var first = s.indexOf("{"), last = s.lastIndexOf("}");
-    if (first >= 0 && last > first) s = s.slice(first, last + 1);
-    return JSON.parse(s);
-  }
-
-  function callGemini(cfg, text, audioBlob) {
-    var ctx = buildContextHint();
-    var model = cfg.geminiModel || "gemini-2.5-flash";
-    var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(cfg.geminiKey.trim());
-
-    var p = audioBlob ? blobToBase64(audioBlob) : Promise.resolve(null);
-    return p.then(function (b64) {
-      var parts = [{ text: buildSystemPrompt(ctx) }];
-      if (text) parts.push({ text: "User input:\n" + text });
-      if (b64 && audioBlob) {
-        parts.push({ inline_data: { mime_type: (audioBlob.type || "audio/webm").split(";")[0], data: b64 } });
-      }
-      return fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: parts }],
-          generationConfig: { temperature: 0.15, responseMimeType: "application/json" }
-        })
-      });
-    }).then(function (res) {
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.json();
-    }).then(function (data) {
-      var outText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
-      var parsed = extractJsonBlock(outText || "{}");
-      parsed.engine = "gemini";
-      if (!Array.isArray(parsed.actions)) parsed.actions = [];
-      return parsed;
-    });
-  }
-
-  function callCustomOpenAI(cfg, text) {
-    var ctx = buildContextHint();
-    var base = String(cfg.customUrl || "").trim().replace(/\/+$/, "");
-    var endpoint = /\/chat\/completions$/i.test(base) ? base : base + "/chat/completions";
-    return fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer " + String(cfg.customKey || "").trim()
-      },
-      body: JSON.stringify({
-        model: cfg.customModel || "gpt-4o-mini",
-        temperature: 0.15,
-        messages: [
-          { role: "system", content: buildSystemPrompt(ctx) },
-          { role: "user", content: text }
-        ]
-      })
-    }).then(function (res) {
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.json();
-    }).then(function (data) {
-      var outText = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-      var parsed = extractJsonBlock(outText || "{}");
-      parsed.engine = "custom";
-      if (!Array.isArray(parsed.actions)) parsed.actions = [];
-      return parsed;
-    });
-  }
-
-  /* الموجه الهجين الرئيسي (Option 1 -> Fallback Option 3) */
-  function analyzeInput(text, audioBlob) {
-    var cfg = getConfig();
-    var online = typeof navigator === "undefined" || navigator.onLine !== false;
-    if (cfg.mode === "hybrid" && online && hasCloudKey(cfg)) {
-      var cloudPromise = cfg.provider === "gemini"
-        ? callGemini(cfg, text, audioBlob)
-        : (text ? callCustomOpenAI(cfg, text) : Promise.reject(new Error("no text for custom endpoint")));
-      return cloudPromise.catch(function () {
-        if (text) {
-          var loc = parseLocal(text);
-          loc.fallbackUsed = true;
-          return loc;
-        }
-        throw new Error("تعذّر الاتصال بالذكاء السحابي — جرّب الكتابة أو فعّل الوضع المحلي.");
-      });
-    }
+  /* ================== التحليل المحلي 100% (بدون أي سيرفر أو API خارجي) ================== */
+  function analyzeInput(text) {
     if (text) return Promise.resolve(parseLocal(text));
-    return Promise.reject(new Error("التحليل بيحصل على جهازك بس. اكتب النص، أو استخدم الإملاء الصوتي في الكيبورد."));
+    return Promise.reject(new Error("التحليل بيحصل على جهازك بس. اكتب النص، أو استخدم زر المايك للإملاء الصوتي."));
   }
 
   /* ================== تنفيذ الإجراءات بعد تأكيد المستخدم فقط ================== */
@@ -1093,7 +1074,8 @@
       applyBtn.addEventListener("click", function () {
         var c = commitActions(pendingState.actions);
         hideSheets();
-        toast(c ? "اتسجلت مرة واحدة، واتوزعت لوحدها على " + num(c) + " مكان في رفيق." : "مفيش بنود اتحفظت.");
+        var placeWord = c === 1 ? "مكان واحد" : c === 2 ? "مكانين" : (c >= 3 && c <= 10 ? num(c) + " أماكن" : num(c) + " مكان");
+        toast(c ? "اتسجلت مرة واحدة، واتوزعت لوحدها على " + placeWord + " في رفيق." : "مفيش بنود اتحفظت.");
       });
     }
     var inboxBtn = $("aiConfirmInbox");

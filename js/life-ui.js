@@ -736,7 +736,7 @@
     items.slice(0, 15).forEach(function (it) {
       var row = el("div", "ai-card");
       row.appendChild(el("p", "task-text", it.text));
-      var acts = el("div", "gm-badges");
+      var acts = el("div", "inbox-acts");
       [
         ["تاسك", "task"], ["شغل", "work"], ["وعد", "promise"], ["ملاحظة", "journal"], ["أرشفة", "archive"]
       ].forEach(function (pair) {
