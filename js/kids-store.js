@@ -59,6 +59,33 @@
     return task && task.type === "weekly" ? weekKey(date, dayStart) : S.dayKey(date || new Date(), dayStart);
   }
 
+  function validRewardMonth(value) {
+    return typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+  }
+  function rewardMonth(value) {
+    if (!value) return null;
+    var d = new Date(value);
+    return Number.isFinite(d.getTime()) ? S.dayKey(d, S.getSettings().dayStart).slice(0, 7) : null;
+  }
+  function previousRewardMonth(month) {
+    if (!validRewardMonth(month)) return null;
+    var year = Number(month.slice(0, 4)), m = Number(month.slice(5));
+    return m === 1 ? String(year - 1).padStart(4, "0") + "-12" : month.slice(0, 5) + pad(m - 1);
+  }
+  function rolloverSourceMonth(entry) {
+    if (!entry || entry.itemId !== "rollover" || entry.status !== "approved") return null;
+    if (validRewardMonth(entry.sourceMonth)) return entry.sourceMonth;
+    // السجل القديم مفيهوش شهر استحقاق: نعتبر شهر تسجيله شهر الصرف، من غير خصم أو إعادة كتابة.
+    return previousRewardMonth(rewardMonth(entry.at));
+  }
+  function cleanRolloverMonths(value) {
+    var clean = {};
+    Object.keys(value && typeof value === "object" ? value : {}).forEach(function (month) {
+      if (validRewardMonth(month) && value[month] === true) clean[month] = true;
+    });
+    return clean;
+  }
+
   /* ---------- فهرس الأولاد ---------- */
   function index() {
     var idx = read(IDX, null);
@@ -413,8 +440,9 @@
     if (data.points && typeof data.points === "object") {
       var pl = Array.isArray(data.points.log) ? data.points.log : [];
       var pc = Array.isArray(data.points.claims) ? data.points.claims : [];
-      out.points = { log: pl.filter(function (x) { return x && typeof x === "object" && x.id; }).slice(0, 400),
-                     claims: pc.filter(function (x) { return x && typeof x === "object" && x.id; }).slice(0, 200) };
+      out.points = { log: pl.filter(function (x) { return x && typeof x === "object" && x.id; }),
+                     claims: pc.filter(function (x) { return x && typeof x === "object" && x.id; }),
+                     rolloverMonths: cleanRolloverMonths(data.points.rolloverMonths) };
     }
     if (data.kid && typeof data.kid === "object") {
       if (typeof data.kid.id === "string") out.kid.id = data.kid.id.slice(0, 40);
@@ -463,7 +491,7 @@
       });
       out.eval = { scores: scores, updatedAt: typeof data.eval.updatedAt === "string" ? data.eval.updatedAt : null };
     }
-    if (!out.tasks.length && !out.eval && !(out.points && (out.points.log.length || out.points.claims.length)) && !(out.money && out.money.entries.length) && !out.cal) return { ok: false, error: "الملف مفيهوش أي بيانات معروفة." };
+    if (!out.tasks.length && !out.eval && !(out.points && (out.points.log.length || out.points.claims.length || Object.keys(out.points.rolloverMonths).length)) && !(out.money && out.money.entries.length) && !out.cal) return { ok: false, error: "الملف مفيهوش أي بيانات معروفة." };
     return { ok: true, payload: out };
   }
 
@@ -551,11 +579,27 @@
       if (!doc.points || typeof doc.points !== "object") doc.points = { log: [], claims: [] };
       if (!Array.isArray(doc.points.log)) doc.points.log = [];
       if (!Array.isArray(doc.points.claims)) doc.points.claims = [];
-      var seenLog = {}, seenClaim = {};
-      doc.points.log.forEach(function (e) { seenLog[e.id] = true; });
+      var seenLog = Object.create(null), seenClaim = Object.create(null);
+      var paid = cleanRolloverMonths(doc.points.rolloverMonths);
+      doc.points.log.forEach(function (e) {
+        seenLog[e.id] = true;
+        var month = rolloverSourceMonth(e);
+        if (month) paid[month] = true;
+      });
       doc.points.claims.forEach(function (c) { seenClaim[c.id] = true; });
-      (payload.points.log || []).forEach(function (e) { if (!seenLog[e.id]) { doc.points.log.push(e); pointsAdded++; } });
-      (payload.points.claims || []).forEach(function (c) { if (!seenClaim[c.id]) { doc.points.claims.push(c); pointsAdded++; } });
+      var legacyMonths = {};
+      (payload.points.log || []).forEach(function (e) {
+        var month = rolloverSourceMonth(e);
+        if (seenLog[e.id] || (month && paid[month])) return;
+        doc.points.log.push(e); seenLog[e.id] = true; pointsAdded++;
+        // بنحافظ على النسخة القديمة زي ما هي في الاستيراد الأول؛ الصفوف الجديدة ما تتكررش بالشهر.
+        if (month && validRewardMonth(e.sourceMonth)) paid[month] = true;
+        else if (month) legacyMonths[month] = true;
+      });
+      doc.points.rolloverMonths = Object.assign(paid, legacyMonths, cleanRolloverMonths(payload.points.rolloverMonths));
+      (payload.points.claims || []).forEach(function (c) {
+        if (!seenClaim[c.id]) { doc.points.claims.push(c); seenClaim[c.id] = true; pointsAdded++; }
+      });
     }
     var moneyAdded = 0;
     if (payload.money && Array.isArray(payload.money.entries)) {
@@ -588,6 +632,8 @@
     VERSION: VERSION, AXES: AXES, SCALE: SCALE, AXIS_MAX: AXIS_MAX, TOTAL_MAX: TOTAL_MAX,
     TYPES: TYPES, POINT_CHOICES: POINT_CHOICES, PART_NAMES: PART_NAMES,
     weekKey: weekKey, periodKeyFor: periodKeyFor,
+    rewardMonth: rewardMonth, previousRewardMonth: previousRewardMonth,
+    rolloverSourceMonth: rolloverSourceMonth, cleanRolloverMonths: cleanRolloverMonths,
     listKids: listKids, getKid: getKid, saveKid: saveKid, addKid: addKid, renameKid: renameKid, removeKid: removeKid, restoreKid: restoreKid,
     addTask: addTask, removeTask: removeTask, restoreTask: restoreTask,
     markDone: markDone, approve: approve, stateOf: stateOf, points: points, todaySummary: todaySummary,

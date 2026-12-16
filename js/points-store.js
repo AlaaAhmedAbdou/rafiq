@@ -100,19 +100,19 @@
   var REWARD_TIERS = [
     { id: "t0", min: 0, max: 499, label: "أقل من ٥٠٠", rollover: 0,
       rewards: ["هدية بسيطة مثل قطعة حلوى صغيرة", "هدية بسيطة مثل بالون"] },
-    { id: "t1", min: 500, max: 699, label: "٥٠٠ – ٧٠٠", rollover: 0,
+    { id: "t1", min: 500, max: 699, label: "٥٠٠ – ٦٩٩", rollover: 0,
       rewards: ["طلب صنع طبخة مفضلة", "طلب صنع حلوى مفضلة", "هدية بسيطة"] },
-    { id: "t2", min: 700, max: 999, label: "٧٠٠ – ١٠٠٠", rollover: 100,
+    { id: "t2", min: 700, max: 999, label: "٧٠٠ – ٩٩٩", rollover: 100,
       rewards: ["تخييم وفيلم في البيت من اختيار الطفل", "شراء حلويات من البقالة", "سهر نص ساعة زيادة في العطلة", "+١٠٠ نجمة بونص للشهر الجاي"] },
-    { id: "t3", min: 1000, max: 1299, label: "١٠٠٠ – ١٣٠٠", rollover: 200,
+    { id: "t3", min: 1000, max: 1299, label: "١٠٠٠ – ١٢٩٩", rollover: 200,
       rewards: ["رحلة إلى الحديقة", "شراء كتاب جديد", "سهر ساعة زيادة في العطلة", "+٢٠٠ نجمة بونص للشهر الجاي"] },
-    { id: "t4", min: 1300, max: 1599, label: "١٣٠٠ – ١٦٠٠", rollover: 300,
+    { id: "t4", min: 1300, max: 1599, label: "١٣٠٠ – ١٥٩٩", rollover: 300,
       rewards: ["موعد عشاء خاص مع أمي", "موعد عشاء خاص مع أبي", "ساعة على الكمبيوتر", "+٣٠٠ نجمة بونص للشهر الجاي"] },
-    { id: "t5", min: 1600, max: 1999, label: "١٦٠٠ – ٢٠٠٠", rollover: 400,
+    { id: "t5", min: 1600, max: 1999, label: "١٦٠٠ – ١٩٩٩", rollover: 400,
       rewards: ["شراء لعبة جديدة", "دعوة صديق لقضاء وقت معنا", "سهر ساعة زيادة يومين في الشهر", "+٤٠٠ نجمة بونص للشهر الجاي"] },
-    { id: "t6", min: 2000, max: 2499, label: "٢٠٠٠ – ٢٥٠٠", rollover: 500,
+    { id: "t6", min: 2000, max: 2499, label: "٢٠٠٠ – ٢٤٩٩", rollover: 500,
       rewards: ["هدية بقيمة مشجعة", "الذهاب لمدينة الألعاب", "سهر ساعة زيادة ٣ أيام في الشهر", "+٥٠٠ نقطة بونص للشهر الجاي"] },
-    { id: "t7", min: 2500, max: null, label: "أكثر من ٢٥٠٠", rollover: 500,
+    { id: "t7", min: 2500, max: null, label: "٢٥٠٠ فأكثر", rollover: 500,
       rewards: ["مبلغ نقدي مشجع", "مكافأة كبيرة من اختيار الطفل", "+٥٠٠ نقطة بونص للشهر الجاي"] }
   ];
 
@@ -524,9 +524,7 @@
     };
     var pts = kidLog(id);
     pts.log.unshift(entry);
-    pts.log = pts.log.slice(0, 400);
-    saveKidPoints(id, pts);
-    return entry;
+    return saveKidPoints(id, pts) ? entry : null;
   }
   function addNoteEntry(id, name) {
     var nm = clean(name, 90);
@@ -534,9 +532,7 @@
     var entry = { id: uid("e"), itemId: null, name: nm, category: "ملاحظات", kind: "note", rule: "once", ruleLabel: "مرة واحدة", count: 1, unitPoints: 0, star: null, total: 0, at: new Date().toISOString(), status: "note" };
     var pts = kidLog(id);
     pts.log.unshift(entry);
-    pts.log = pts.log.slice(0, 400);
-    saveKidPoints(id, pts);
-    return entry;
+    return saveKidPoints(id, pts) ? entry : null;
   }
 
   function approveEntry(id, entryId) {
@@ -557,16 +553,27 @@
     for (var i = 0; i < pts.log.length; i++) if (pts.log[i].id === entryId) { at = i; break; }
     if (at < 0) return null;
     var e = pts.log.splice(at, 1)[0];
-    saveKidPoints(id, pts);
+    var paidMonth = K.rolloverSourceMonth(e);
+    if (paidMonth) {
+      pts.rolloverMonths = K.cleanRolloverMonths(pts.rolloverMonths);
+      pts.rolloverMonths[paidMonth] = true;
+    }
+    if (!saveKidPoints(id, pts)) return null;
     return { entry: e, index: at };
   }
   function restoreEntry(id, entry, at) {
+    if (!entry || !entry.id) return false;
     var pts = kidLog(id);
+    var sourceMonth = entry.itemId === "rollover" && entry.sourceMonth;
+    if (pts.log.some(function (e) {
+      return e && (e.id === entry.id || (sourceMonth && K.rolloverSourceMonth(e) === sourceMonth));
+    })) return false;
     pts.log.splice(Math.max(0, Math.min(at || 0, pts.log.length)), 0, entry);
-    saveKidPoints(id, pts);
+    return saveKidPoints(id, pts);
   }
 
   function addClaim(id, rewardId) {
+    if (!kidDoc(id)) return null;
     var sys = system();
     var reward = null;
     for (var i = 0; i < sys.rewards.length; i++) if (sys.rewards[i].id === rewardId) { reward = sys.rewards[i]; break; }
@@ -576,8 +583,7 @@
     var claim = { id: uid("c"), rewardId: reward.id, name: reward.name, cost: reward.cost, at: new Date().toISOString(), status: "pending" };
     var pts = kidLog(id);
     pts.claims.unshift(claim);
-    saveKidPoints(id, pts);
-    return claim;
+    return saveKidPoints(id, pts) ? claim : null;
   }
   function approveClaim(id, claimId) {
     var pts = kidLog(id);
@@ -588,17 +594,15 @@
     if (b.points < claim.cost) return { error: "الرصيد اتغير، مش كفاية دلوقتي." };
     claim.status = "approved";
     claim.approvedAt = new Date().toISOString();
-    saveKidPoints(id, pts);
-    return claim;
+    return saveKidPoints(id, pts) ? claim : null;
   }
   function rejectClaim(id, claimId) {
     var pts = kidLog(id);
     for (var i = 0; i < pts.claims.length; i++) {
-      if (pts.claims[i].id !== claimId) continue;
+      if (pts.claims[i].id !== claimId || pts.claims[i].status !== "pending") continue;
       pts.claims[i].status = "rejected";
       pts.claims[i].rejectedAt = new Date().toISOString();
-      saveKidPoints(id, pts);
-      return pts.claims[i];
+      return saveKidPoints(id, pts) ? pts.claims[i] : null;
     }
     return null;
   }
@@ -787,7 +791,8 @@
 
   /* الشريحة الحالية والشريحة القادمة في سُلّم المكافآت الشهرية */
   function tierFor(points) {
-    var p = Math.max(0, Number(points) || 0);
+    var n = Number(points);
+    var p = Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
     var cur = REWARD_TIERS[0], next = REWARD_TIERS[1] || null;
     for (var i = 0; i < REWARD_TIERS.length; i++) {
       var t = REWARD_TIERS[i];
@@ -827,27 +832,73 @@
     return { days: days, weekTotal: weekTotal, cumulative: bal.points, spent: bal.spent };
   }
 
-  /* إضافة بونص ترحيل الشهر الجاي (إيجابي بالكامل بدون خصم) */
-  function claimRolloverBonus(kidId, bonusPts, tierLabel) {
-    var b = Math.max(1, Math.round(Number(bonusPts) || 0));
-    if (!kidId || !b) return null;
-    var pts = kidLog(kidId);
+  function earnedInMonth(doc, month) {
+    var total = 0;
+    function add(v) {
+      var n = Number(v);
+      if (Number.isFinite(n) && n > 0) total += n;
+    }
+    var log = doc.points && Array.isArray(doc.points.log) ? doc.points.log : [];
+    log.forEach(function (entry) {
+      if (!entry || entry.status !== "approved" || entry.kind === "note" || entry.itemId === "rollover") return;
+      if (K.rewardMonth(entry.at || entry.approvedAt) === month) add(entry.total);
+    });
+    doc.tasks.forEach(function (task) {
+      if (!task) return;
+      Object.keys(task.checks || {}).forEach(function (key) {
+        var check = task.checks[key];
+        if (!check || !check.approved) return;
+        var m = K.rewardMonth(check.doneAt) || K.rewardMonth(check.approvedAt);
+        // Legacy daily checks can have a dated key but no timestamps.
+        if (!m && /^\d{4}-\d{2}-\d{2}$/.test(key)) m = key.slice(0, 7);
+        if (m === month) add(task.points);
+      });
+    });
+    return total;
+  }
+
+  function monthlyTier(kidId) {
+    var month = K.rewardMonth(new Date());
+    var doc = kidDoc(kidId);
+    return Object.assign(tierFor(doc ? earnedInMonth(doc, month) : 0), { month: month });
+  }
+
+  function rolloverFor(doc, now) {
+    var creditMonth = K.rewardMonth(now);
+    var sourceMonth = K.previousRewardMonth(creditMonth);
+    var pts = doc.points || {};
+    var earned = earnedInMonth(doc, sourceMonth);
+    var tier = tierFor(earned).current;
+    var claimed = (pts.rolloverMonths || {})[sourceMonth] === true ||
+      (Array.isArray(pts.log) ? pts.log : []).some(function (entry) { return K.rolloverSourceMonth(entry) === sourceMonth; });
+    return { sourceMonth: sourceMonth, creditMonth: creditMonth, earned: earned,
+      tier: tier, bonus: tier.rollover, claimed: claimed, eligible: !claimed && tier.rollover > 0 };
+  }
+  function rolloverOffer(kidId) {
+    var doc = kidDoc(kidId);
+    return doc ? rolloverFor(doc, new Date()) : null;
+  }
+
+  /* بنحسب الشريحة من التخزين عند الصرف؛ الزر مش مصدر للمبلغ أو الشهر. */
+  function claimRolloverBonus(kidId, expectedSourceMonth) {
+    var doc = kidDoc(kidId);
+    if (!doc) return null;
+    var now = new Date();
+    var offer = rolloverFor(doc, now);
+    if (!offer.eligible || offer.sourceMonth !== expectedSourceMonth) return null;
+    var pts = doc.points && typeof doc.points === "object" ? doc.points : (doc.points = {});
+    if (!Array.isArray(pts.log)) pts.log = [];
+    if (!Array.isArray(pts.claims)) pts.claims = [];
+    pts.rolloverMonths = K.cleanRolloverMonths(pts.rolloverMonths);
     var entry = {
-      id: uid("e"),
-      itemId: "rollover",
-      name: "بونص ترحيل الشهر (" + (tierLabel || "") + ")",
-      category: "بونص",
-      points: b,
-      rule: "once",
-      count: 1,
-      total: b,
-      kind: "action",
-      status: "approved",
-      at: new Date().toISOString()
+      id: "rollover:" + offer.sourceMonth, itemId: "rollover",
+      name: "بونص ترحيل الشهر (" + offer.tier.label + ")", category: "بونص",
+      points: offer.bonus, rule: "once", count: 1, total: offer.bonus, kind: "action",
+      status: "approved", at: now.toISOString(), sourceMonth: offer.sourceMonth, creditMonth: offer.creditMonth
     };
-    pts.log.push(entry);
-    saveKidPoints(kidId, pts);
-    return entry;
+    pts.log.unshift(entry);
+    pts.rolloverMonths[offer.sourceMonth] = true;
+    return K.saveKid(doc) ? entry : null;
   }
 
   /* نجاحات الولد: عرض تقدّم من السجل المعتمد، مش رصيد مالي منفصل */
@@ -871,7 +922,8 @@
     VERSION: VERSION, CATEGORIES: CATEGORIES, RULES: RULES,
     DEFAULT_ITEMS: DEFAULT_ITEMS, DEFAULT_REWARDS: DEFAULT_REWARDS,
     REWARD_TIERS: REWARD_TIERS, WORDS_VS_ACTIONS: WORDS_VS_ACTIONS,
-    tierFor: tierFor, weekMatrix: weekMatrix, claimRolloverBonus: claimRolloverBonus,
+    tierFor: tierFor, monthlyTier: monthlyTier, weekMatrix: weekMatrix,
+    rolloverOffer: rolloverOffer, claimRolloverBonus: claimRolloverBonus,
     ruleLabel: ruleLabel, ruleUnit: ruleUnit, entryTotal: entryTotal, arNormWord: arNormWord, normKeywords: normKeywords,
     system: system, save: save, seedIfEmpty: seedIfEmpty,
     addItem: addItem, updateItem: updateItem, removeItem: removeItem, restoreItem: restoreItem,
