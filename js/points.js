@@ -197,11 +197,11 @@
     }
 
     /* سُلّم المكافآت الشهرية المتدرّج (٨ شرائح + جوائز الوقت الخاص + بونص ترحيل الشهر) */
-    if (P.tierFor) {
-      var tf = P.tierFor(b.points);
+    if (P.monthlyTier) {
+      var tf = P.monthlyTier(doc.id);
       var tCard = el("div", "tier-card");
       var tHead = el("div", "gm-top");
-      tHead.appendChild(el("b", null, "🏆 سُلّم المكافآت · شريحة " + tf.current.label));
+      tHead.appendChild(el("b", null, "🏆 سُلّم الشهر الحالي · شريحة " + tf.current.label));
       tHead.appendChild(el("span", "gm-xp", tf.next ? "فاضل " + num(tf.toNext) + " نقطة" : "أعلى شريحة!"));
       tCard.appendChild(tHead);
       var tBar = el("div", "home-bar");
@@ -214,8 +214,11 @@
         tList.appendChild(el("li", null, "• " + rw));
       });
       tCard.appendChild(tList);
-      if (tf.current.rollover > 0) {
-        tCard.appendChild(btn("🎁 احصل على بونص ترحيل الشهر (+" + num(tf.current.rollover) + " نقطة)", "pt-rollover", { kid: doc.id, bonus: String(tf.current.rollover), tier: tf.current.label }, "ok wide"));
+      var offer = P.rolloverOffer(doc.id);
+      if (offer && offer.eligible) {
+        tCard.appendChild(btn("🎁 خُد بونص الشهر اللي فات (+" + num(offer.bonus) + " نقطة)", "pt-rollover", { kid: doc.id, month: offer.sourceMonth }, "ok wide"));
+      } else if (offer && offer.claimed) {
+        tCard.appendChild(el("small", "muted", "بونص الشهر اللي فات اتصرف بالفعل."));
       }
       wrap.appendChild(tCard);
     }
@@ -989,9 +992,18 @@
 
       if (act === "pt-log") { openLog(b.dataset.kid, b.dataset.star || null); return; }
       if (act === "pt-rollover") {
-        var bon = Number(b.dataset.bonus) || 0;
-        var madeB = P.claimRolloverBonus && P.claimRolloverBonus(b.dataset.kid, bon, b.dataset.tier);
-        if (madeB) { refreshAll(); toast("مبروك! اتضاف بونص ترحيل الشهر (+" + num(bon) + " نقطة)."); }
+        var kidId = b.dataset.kid, sourceMonth = b.dataset.month;
+        b.disabled = true;
+        function claim() {
+          var made = P.claimRolloverBonus(kidId, sourceMonth);
+          refreshAll();
+          toast(made ? "اتضاف بونص الشهر اللي فات (+" + num(made.total) + " نقطة)." : "البونص مش متاح دلوقتي أو اتصرف بالفعل.");
+        }
+        if (navigator.locks && navigator.locks.request) {
+          navigator.locks.request("rafiq-rollover:" + kidId, claim).catch(function () {
+            refreshAll(); toast("ماقدرناش نصرف البونص، جرّب تاني.");
+          });
+        } else claim();
         return;
       }
       if (act === "pt-claim") { openClaim(b.dataset.kid); return; }
